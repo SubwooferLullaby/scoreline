@@ -9,13 +9,14 @@ import { Link } from "react-router";
 import { SegmentedControl } from "../../design/components";
 import { dayAndTime } from "../../data/format";
 import { drawsStrip, entryContext, scoreText } from "../../data/profiles/charts";
-import { atLeast, careerColumns, gameLogColumns, gameLogValue, profileShort, statWord, tableColumnIndices, type WidthClass } from "../../data/profiles/display";
+import { atLeast, careerColumns, gameLogColumns, gameLogValue, profileShort, statWord, tableColumnIndices, type AboutFact, type WidthClass } from "../../data/profiles/display";
+import { hometownHref, hometownLeague } from "../../data/profiles/hometowns";
 import { podiumTotal, type ClimbResult, type GameLog, type GameLogEntry, type Note, type PlayerRef, type Podium, type StatTable } from "../../data/profiles/models";
-import { profileGameLeague } from "../../data/profiles/routes";
+import { profileGameLeague, type ProfileNavState } from "../../data/profiles/routes";
 import type { Sport } from "../../data/models";
 import { usePageSession, type PlayerView } from "../../state/profiles";
 import { gameHref, GameLogStrip, MatchStrip } from "./ProfileCharts";
-import { linkNameClass, rowLinkClass } from "./ProfileLinks";
+import { linkNameClass, quietLinkClass, rowLinkClass, useLinkOrigin } from "./ProfileLinks";
 import { useGoToTeam } from "./GoToMenu";
 import { DetailSection, GroupHeader, MoreButton, TeamCrest } from "./ProfileParts";
 import styles from "./Profile.module.css";
@@ -197,13 +198,31 @@ export function StatTableView({ table, keys, width, titleWidth = 104 }: { readon
 
 // MARK: - About
 
-export function AboutGrid({ facts }: { readonly facts: readonly [string, string][] }) {
+/**
+ * The bio's facts. A hometown (the place a fact ends with) links to who else
+ * on the league's rosters is from there, where the league has rosters that
+ * say (`hometownLeague`: not soccer, CS2 or climbing).
+ */
+export function AboutGrid({ facts, player }: { readonly facts: readonly AboutFact[]; readonly player: PlayerRef }) {
+  const league = player.source.kind === "espn" ? hometownLeague(player.source.path) : null;
+  const from = useLinkOrigin();
   return (
     <dl className={styles.about}>
-      {facts.map(([label, value]) => (
+      {facts.map(([label, value, place]) => (
         <div key={label} className={styles.aboutRow}>
           <dt className={styles.aboutLabel}>{label}</dt>
-          <dd className={styles.aboutValue}>{value}</dd>
+          <dd className={styles.aboutValue}>
+            {league && place ? (
+              <>
+                {value.slice(0, value.length - place.length)}
+                <Link to={hometownHref(league, place)} state={{ player, from: from ?? undefined } satisfies ProfileNavState} className={`${quietLinkClass} ${styles.hometown}`} title={`Who else is from ${place}`}>
+                  {place}
+                </Link>
+              </>
+            ) : (
+              value
+            )}
+          </dd>
         </div>
       ))}
     </dl>

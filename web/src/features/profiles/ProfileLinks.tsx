@@ -186,5 +186,8 @@ export function PlayerLink({ player, children, className, title, ...rest }: Play
 /** The class a row link's name takes, so it underlines while its row is hovered. */
 export const linkNameClass = styles.name;
 
+/** A quiet link's look, for a link to something other than a team or person (a hometown). */
+export const quietLinkClass = styles.quiet;
+
 /** A row link's look (the hover fill, the press), for rows that open something else (a game). */
 export const rowLinkClass = styles.row;

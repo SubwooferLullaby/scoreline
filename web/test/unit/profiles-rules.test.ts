@@ -155,7 +155,7 @@ describe("display rules", () => {
   it("lists the facts each sport cares about, skipping what's missing", () => {
     const bio = { ...emptyBio("A"), birthDate: Date.UTC(1999, 2, 12), birthPlace: "Akron, OH", height: "6' 9\"", weight: "250 lbs", batsThrows: "Left/Right", debutYear: 2018 };
     expect(aboutFacts(bio, "baseball", false, EMPTY_PROFILE)).toEqual([
-      ["Born", "Mar 12, 1999 · Akron, OH"],
+      ["Born", "Mar 12, 1999 · Akron, OH", "Akron, OH"],
       ["Bats / Throws", "Left/Right"],
       ["Debut", "2018"],
       ["Size", "6′9″ · 250 lb"],

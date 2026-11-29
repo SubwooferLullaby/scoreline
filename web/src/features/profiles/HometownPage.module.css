@@ -1,0 +1,61 @@
+/* Who else is from here: roster-style rows, two columns once there's room. */
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(280 * var(--pt)), 1fr));
+  column-gap: calc(28 * var(--pt));
+  row-gap: calc(1 * var(--pt));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--pt));
+  min-width: 0;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--pt));
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(12.5 * var(--pt));
+  font-weight: 500;
+}
+
+.sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+}
+
+.spacer {
+  flex: 1;
+  min-width: calc(4 * var(--pt));
+}
+
+.logo {
+  flex: none;
+  width: calc(18 * var(--pt));
+  height: calc(18 * var(--pt));
+  object-fit: contain;
+}
+
+.note {
+  margin: calc(10 * var(--pt)) 0 0;
+  padding: 0 var(--gutter);
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+}

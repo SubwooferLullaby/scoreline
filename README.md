@@ -96,6 +96,8 @@ Everything around the game is a click away: every league's schedule and results,
 
 Click a name anywhere and its page opens: a team's results, form, schedule, roster and leaders; a player's season, game log and career. A page opens at once with what's already known and fills in as the rest arrives.
 
+Click a player's hometown to see who else in the league is from there: LeBron James's Akron, OH lists Stephen Curry, Bronny James and the Nances.
+
 <!-- slot:people:start -->
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/team-dark.webp"><img src="docs/screenshots/web/team-light.webp" width="49%" alt="A team page: results, form, the schedule and the roster"></picture>

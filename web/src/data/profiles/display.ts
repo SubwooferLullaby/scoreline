@@ -328,11 +328,14 @@ export function spokenHeight(text: string): string {
 
 // MARK: - About
 
+/** A fact: its label, its value, and the place the value ends with, when it names one (a hometown links to who else is from there). */
+export type AboutFact = readonly [label: string, value: string, place?: string];
+
 /** Facts in reading order; a missing fact is skipped, never "–". */
-export function aboutFacts(bio: Bio, sport: Sport, college: boolean, profile: PlayerProfile): [string, string][] {
-  const out: [string, string][] = [];
-  const add = (lbl: string, value: string | null | undefined) => {
-    if (value) out.push([lbl, value]);
+export function aboutFacts(bio: Bio, sport: Sport, college: boolean, profile: PlayerProfile): AboutFact[] {
+  const out: AboutFact[] = [];
+  const add = (lbl: string, value: string | null | undefined, place?: string | null) => {
+    if (value) out.push(place && value.endsWith(place) ? [lbl, value, place] : [lbl, value]);
   };
   const birth = [bio.birthDate != null ? bornDate(bio.birthDate) : null, bio.birthPlace].filter(Boolean).join(" · ");
   const size = [bio.height ? height(bio.height) : null, bio.weight?.replace(" lbs", " lb") ?? null].filter(Boolean).join(" · ");
@@ -359,7 +362,7 @@ export function aboutFacts(bio: Bio, sport: Sport, college: boolean, profile: Pl
       add("Position", bio.position);
       break;
     case "baseball":
-      add("Born", birth);
+      add("Born", birth, bio.birthPlace);
       add("Bats / Throws", bio.batsThrows);
       add("Debut", bio.debutYear != null ? String(bio.debutYear) : null);
       add("Size", size);
@@ -367,11 +370,11 @@ export function aboutFacts(bio: Bio, sport: Sport, college: boolean, profile: Pl
     default:
       if (sport === "football" && college) {
         add("Class", bio.classYear);
-        add("Hometown", bio.birthPlace);
+        add("Hometown", bio.birthPlace, bio.birthPlace);
         add("Size", size);
         add("Position", bio.position);
       } else {
-        add("Born", birth);
+        add("Born", birth, bio.birthPlace);
         add("Size", size);
         add("College", bio.college);
         add("Drafted", bio.draft);

@@ -271,7 +271,7 @@ function renderSection(s: Section, width: WidthClass, player: PlayerView, ref: P
     case "about":
       return (
         <DetailSection title="About" caption={sport === "esports" ? "From bo3.gg." : sport === "climbing" ? "From World Climbing (IFSC)." : "From ESPN."}>
-          <AboutGrid facts={aboutFacts(bio, sport, college, profile)} />
+          <AboutGrid facts={aboutFacts(bio, sport, college, profile)} player={bio.name && bio.name !== ref.name ? { ...ref, name: bio.name } : ref} />
         </DetailSection>
       );
     case "career":

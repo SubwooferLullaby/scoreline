@@ -24,6 +24,7 @@ export const APP_SECTIONS: readonly string[] = [
   "bracket",
   "team",
   "player",
+  "hometown",
   "admin",
 ];
 

@@ -1059,6 +1059,18 @@
   text-wrap: pretty;
 }
 
+/* A hometown opens who else is from there: a faint underline says so on touch, where there's no hover (above the quiet link's none). */
+.aboutValue .hometown {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--label-tertiary) 60%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aboutValue .hometown:hover {
+    text-decoration-color: var(--label-secondary);
+  }
+}
+
 .note {
   display: flex;
   flex-direction: column;

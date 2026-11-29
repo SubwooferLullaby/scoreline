@@ -78,7 +78,7 @@ const profileKey = (url: string | null) => ["profile", url ?? ""] as const;
  * stand-in fetcher only knows scoreboards): a team page in a demo shows its
  * real roster beside the demo's live strip.
  */
-async function profileFetch(url: string, signal: AbortSignal): Promise<unknown> {
+export async function profileFetch(url: string, signal: AbortSignal): Promise<unknown> {
   const { href, cache } = clientRequest(url);
   const response = await fetch(href, { signal, cache, headers: { Accept: "application/json" } });
   noteUnauthorized(response, href);
