@@ -52,15 +52,20 @@ export interface SearchIndex {
 const ROSTER_LEAGUES = Object.keys(HOMETOWN_LEAGUES);
 const ROSTER_PATHS = ROSTER_LEAGUES.map((l) => HOMETOWN_LEAGUES[l]!.path);
 
+/** The last word index built, by its data's stamp: the search opens many times a day, and building it each time (17,000 players) cost a third of a second. */
+let built: { readonly stamp: string; readonly rosters: WordIndex | null } | null = null;
+
 /** Every league's rosters (the hometown pages' index: on disk a day, so usually there at once), as one word index. */
 function useRosters(): { readonly rosters: WordIndex | null; readonly loading: number } {
   const results = useHometownIndexes(ROSTER_PATHS);
   const stamp = results.map((r) => r.dataUpdatedAt).join(",");
   const rosters = useMemo(() => {
+    if (built?.stamp === stamp) return built.rosters;
     const sources: RosterSource[] = results.flatMap((r, i) => (r.data ? [{ league: ROSTER_LEAGUES[i]!, index: r.data }] : []));
-    if (sources.length === 0) return null;
     const { players, places } = rosterDocs(sources);
-    return wordIndex([...places, ...players]);
+    const rosters = sources.length === 0 ? null : wordIndex([...places, ...players]);
+    built = { stamp, rosters };
+    return rosters;
     // The data changes only with its stamp.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stamp]);

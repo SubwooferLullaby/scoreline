@@ -6,7 +6,7 @@
  * the scoreboards, and ESPN's own search for players (search/espn.ts). Pure.
  */
 import type { IconName } from "../../design/icons";
-import { competitionHref, hasTable } from "../leagues";
+import { competitionHref, hasTable, leagueWithID } from "../leagues";
 import { SPORT_NAME, SPORTS, type FollowedTeam, type League, type ScoreEvent, type Sport } from "../models";
 import { isSupportedTeam, teamRef, type PlayerRef, type TeamRef } from "../profiles/models";
 import { playerHref, teamHref } from "../profiles/routes";
@@ -254,14 +254,16 @@ export function gameDocs(events: readonly { readonly event: ScoreEvent; readonly
 
 /** A player's result: their page, their team and position to tell namesakes apart. */
 export function playerDoc(ref: PlayerRef, league: string | null, weight = 12, teamName: string | null = ref.team?.name ?? null): SearchDoc {
-  const sub = [teamName, ref.position, league ? LEAGUE_LABEL[league] ?? league : null].filter(Boolean).join(" · ");
+  // The league's own name, never ESPN's slug ("esp.copa_del_rey"): a competition the catalog doesn't carry says only the team.
+  const label = league ? (LEAGUE_LABEL[league] ?? leagueWithID(league)?.name ?? null) : null;
+  const sub = [teamName, ref.position, label].filter(Boolean).join(" · ");
   return {
     key: `player:${ref.source.kind === "espn" ? `${ref.source.path}:` : `${ref.source.kind}:`}${ref.id}`,
     kind: "player",
     title: ref.name,
     subtitle: sub || null,
     names: names(ref.name),
-    keywords: names(teamName, league ? LEAGUE_LABEL[league] : null, ref.position),
+    keywords: names(teamName, label, ref.position),
     image: { kind: "photo", src: ref.photo, tint: ref.team?.color ? `#${ref.team.color}` : null },
     target: { kind: "href", href: playerHref(ref), state: { player: ref } },
     sport: null,

@@ -131,6 +131,11 @@
   padding: calc(8 * var(--pt)) var(--page-header-inset);
 }
 
+/* Nothing to center (a profile's header): Back, or the path, has the room the buttons leave. */
+.header[data-untitled] {
+  grid-template-columns: minmax(0, 1fr) 0 auto;
+}
+
 .leading,
 .trailing {
   display: flex;

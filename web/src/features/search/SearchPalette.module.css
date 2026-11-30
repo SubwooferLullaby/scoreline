@@ -1,7 +1,8 @@
 /*
  * The universal search: a panel on glass, high over the page as Spotlight
  * sits; a full-screen sheet on a phone. It never animates in: it's opened
- * from the keyboard dozens of times a day.
+ * from the keyboard dozens of times a day. It keeps one size, so nothing
+ * moves as results arrive.
  */
 
 .backdrop {
@@ -19,7 +20,8 @@
   display: flex;
   flex-direction: column;
   width: min(calc(600 * var(--pt)), 100%);
-  max-height: min(calc(520 * var(--pt)), 100%);
+  /* One size whatever's found, as Raycast's: the field and rows never move as results come and go. */
+  height: min(calc(480 * var(--pt)), 100%);
   overflow: hidden;
   border-radius: calc(14 * var(--pt));
   background: var(--menu-fill);
@@ -230,8 +232,14 @@
     color: rgb(255 255 255 / 0.9);
   }
 
-  .row[data-active] .icon {
+  .row[data-active] .icon,
+  .row[data-active] .photo {
     background: rgb(255 255 255 / 0.18);
+  }
+
+  /* A player without a photo: his initials in white, not his team's color on the selection's blue. */
+  .row[data-active] .photo > span {
+    color: #fff;
   }
 
   .row[data-active] .enter {
@@ -369,6 +377,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: 100%;
   gap: calc(4 * var(--pt));
   padding: calc(36 * var(--pt)) calc(16 * var(--pt));
   color: var(--label-secondary);

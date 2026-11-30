@@ -14,8 +14,18 @@
   transition: opacity var(--dur-fade) var(--ease-out);
 }
 
-.frame[data-loaded="true"]::before {
+.frame[data-loaded="true"]::before,
+.frame[data-held="true"]::before {
   opacity: 0;
+}
+
+/* The crest that was there, under its replacement until that one loads. */
+.held {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .img {

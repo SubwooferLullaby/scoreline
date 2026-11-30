@@ -56,7 +56,8 @@
 
 .step {
   display: block;
-  max-width: calc(120 * var(--pt));
+  /* Room for a name; a narrow header shortens the oldest steps first (they shrink, the last holds). */
+  max-width: calc(140 * var(--pt));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -65,8 +66,38 @@
 
 /* The page Back returns to reads as Back's own label. */
 .step[data-last] {
+  max-width: calc(200 * var(--pt));
   color: var(--label);
   font-weight: 600;
+}
+
+/* Back and "…" keep their size; the steps shorten, the oldest first. */
+.path li:not([data-step]) {
+  flex: none;
+}
+
+.path li[data-step]:last-child {
+  flex-shrink: 0.3;
+}
+
+/* A step this page added: in from where the path was, a few points, as the page itself enters. */
+.path li[data-fresh] {
+  animation: step-in var(--dur-reveal) var(--ease-out) both;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-6 * var(--pt)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes step-in {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 .more {

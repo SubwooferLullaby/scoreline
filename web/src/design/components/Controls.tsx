@@ -82,7 +82,7 @@ export interface PageHeaderProps {
  */
 export function PageHeader({ title, icon, leading, trailing, center, className }: PageHeaderProps) {
   return (
-    <header className={[styles.header, className].filter(Boolean).join(" ")}>
+    <header className={[styles.header, className].filter(Boolean).join(" ")} data-untitled={center || title ? undefined : true}>
       <div className={styles.leading}>{leading}</div>
       {center ? (
         <div className={styles.center}>{center}</div>

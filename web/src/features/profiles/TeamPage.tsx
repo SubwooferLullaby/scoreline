@@ -34,7 +34,7 @@ import { useSplit } from "../../app/layout";
 import { useOwnBackTitle } from "../../app/navigation";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { LinkOrigin } from "./ProfileLinks";
-import { DetailSection, useSectionLink, Footnote, HeroGlow, LiveStrip, ProfileHeader, ProfileWash, RosterSkeleton, SectionColumns, StatTiles, TeamCrest, tintOf, useProfileLayout, useTeamColors, lightInkOn, type Slot } from "./ProfileParts";
+import { DetailSection, useSectionLink, Footnote, HeroGlow, LiveStrip, ProfileHeader, ProfileWash, RosterSkeleton, SectionColumns, StatTiles, TeamCrest, tintOf, useAssembled, useProfileLayout, useTeamColors, lightInkOn, type Slot } from "./ProfileParts";
 import { schedulePath } from "../../data/schedule";
 import { InjuryRows, LeadersGrid, NextGameRow, RosterSection, TeamResultsSection, TeamTable, TitleRows, TransactionRows } from "./TeamSections";
 import { RankTrack } from "./ProfileCharts";
@@ -93,11 +93,15 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
   // The season, as the team's results page has it (ResultsStore.season): the same load, caches and Include Friendlies.
   const logo = header?.logo ?? ref.logo;
   const scheduleRef = useMemo(() => (sport ? { id: ref.id, name: shortName, logo, league: ref.league } : null), [sport, ref.id, ref.league, shortName, logo]);
-  const season = useTeamSeason(scheduleRef).data?.season ?? null;
+  const seasonQ = useTeamSeason(scheduleRef);
+  const season = seasonQ.data?.season ?? null;
   const details = useSettings((s) => s.resultsDetails);
   // The table the standings page shows (TeamPage.swift `standingsLeague`): soccer's domestic league, the NBA, college's conferences.
   const tablePath = standingsPath(sport, ref.id, team.path);
-  const table = useStandings(tablePath ? leagueWithID(tablePath.split("/")[1] ?? "") : undefined).data ?? null;
+  const tableQ = useStandings(tablePath ? leagueWithID(tablePath.split("/")[1] ?? "") : undefined);
+  const table = tableQ.data ?? null;
+  // Every source has answered (a disabled query never will): the columns assemble once.
+  const assembled = useAssembled(team.loaded && !(seasonQ.isPending && seasonQ.fetchStatus !== "idle") && !(tableQ.isPending && tableQ.fetchStatus !== "idle"));
   const inTable = useMemo(() => (table ? teamWindow(table, ref.id).length > 0 : false), [table, ref.id]);
 
   const order: Section[] = sport === "esports" ? ["next", "results", "roster", "career", "titles"] : ["next", "results", "roster", "leaders", "stats", "standings", "injuries", "transactions"];
@@ -174,7 +178,14 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
                   {following ? <Icon name="star" size={8} className={styles.heroStar} /> : null}
                 </span>
                 {summaryLine(team)}
-                {header?.coach ? <span className={styles.heroCoach}>{`${sport === "baseball" ? "Manager" : "Coach"} ${header.coach}`}</span> : null}
+                {header?.coach ? (
+                  <span className={styles.heroCoach}>{`${sport === "baseball" ? "Manager" : "Coach"} ${header.coach}`}</span>
+                ) : coachComing(team) ? (
+                  // The coach comes with the roster, after the header: his line is held so the page doesn't drop when it lands.
+                  <span className={styles.heroCoach}>
+                    <Skeleton width={96} height={8} className={styles.heroSkeleton} />
+                  </span>
+                ) : null}
               </span>
             </GlassCard>
           </div>
@@ -186,9 +197,9 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
           {failedEverything ? (
             <ErrorState subject="Team" retriesAutomatically retrying={team.fetching} onRetry={team.reload} />
           ) : (
-            <SectionColumns sections={sections} layout={layout} slot={slot} render={(s, width) => renderSection(s, width, team, tint, lightInkOn(tint), ref, rosterSpans, injured, { season, details, table })} />
+            <SectionColumns sections={sections} layout={layout} slot={slot} ready={assembled} render={(s, width) => renderSection(s, width, team, tint, lightInkOn(tint), ref, rosterSpans, injured, { season, details, table })} />
           )}
-          <TeamFooter team={team} />
+          {assembled ? <TeamFooter team={team} /> : null}
         </div>
       </LinkOrigin>
     </article>
@@ -290,6 +301,11 @@ function rosterCaption(sport: TeamProfile["sport"], college: boolean): string | 
     default:
       return null;
   }
+}
+
+/** The roster (and with it the coach) is still on its way, in a sport whose roster names one (ESPN's soccer coach is never shown). */
+function coachComing(team: TeamProfile): boolean {
+  return !team.rosterLoaded && team.sport !== "esports" && team.sport !== "soccer";
 }
 
 /** "3–0 · 1st in Pacific Division"; CS2 "World #3 · ▲ 2", the arrow green or red as in the standings. */

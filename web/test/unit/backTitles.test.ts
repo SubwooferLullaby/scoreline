@@ -84,12 +84,12 @@ describe("crumbsFor", () => {
   it("is the path of pages that led here, oldest first, back to the scores", () => {
     const trail = { 0: e("/", "Scores"), 1: e("/game/1", "KC – BUF"), 2: e("/player/nfl-3139477", "Patrick Mahomes"), 3: e("/hometown/nfl/Tyler%2C%20TX", "Tyler, TX") };
     expect(crumbsFor(3, trail, null, false)).toEqual([
-      { idx: 0, title: "Scores" },
-      { idx: 1, title: "KC – BUF" },
-      { idx: 2, title: "Patrick Mahomes" },
+      { idx: 0, title: "Scores", path: "/" },
+      { idx: 1, title: "KC – BUF", path: "/game/1" },
+      { idx: 2, title: "Patrick Mahomes", path: "/player/nfl-3139477" },
     ]);
     // The opener's own word names the last step.
-    expect(crumbsFor(3, trail, "Mahomes", false).at(-1)).toEqual({ idx: 2, title: "Mahomes" });
+    expect(crumbsFor(3, trail, "Mahomes", false).at(-1)).toEqual({ idx: 2, title: "Mahomes", path: "/player/nfl-3139477" });
   });
 
   it("begins at a page the sidebar opened, and never at the empty pane beside it", () => {
@@ -101,6 +101,19 @@ describe("crumbsFor", () => {
 
   it("stops where the trail has no record, and has no path for a page opened directly", () => {
     expect(crumbsFor(0, { 0: e("/team/x", "Chiefs") }, null, false)).toEqual([]);
-    expect(crumbsFor(3, { 2: e("/team/x", "Chiefs"), 3: e("/player/y", "Y") }, null, false)).toEqual([{ idx: 2, title: "Chiefs" }]);
+    expect(crumbsFor(3, { 2: e("/team/x", "Chiefs"), 3: e("/player/y", "Y") }, null, false)).toEqual([{ idx: 2, title: "Chiefs", path: "/team/x" }]);
+  });
+
+  it("never goes round in a circle, and always ends where Back goes", () => {
+    const t = (...paths: string[]) => Object.fromEntries(paths.map((p, i) => [i, e(p, p.slice(1) || "Scores")]));
+    const titles = (paths: string[]) => crumbsFor(paths.length - 1, t(...paths), null, false).map((c) => c.title);
+    // Chiefs › Mahomes › Chiefs: Mahomes, where Back goes, after the game.
+    expect(titles(["/", "/game", "/chiefs", "/mahomes", "/chiefs"])).toEqual(["Scores", "game", "mahomes"]);
+    // Back to a page passed earlier: one step to it.
+    expect(titles(["/", "/a", "/b", "/a", "/c"])).toEqual(["Scores", "a"]);
+    // A circle inside the path folds too.
+    expect(titles(["/", "/a", "/b", "/a", "/c", "/d"])).toEqual(["Scores", "a", "c"]);
+    // No circle: every step.
+    expect(titles(["/", "/a", "/b", "/c"])).toEqual(["Scores", "a", "b"]);
   });
 });

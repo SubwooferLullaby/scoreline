@@ -3,7 +3,8 @@
  * collapsed preview, 28/34 in tiles and the hero). In dark mode it prefers
  * ESPN's light-on-dark variant and falls back to the regular one if that's
  * missing. A placeholder disc holds the space, so nothing shifts; only a
- * crest arriving from the network fades in. Decorative: the team's name is
+ * crest arriving from the network fades in, and a crest replacing one that
+ * already drew waits for its image, then swaps without a blink. Decorative: the team's name is
  * always beside it.
  */
 import { useCallback, useState } from "react";
@@ -40,14 +41,18 @@ export function TeamLogo({ url, size = 16, className }: TeamLogoProps) {
 
   const dimension = `calc(${size} * var(--pt))`;
   const isLoaded = src != null && loaded.src === src;
+  // A crest that drew stays while its replacement (a sharper or dark variant, the page's own logo after the link's) loads, then swaps at once.
+  const held = !isLoaded && src != null && loaded.src != null ? loaded.src : null;
   return (
     <span
       className={[styles.frame, className].filter(Boolean).join(" ")}
       style={{ width: dimension, height: dimension }}
       data-loaded={isLoaded}
       data-instant={isLoaded && loaded.instant}
+      data-held={held != null}
       aria-hidden="true"
     >
+      {held ? <img key={`held:${held}`} className={styles.held} src={held} alt="" draggable={false} /> : null}
       {src ? (
         <img
           key={src}
@@ -60,7 +65,7 @@ export function TeamLogo({ url, size = 16, className }: TeamLogoProps) {
           loading="lazy"
           decoding="async"
           draggable={false}
-          onLoad={() => setLoaded((l) => (l.src === src ? l : { src, instant: false }))}
+          onLoad={() => setLoaded((l) => (l.src === src ? l : { src, instant: l.src != null }))}
           onError={() => {
             missing.add(src);
             bump((n) => n + 1);

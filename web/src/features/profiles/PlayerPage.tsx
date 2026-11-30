@@ -31,7 +31,7 @@ import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { DockedBarHost, PlayerDockBar } from "./DockedBar";
 import { MapPoolBars } from "./ProfileCharts";
 import { LinkOrigin, TeamLink } from "./ProfileLinks";
-import { DetailSection, flagColors, Footnote, HeroGlow, lightInkOn, LiveStrip, ProfileHeader, ProfileWash, SectionColumns, StatTiles, TileSkeleton, tintOf, useProfileLayout, useTeamColors, type Slot } from "./ProfileParts";
+import { DetailSection, flagColors, Footnote, HeroGlow, lightInkOn, LiveStrip, ProfileHeader, ProfileWash, SectionColumns, StatTiles, TileSkeleton, tintOf, useAssembled, useProfileLayout, useTeamColors, type Slot } from "./ProfileParts";
 import { PlayerPhoto } from "./PlayerPhoto";
 import { AboutGrid, CareerSection, ClimbResultRows, FlowChips, GameLogSection, NoteView, PodiumRows, StatTableView } from "./PlayerSections";
 import styles from "./Profile.module.css";
@@ -154,6 +154,7 @@ function PlayerViewPage({ playerRef: ref, viaKeyboard }: { readonly playerRef: P
     }
   };
   const sections = order.filter(has);
+  const assembled = useAssembled(player.loaded);
   const slot = (s: Section): Slot => (s === "season" ? "span" : ["about", "career", "awards", "table"].includes(s) ? "right" : "left");
 
   const failedBio = player.loaded && !loadedBio;
@@ -206,8 +207,8 @@ function PlayerViewPage({ playerRef: ref, viaKeyboard }: { readonly playerRef: P
               <LiveStrip event={live} />
             </div>
           ) : null}
-          <SectionColumns sections={sections} layout={layout} slot={slot} render={(s, width) => renderSection(s, width, player, ref, tint, memoryKey, college)} />
-          {player.failed.has("gameLog") && profile.gameLog == null && sport !== "climbing" ? <Footnote text="Couldn't load the game log." onRetry={player.reload} /> : null}
+          <SectionColumns sections={sections} layout={layout} slot={slot} ready={assembled} render={(s, width) => renderSection(s, width, player, ref, tint, memoryKey, college)} />
+          {assembled && player.failed.has("gameLog") && profile.gameLog == null && sport !== "climbing" ? <Footnote text="Couldn't load the game log." onRetry={player.reload} /> : null}
         </div>
       </LinkOrigin>
     </article>

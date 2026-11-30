@@ -86,6 +86,7 @@ export function backButton(idx: number, trail: Readonly<Record<number, TrailEntr
 export interface Crumb {
   readonly idx: number;
   readonly title: string;
+  readonly path: string;
 }
 
 /** The deepest path kept (older steps stay reachable from history, not the path). */
@@ -98,6 +99,10 @@ const MAX_CRUMBS = 12;
  * sidebar is the root), at a page opened directly, or where the trail has
  * no record. Beside the sidebar the empty scores pane isn't a step. The
  * opener's own word for itself (`from`) names the last step.
+ *
+ * A path never goes round in a circle: Chiefs › Mahomes › Chiefs reads as
+ * Mahomes, the Chiefs page's first visit folded away with the steps after it.
+ * The last step is always kept, since it's where Back goes.
  */
 export function crumbsFor(idx: number, trail: Readonly<Record<number, TrailEntry>>, from: string | null, split: boolean): Crumb[] {
   if (idx <= 0 || trail[idx]?.viaSidebar === true) return [];
@@ -106,8 +111,21 @@ export function crumbsFor(idx: number, trail: Readonly<Record<number, TrailEntry
     const entry = trail[k];
     if (!entry) break;
     if (split && entry.path === "/") break;
-    out.push({ idx: k, title: (k === idx - 1 && from) || entry.title || "Back" });
+    out.push({ idx: k, title: (k === idx - 1 && from) || entry.title || "Back", path: entry.path });
     if (entry.viaSidebar === true || entry.path === "/") break;
   }
-  return out.reverse();
+  out.reverse();
+  const back = out.pop();
+  if (!back) return out;
+  // Oldest first: a page seen again drops its first visit and everything since.
+  const head: Crumb[] = [];
+  for (const c of out) {
+    const seen = head.findIndex((h) => h.path === c.path);
+    if (seen >= 0) head.length = seen;
+    head.push(c);
+  }
+  // This page and Back's come again after the head: their earlier visits go the same way.
+  const again = head.findIndex((h) => h.path === trail[idx]?.path || h.path === back.path);
+  if (again >= 0) head.length = again;
+  return [...head, back];
 }

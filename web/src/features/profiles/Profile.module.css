@@ -607,6 +607,13 @@
   padding-top: calc(6 * var(--pt));
 }
 
+.sectionSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--pt));
+  padding: calc(14 * var(--pt)) 0;
+}
+
 .skeletonRow {
   display: flex;
   align-items: center;

@@ -8,18 +8,36 @@
  * path: "‹ Scores › LeBron James", the page's own title beside it. Each step
  * goes back to that page; the oldest steps fold into "…" (one step shows on
  * a phone, three beside the sidebar).
+ *
+ * A step the last page's path didn't have (the page you came from) slides
+ * in after the ones you already know, so going deeper reads as going deeper.
+ * Nothing moves going back, or arriving from the keyboard.
  */
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { BackButton, Icon, Menu } from "../design/components";
 import type { Crumb } from "./backTitles";
-import { useSplit } from "./layout";
+import { useSplit, type NavState } from "./layout";
 import { useBack, useCrumbs, useGoBack } from "./navigation";
 import styles from "./PageBack.module.css";
+
+/** The steps the last page's path had (null before any page drew one). */
+let drawn: ReadonlySet<string> | null = null;
+const stepKey = (c: Crumb) => `${c.idx}:${c.path}`;
 
 export function PageBack() {
   const back = useBack();
   const goBack = useGoBack();
   const { crumbs, go } = useCrumbs();
   const split = useSplit();
+  const viaKeyboard = (useLocation().state as NavState | null)?.viaKeyboard === true;
+  const keys = crumbs.map(stepKey);
+  // Read once, as the page arrives: later renders (a title landing) don't replay it.
+  const [fresh] = useState<ReadonlySet<string>>(() => (drawn == null || viaKeyboard ? new Set() : new Set(keys.filter((k) => !drawn!.has(k)))));
+  const visibleKeys = back.visible ? keys.join("|") : "";
+  useEffect(() => {
+    drawn = new Set(visibleKeys ? visibleKeys.split("|") : []);
+  }, [visibleKeys]);
   if (!back.visible) return null;
   if (crumbs.length < 2) return <BackButton to={back.title} onClick={() => goBack()} />;
   const shown = split ? 3 : 1;
@@ -42,13 +60,12 @@ export function PageBack() {
               triggerClassName={styles.moreTrigger}
               entries={folded.map((c) => ({ kind: "item", label: c.title, onSelect: () => go(c) }))}
             />
-            <Separator />
           </li>
         ) : null}
-        {visible.map((c) => (
-          <li key={c.idx}>
+        {visible.map((c, i) => (
+          <li key={stepKey(c)} data-step data-fresh={fresh.has(stepKey(c)) || undefined}>
+            {i > 0 || folded.length > 0 ? <Separator /> : null}
             <Step crumb={c} last={c === last} onGo={go} />
-            {c === last ? null : <Separator />}
           </li>
         ))}
       </ol>

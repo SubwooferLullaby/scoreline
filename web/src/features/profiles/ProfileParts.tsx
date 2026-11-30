@@ -232,12 +232,15 @@ export type Slot = "left" | "right" | "span";
  * column stacked in order; a spanning section closes the block and sits full
  * width below it.
  */
-export function SectionColumns<S extends string>({ sections, layout, slot, render }: {
+export function SectionColumns<S extends string>({ sections, layout, slot, render, ready = true }: {
   readonly sections: readonly S[];
   readonly layout: ProfileLayout;
   readonly slot: (s: S) => Slot;
   readonly render: (s: S, width: WidthClass) => ReactNode;
+  /** `useAssembled`'s answer: until then a quiet placeholder holds the columns, so they assemble once instead of shuffling as each source lands. */
+  readonly ready?: boolean;
 }) {
+  if (!ready) return <SectionsSkeleton split={layout.split} />;
   if (!layout.split) return <div className={styles.columnStack}>{sections.map((s) => <Entrance key={s}>{render(s, layout.page)}</Entrance>)}</div>;
   const blocks: ({ kind: "span"; s: S } | { kind: "pair"; left: S[]; right: S[] })[] = [];
   for (const s of sections) {
@@ -262,6 +265,51 @@ export function SectionColumns<S extends string>({ sections, layout, slot, rende
           </div>
         ),
       )}
+    </div>
+  );
+}
+
+/** Past this, a slow source no longer holds the page: what's there shows, and the rest arrives as it lands. */
+const HOLD_MS = 800;
+
+/**
+ * A profile's sections, held until its sources have answered (`ready`) or
+ * HOLD_MS has passed, then never held again: the page assembles once, top to
+ * bottom, instead of each answer pushing the sections under it down while
+ * they enter. Ready at mount (from cache) shows at once. What sits under the
+ * columns (a footer) waits for it too.
+ */
+export function useAssembled(ready: boolean): boolean {
+  const [shown, setShown] = useState(ready);
+  if (ready && !shown) setShown(true);
+  useEffect(() => {
+    if (shown) return;
+    const t = window.setTimeout(() => setShown(true), HOLD_MS);
+    return () => window.clearTimeout(t);
+  }, [shown]);
+  return shown;
+}
+
+/** The columns' shape while the page's sources answer: a titled block or two of rows, as quiet as the roster's. */
+function SectionsSkeleton({ split }: { readonly split: boolean }) {
+  const block = (rows: number) => (
+    <div className={styles.sectionSkeleton}>
+      <Skeleton width={64} height={8} />
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className={styles.skeletonRow}>
+          <Skeleton circle width={22} height={22} />
+          <span className={styles.skeletonLines}>
+            <Skeleton width={i % 2 ? 96 : 124} height={8} />
+            <Skeleton width={i % 2 ? 54 : 70} height={6} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div className={split ? styles.pair : styles.columnStack} role="status" aria-label="Loading">
+      <div className={styles.columnStack}>{block(4)}</div>
+      {split ? <div className={styles.columnStack}>{block(5)}</div> : null}
     </div>
   );
 }
