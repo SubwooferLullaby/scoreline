@@ -6,18 +6,25 @@
 import { describe, expect, it } from "vitest";
 import { aboutFacts } from "../../src/data/profiles/display";
 import {
+  bornYear,
+  byYear,
+  classOf,
   fold,
   hometownHref,
   hometownLeague,
   parsePlace,
   parseTeamIDs,
   parseTownies,
+  rosterSeason,
   rosterTeam,
   sameTown,
   teamListURL,
   townieRef,
   townies,
+  usesClassYears,
+  yearRelation,
   type HometownIndex,
+  type Townie,
 } from "../../src/data/profiles/hometowns";
 import { emptyBio, EMPTY_PROFILE } from "../../src/data/profiles/models";
 import { fixture } from "./fixtures";
@@ -126,5 +133,57 @@ describe("the profile's link", () => {
     expect(aboutFacts(bio, "football", true, EMPTY_PROFILE).find(([l]) => l === "Hometown")).toEqual(["Hometown", "Akron, OH", "Akron, OH"]);
     // Soccer rosters don't say: no link.
     expect(aboutFacts(bio, "soccer", false, EMPTY_PROFILE)[0]).toEqual(["Born", "Dec 30, 1984 · Akron, OH"]);
+  });
+});
+
+describe("years", () => {
+  const t = (id: string, over: Partial<Townie>): Townie => ({ id, name: id, position: null, jersey: null, team: 0, place: { city: "Akron", state: "OH", country: "USA" }, born: null, years: null, college: null, ...over });
+
+  it("reads a roster's birth date, years and a pro's college", () => {
+    const roster = { athletes: [{ ...athlete("1", "Pro", { city: "Akron", state: "OH" }), dateOfBirth: "1999-11-11T08:00Z", experience: { years: 4 }, college: { name: "Troy" } }] };
+    expect(parseTownies(roster, 0)[0]).toMatchObject({ born: "1999-11-11", years: 4, college: "Troy" });
+  });
+
+  it("counts this fall's rosters as this season until July", () => {
+    expect(rosterSeason(new Date(2026, 10, 29))).toBe(2026);
+    expect(rosterSeason(new Date(2027, 1, 1))).toBe(2026);
+    expect(rosterSeason(new Date(2027, 7, 1))).toBe(2027);
+  });
+
+  it("estimates the high school class: a pro's from the September cut-off, a college player's from the year in school", () => {
+    expect(classOf(t("lebron", { born: "1984-12-30" }), false, 2026)).toBe(2003);
+    expect(classOf(t("curry", { born: "1988-03-14" }), false, 2026)).toBe(2006);
+    expect(classOf(t("sep", { born: "1998-09-02" }), false, 2026)).toBe(2017);
+    expect(classOf(t("fr", { years: 1 }), true, 2026)).toBe(2026);
+    expect(classOf(t("sr", { years: 4 }), true, 2026)).toBe(2023);
+    expect(classOf(t("none", {}), true, 2026)).toBeNull();
+    expect(bornYear(t("b", { born: "1995-06-20" }))).toBe(1995);
+  });
+
+  it("uses class years in the US and Canada, birth years elsewhere", () => {
+    expect(usesClassYears({ city: "Akron", region: "OH" })).toBe(true);
+    expect(usesClassYears({ city: "Mao", region: "Dominican Republic" })).toBe(false);
+    expect(usesClassYears({ city: "Mao", state: null, country: "Dominican Republic" })).toBe(false);
+  });
+
+  it("groups townies by year, newest first, each against the profile's player", () => {
+    const players = [t("self", { years: 2 }), t("a", { years: 2 }), t("b", { years: 4 }), t("c", { years: 1 }), t("d", {})];
+    const index: HometownIndex = { teams: [], players, missing: 0 };
+    const { groups, own } = byYear(index, players.slice(1), { college: true, season: 2026, self: "self", classes: true });
+    expect(own).toBe(2025);
+    expect(groups.map((g) => [g.year, g.players.map((p) => p.id), g.apart])).toEqual([
+      [2026, ["c"], 1],
+      [2025, ["a"], 0],
+      [2023, ["b"], -2],
+      [null, ["d"], null],
+    ]);
+  });
+
+  it("says who was in high school at the same time and who was years apart", () => {
+    expect(yearRelation(0, "Stroud", true)).toBe("Same class as Stroud");
+    expect(yearRelation(-2, "Stroud", true)).toBe("2 years ahead of Stroud · in high school at the same time");
+    expect(yearRelation(5, "Stroud", true)).toBe("5 years behind Stroud");
+    expect(yearRelation(1, "Soto", false)).toBe("1 year younger than Soto");
+    expect(yearRelation(null, "Stroud", true)).toBeNull();
   });
 });

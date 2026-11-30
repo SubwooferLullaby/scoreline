@@ -21,7 +21,7 @@ import { retrying } from "./retry";
 const DAY = 24 * 3_600_000;
 const AT_ONCE = 6;
 /** Parsed values: the module's URL, which a build fingerprints with the parser's code. */
-const VERSION = `1:${import.meta.url}`;
+const VERSION = `2:${import.meta.url}`;
 
 // MARK: - Progress
 

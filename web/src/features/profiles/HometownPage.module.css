@@ -10,6 +10,31 @@
   list-style: none;
 }
 
+.group + .group {
+  margin-top: calc(16 * var(--pt));
+}
+
+.groupTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(8 * var(--pt));
+  margin: 0 0 calc(6 * var(--pt));
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--label-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.relation {
+  font-weight: 400;
+  color: var(--label-secondary);
+}
+
+.group[data-together] .relation {
+  color: var(--accent);
+}
+
 .row {
   display: flex;
   align-items: center;

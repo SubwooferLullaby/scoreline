@@ -16,7 +16,7 @@
  * place is ESPN's display text ("Akron, OH"); its own roster entry, when the
  * index has one, says the same thing structured, and wins.
  */
-import { arr, at, str, type JSONValue } from "../json";
+import { arr, at, int, str, type JSONValue } from "../json";
 import { espnTeamID } from "../teams";
 import { espnPhoto } from "./photos";
 import { leagueForPath, playerRef, sportOfPath, teamRef, type PlayerRef, type TeamRef } from "./models";
@@ -130,6 +130,12 @@ export interface Townie {
   /** Index into `HometownIndex.teams`. */
   readonly team: number;
   readonly place: Place;
+  /** "1999-11-11" (pro rosters; college rosters have none). */
+  readonly born: string | null;
+  /** Seasons: a pro's in the league, a college player's in school (1 is a freshman). */
+  readonly years: number | null;
+  /** A pro's college ("Ohio State"): where townies may have played together since. */
+  readonly college: string | null;
 }
 
 export interface HometownIndex {
@@ -171,6 +177,9 @@ export function parseTownies(json: JSONValue, team: number): Townie[] {
       jersey: str(at(a, "jersey")) ?? null,
       team,
       place: { city, state: str(at(a, "birthPlace", "state"))?.trim() || null, country: str(at(a, "birthPlace", "country"))?.trim() || null },
+      born: str(at(a, "dateOfBirth"))?.slice(0, 10) ?? null,
+      years: int(at(a, "experience", "years")) ?? null,
+      college: str(at(a, "college", "name"))?.trim() || null,
     });
   };
   for (const entry of arr(at(json, "athletes"))) {
@@ -197,6 +206,83 @@ export function townies(index: HometownIndex, text: string, except: string | nul
 function surname(name: string): string {
   const parts = name.split(" ").filter((p) => !/^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(p));
   return parts[parts.length - 1] ?? name;
+}
+
+// MARK: - Years
+
+/**
+ * The season a roster is this fall's: football and college seasons start in
+ * late summer, so until July the rosters are last fall's.
+ */
+export function rosterSeason(now: Date = new Date()): number {
+  return now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+}
+
+/**
+ * The year a player would have finished high school, estimated: ESPN says
+ * nobody's high school or graduation. A college player from their year in
+ * school (this season's freshman is this year's class; a redshirt can put it
+ * a year late); a pro from their birth date, by the usual September 1
+ * cut-off (born Dec 30, 1984: the class of 2003). Null when neither is known.
+ */
+export function classOf(p: Townie, college: boolean, season: number): number | null {
+  if (college) return p.years != null && p.years >= 1 ? season - p.years + 1 : null;
+  const m = p.born ? /^(\d{4})-(\d{2})/.exec(p.born) : null;
+  if (!m) return null;
+  return Number(m[1]) + 18 + (Number(m[2]) >= 9 ? 1 : 0);
+}
+
+/** A pro's birth year, for towns where a class year means nothing (outside the US and Canada). */
+export function bornYear(p: Townie): number | null {
+  const m = p.born ? /^(\d{4})/.exec(p.born) : null;
+  return m ? Number(m[1]) : null;
+}
+
+/** Whether a town's players went through school on the US calendar, so a class year reads naturally. */
+export function usesClassYears(place: Place | { city: string; region: string | null }): boolean {
+  if ("state" in place) return place.state != null || (place.country != null && ["usa", "canada"].includes(country(place.country)));
+  return place.region != null && (/^[A-Z]{2}$/.test(place.region.trim()) || ["usa", "canada"].includes(country(place.region)));
+}
+
+export interface TownYear {
+  /** The class year (or birth year), null for the players with neither. */
+  readonly year: number | null;
+  readonly players: readonly Townie[];
+  /** This group's year minus the profile's own player's (positive: younger), when theirs is known. */
+  readonly apart: number | null;
+}
+
+/**
+ * Townies by year, newest first, the unknown last: by class year (or, outside
+ * the US and Canada, birth year), each group's distance from the profile's
+ * own player so a page can say who overlapped and who was years apart.
+ */
+export function byYear(index: HometownIndex, players: readonly Townie[], opts: { college: boolean; season: number; self: string | null; classes: boolean }): { groups: TownYear[]; own: number | null } {
+  const year = (p: Townie) => (opts.classes || opts.college ? classOf(p, opts.college, opts.season) : bornYear(p));
+  const selfEntry = opts.self ? index.players.find((p) => p.id === opts.self) : undefined;
+  const own = selfEntry ? year(selfEntry) : null;
+  const map = new Map<number | null, Townie[]>();
+  for (const p of players) {
+    const y = year(p);
+    const list = map.get(y);
+    if (list) list.push(p);
+    else map.set(y, [p]);
+  }
+  const groups = [...map.entries()]
+    .sort(([a], [b]) => (a == null ? 1 : b == null ? -1 : b - a))
+    .map(([y, list]) => ({ year: y, players: list, apart: y != null && own != null ? y - own : null }));
+  return { groups, own };
+}
+
+/** How a year group stands to the profile's player: the same class, in high school at the same time (within three years), or years apart. */
+export function yearRelation(apart: number | null, name: string | null, classes: boolean): string | null {
+  if (apart == null || name == null) return null;
+  const n = Math.abs(apart);
+  const years = `${n} ${n === 1 ? "year" : "years"}`;
+  if (!classes) return apart === 0 ? `Same age as ${name}` : `${years} ${apart > 0 ? "younger" : "older"} than ${name}`;
+  if (apart === 0) return `Same class as ${name}`;
+  const side = `${years} ${apart > 0 ? "behind" : "ahead of"} ${name}`;
+  return n <= 3 ? `${side} · in high school at the same time` : side;
 }
 
 /** The player's page reference, with the team and photo a link hands over. */

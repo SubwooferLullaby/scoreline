@@ -35,6 +35,10 @@ for (const size of SIZES) {
         await expect(curry).toBeVisible({ timeout: 30_000 });
         await expect(page.getByText(/^Besides LeBron James, NBA players born in Akron, OH/)).toBeVisible();
         await expect(page.getByRole("link", { name: /^LeBron James/ })).toHaveCount(0);
+        // Grouped by high school class: LeBron's 2003, Curry's 2006.
+        await expect(page.getByText(/LeBron James: class of 2003\./)).toBeVisible();
+        const curryYear = page.getByRole("heading", { level: 3, name: /^Class of 2006/ });
+        await expect(curryYear).toContainText("3 years behind LeBron James · in high school at the same time");
         await page.screenshot({ path: join(OUT, `hometown-nba-${size.name}-${scheme}.png`), fullPage: true });
         await curry.click();
         await expect(page).toHaveURL(/\/player\/nba-3975$/);
@@ -57,6 +61,7 @@ test("a college hometown reads every FBS roster, and the next town is instant", 
   // Others from the town, or the player is the only one.
   const escaped = place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   await expect(page.getByText(new RegExp(`FBS players from ${escaped}|The Only One`)).first()).toBeVisible({ timeout: 90_000 });
+  if (await page.getByText(/FBS players from/).count()) await expect(page.getByRole("heading", { level: 3, name: /^Class (of \d{4}|Unknown)/ }).first()).toBeVisible();
   await page.screenshot({ path: join(OUT, "hometown-college-1440-light.png"), fullPage: true });
   // A reload reads the index from disk.
   await page.goto("/hometown/college-football/Miami%2C%20FL");
