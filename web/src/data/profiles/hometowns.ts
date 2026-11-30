@@ -1,8 +1,10 @@
 /**
- * Who else is from here: every player on this season's rosters in one league
- * whose ESPN birthplace (college: hometown) is the same town as a profile's.
+ * Who else is from here: every player on this season's NFL, NBA, MLB and FBS
+ * rosters whose ESPN birthplace (college: hometown) is the same town as a
+ * profile's, across the sports, grouped by high school class or by league.
  *
- *     /hometown/nfl/Akron%2C%20OH     the NFL players born in Akron, OH
+ *     /hometown/Akron%2C%20OH              everyone from Akron, OH
+ *     /hometown/Akron%2C%20OH?league=nba   the NBA's alone (also /hometown/nba/Akron%2C%20OH, older links)
  *
  * ESPN has no search by birthplace, but every roster lists each player's
  * (`birthPlace: { city, state, country }`), so the league's rosters, read
@@ -23,7 +25,7 @@ import { leagueForPath, playerRef, sportOfPath, teamRef, type PlayerRef, type Te
 
 const SITE = "https://site.api.espn.com/apis/site/v2/sports";
 
-/** The leagues with hometown pages, by the league in their URLs. */
+/** The leagues a town's page reads, by the league in their URLs, in the order its filter lists them. */
 export const HOMETOWN_LEAGUES: Readonly<Record<string, { readonly path: string; readonly name: string; readonly players: string }>> = {
   nfl: { path: "football/nfl", name: "NFL", players: "NFL players" },
   nba: { path: "basketball/nba", name: "NBA", players: "NBA players" },
@@ -39,9 +41,9 @@ export function hometownLeague(path: string): string | null {
 
 export const isCollegePath = (path: string) => path.endsWith("college-football");
 
-/** "/hometown/nfl/Akron%2C%20OH". */
-export function hometownHref(league: string, place: string): string {
-  return `/hometown/${encodeURIComponent(league)}/${encodeURIComponent(place)}`;
+/** "/hometown/Akron%2C%20OH": every league's players from the town. */
+export function hometownHref(place: string): string {
+  return `/hometown/${encodeURIComponent(place)}`;
 }
 
 // MARK: - Places
@@ -190,16 +192,19 @@ export function parseTownies(json: JSONValue, team: number): Townie[] {
   return out;
 }
 
-/** Everyone in the index from the town `text` names, but `except` (the profile's own player): by surname, then name. */
-export function townies(index: HometownIndex, text: string, except: string | null = null): Townie[] {
+/**
+ * Everyone in the index from the town `text` names, `self` (the profile's own
+ * player) among them: by surname, then name. The profile's own roster entry
+ * says its place structured, so it wins over the display text.
+ */
+export function townies(index: HometownIndex, text: string, self: string | null = null): Townie[] {
   const shown = parsePlace(text);
   if (!shown) return [];
-  // The profile's own roster entry says its place structured; it wins over the display text.
-  const own = except ? index.players.find((p) => p.id === except) : undefined;
+  const own = self ? index.players.find((p) => p.id === self) : undefined;
   const target = own && sameTown(own.place, shown) ? { city: own.place.city, region: own.place.state ?? own.place.country } : shown;
   const seen = new Set<string>();
   return index.players
-    .filter((p) => p.id !== except && sameTown(p.place, target) && !seen.has(p.id) && (seen.add(p.id), true))
+    .filter((p) => sameTown(p.place, target) && !seen.has(p.id) && (seen.add(p.id), true))
     .sort((a, b) => surname(a.name).localeCompare(surname(b.name)) || a.name.localeCompare(b.name));
 }
 
@@ -244,39 +249,97 @@ export function usesClassYears(place: Place | { city: string; region: string | n
   return place.region != null && (/^[A-Z]{2}$/.test(place.region.trim()) || ["usa", "canada"].includes(country(place.region)));
 }
 
-export interface TownYear {
-  /** The class year (or birth year), null for the players with neither. */
-  readonly year: number | null;
-  readonly players: readonly Townie[];
-  /** This group's year minus the profile's own player's (positive: younger), when theirs is known. */
+/** A player on a town's page: who, in which league (an index each). */
+export interface TownEntry {
+  /** "nba", "college-football". */
+  readonly league: string;
+  readonly townie: Townie;
+  readonly index: HometownIndex;
+}
+
+/** Who a town's page was opened from: their league and ESPN ID. */
+export interface TownSelf {
+  readonly league: string;
+  readonly id: string;
+}
+
+export const entryKey = (e: { league: string; townie?: Townie; id?: string }) => `${e.league}:${e.townie?.id ?? e.id}`;
+
+/** Everyone from the town in each league's index, `self` among them: by surname, then name, then league. */
+export function townEntries(sources: readonly { league: string; index: HometownIndex }[], text: string, self: TownSelf | null = null): TownEntry[] {
+  const order = Object.keys(HOMETOWN_LEAGUES);
+  return sources
+    .flatMap(({ league, index }) => townies(index, text, self?.league === league ? self.id : null).map((townie) => ({ league, townie, index })))
+    .sort((a, b) => surname(a.townie.name).localeCompare(surname(b.townie.name)) || a.townie.name.localeCompare(b.townie.name) || order.indexOf(a.league) - order.indexOf(b.league));
+}
+
+/** An entry's year: its high school class (estimated), or outside the US and Canada a pro's birth year. */
+export function entryYear(e: TownEntry, season: number, classes: boolean): number | null {
+  const college = e.league === "college-football";
+  return classes || college ? classOf(e.townie, college, season) : bornYear(e.townie);
+}
+
+export type TownGrouping = "class" | "league";
+
+export interface TownGroup {
+  readonly key: string;
+  /** "Class of 2006", "Born 1995", "NBA". */
+  readonly title: string;
+  readonly entries: readonly TownEntry[];
+  /** By class: this group's year minus the profile's player's (positive: younger), when theirs is known. */
   readonly apart: number | null;
+  /** The profile's own player is in this group. */
+  readonly own: boolean;
 }
 
 /**
- * Townies by year, newest first, the unknown last: by class year (or, outside
- * the US and Canada, birth year), each group's distance from the profile's
- * own player so a page can say who overlapped and who was years apart.
+ * A town's entries in groups: by class (or birth year), newest first and the
+ * unknown last, each against the profile's own player; or by league, in the
+ * filter's order. `own` is the player's year, when the index has them.
  */
-export function byYear(index: HometownIndex, players: readonly Townie[], opts: { college: boolean; season: number; self: string | null; classes: boolean }): { groups: TownYear[]; own: number | null } {
-  const year = (p: Townie) => (opts.classes || opts.college ? classOf(p, opts.college, opts.season) : bornYear(p));
-  const selfEntry = opts.self ? index.players.find((p) => p.id === opts.self) : undefined;
+export function groupEntries(entries: readonly TownEntry[], mode: TownGrouping, opts: { season: number; classes: boolean; self: TownSelf | null; all?: readonly TownEntry[] }): { groups: TownGroup[]; own: number | null } {
+  const selfKey = opts.self ? entryKey(opts.self) : null;
+  const selfEntry = selfKey ? (opts.all ?? entries).find((e) => entryKey(e) === selfKey) : undefined;
+  const year = (e: TownEntry) => entryYear(e, opts.season, opts.classes);
   const own = selfEntry ? year(selfEntry) : null;
-  const map = new Map<number | null, Townie[]>();
-  for (const p of players) {
-    const y = year(p);
-    const list = map.get(y);
-    if (list) list.push(p);
-    else map.set(y, [p]);
+  const isOwn = (list: readonly TownEntry[]) => selfKey != null && list.some((e) => entryKey(e) === selfKey);
+  if (mode === "league") {
+    const groups = Object.entries(HOMETOWN_LEAGUES).flatMap(([league, info]) => {
+      const list = entries.filter((e) => e.league === league);
+      return list.length ? [{ key: league, title: info.name, entries: list, apart: null, own: isOwn(list) }] : [];
+    });
+    return { groups, own };
   }
+  const map = new Map<number | null, TownEntry[]>();
+  for (const e of entries) {
+    const y = year(e);
+    const list = map.get(y);
+    if (list) list.push(e);
+    else map.set(y, [e]);
+  }
+  const yearsWord = opts.classes ? "Class" : "Birth Year";
   const groups = [...map.entries()]
     .sort(([a], [b]) => (a == null ? 1 : b == null ? -1 : b - a))
-    .map(([y, list]) => ({ year: y, players: list, apart: y != null && own != null ? y - own : null }));
+    .map(([y, list]) => ({
+      key: String(y),
+      title: y == null ? `${yearsWord} Unknown` : opts.classes ? `Class of ${y}` : `Born ${y}`,
+      entries: list,
+      apart: y != null && own != null ? y - own : null,
+      own: isOwn(list),
+    }));
   return { groups, own };
 }
 
+/** Within three years of the player's class: in high school at the same time. */
+export function inSchoolTogether(e: TownEntry, own: number | null, season: number, classes: boolean): boolean {
+  const y = entryYear(e, season, classes);
+  return classes && own != null && y != null && Math.abs(y - own) <= 3;
+}
+
 /** How a year group stands to the profile's player: the same class, in high school at the same time (within three years), or years apart. */
-export function yearRelation(apart: number | null, name: string | null, classes: boolean): string | null {
+export function yearRelation(apart: number | null, name: string | null, classes: boolean, own = false): string | null {
   if (apart == null || name == null) return null;
+  if (own) return `${name}’s ${classes ? "class" : "year"}`;
   const n = Math.abs(apart);
   const years = `${n} ${n === 1 ? "year" : "years"}`;
   if (!classes) return apart === 0 ? `Same age as ${name}` : `${years} ${apart > 0 ? "younger" : "older"} than ${name}`;

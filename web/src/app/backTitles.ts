@@ -39,6 +39,11 @@ export function backTitleFor(pathname: string, search = ""): string | null {
       if (second === "climbing") return "Season";
       if (second === "tournaments") return "Tournaments";
       return "Schedule";
+    case "hometown":
+      // A town's players: the town ("Akron, OH").
+      return third ? safeDecode(third) : second ? safeDecode(second) : "Hometown";
+    case "competition":
+      return second ? (leagueWithID(safeDecode(second))?.shortName ?? "Competition") : "Competition";
     case "results":
       // An event's results say its name ("Santiago", "ESL Pro League Season 24": ResultsContract.swift).
       return params.get("event") || params.get("name") || "Results";
@@ -75,4 +80,34 @@ export function backButton(idx: number, trail: Readonly<Record<number, TrailEntr
   const fromSidebar = idx <= 0 || previous?.path === "/" || trail[idx]?.viaSidebar === true;
   const title = from || (idx <= 0 ? "Scores" : (previous?.title ?? "Back"));
   return { title, visible: !split || !fromSidebar };
+}
+
+/** One step of the path to this page: a page visited before it, and the history index it's at. */
+export interface Crumb {
+  readonly idx: number;
+  readonly title: string;
+}
+
+/** The deepest path kept (older steps stay reachable from history, not the path). */
+const MAX_CRUMBS = 12;
+
+/**
+ * The path to the page at `idx`, oldest first, like a file path: each page
+ * the clicks went through to get here, back to where the chain began. A
+ * chain begins at the scores, at a page the sidebar opened (beside it, the
+ * sidebar is the root), at a page opened directly, or where the trail has
+ * no record. Beside the sidebar the empty scores pane isn't a step. The
+ * opener's own word for itself (`from`) names the last step.
+ */
+export function crumbsFor(idx: number, trail: Readonly<Record<number, TrailEntry>>, from: string | null, split: boolean): Crumb[] {
+  if (idx <= 0 || trail[idx]?.viaSidebar === true) return [];
+  const out: Crumb[] = [];
+  for (let k = idx - 1; k >= 0 && out.length < MAX_CRUMBS; k--) {
+    const entry = trail[k];
+    if (!entry) break;
+    if (split && entry.path === "/") break;
+    out.push({ idx: k, title: (k === idx - 1 && from) || entry.title || "Back" });
+    if (entry.viaSidebar === true || entry.path === "/") break;
+  }
+  return out.reverse();
 }

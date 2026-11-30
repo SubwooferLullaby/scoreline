@@ -215,7 +215,7 @@ export function AboutGrid({ facts, player }: { readonly facts: readonly AboutFac
             {league && place ? (
               <>
                 {value.slice(0, value.length - place.length)}
-                <Link to={hometownHref(league, place)} state={{ player, from: from ?? undefined } satisfies ProfileNavState} className={`${quietLinkClass} ${styles.hometown}`} title={`Who else is from ${place}`}>
+                <Link to={hometownHref(place)} state={{ player, from: from ?? undefined } satisfies ProfileNavState} className={`${quietLinkClass} ${styles.hometown}`} title={`Who else is from ${place}`}>
                   {place}
                 </Link>
               </>

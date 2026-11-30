@@ -1,21 +1,44 @@
 /**
  * Who else is from here (data/profiles/hometowns.ts): a profile's hometown,
- * clicked, lists everyone on the league's rosters from the same town, each a
- * link to their page. The player it was opened from is left out and named in
- * the caption. They're grouped by the year they'd have finished high school
- * (estimated: ESPN doesn't say), so the page tells who was in school at the
- * same time as the player and who was years apart. Building a league's index reads all its rosters, so the first
- * town in a league counts them in; the next is instant.
+ * clicked, lists everyone on this season's NFL, NBA, MLB and FBS rosters from
+ * the same town, each a link to their page. The player it was opened from is
+ * in the list, marked, as a file browser marks the folder you came from.
  *
- *     /hometown/nfl/Akron%2C%20OH
+ * Grouped by the year they'd have finished high school (estimated: ESPN
+ * doesn't say), newest first, each class against the player's own: the same
+ * class, in high school at the same time, or years apart. Or by league. A
+ * scope bar narrows it to one league, with each league's count; the More
+ * menu groups, and shows only who was in school with the player. All of it
+ * lives in the URL (`?league=nba&group=league&with=1`), so a view can be
+ * shared and Back returns to it.
+ *
+ * Every league's rosters are read once (an index each, kept for a day), all
+ * at once, and the page fills in as each league arrives.
+ *
+ *     /hometown/Akron%2C%20OH
  */
 import { memo, useMemo } from "react";
-import { useLocation, useParams } from "react-router";
-import { EmptyState, ErrorState } from "../../design/components";
-import { byYear, yearRelation, HOMETOWN_LEAGUES, isCollegePath, parsePlace, rosterSeason, townieRef, townies, usesClassYears, type HometownIndex, type Townie, type TownYear } from "../../data/profiles/hometowns";
+import { useLocation, useParams, useSearchParams } from "react-router";
+import { EmptyState, Icon, Menu, SegmentedControl, type MenuEntry } from "../../design/components";
+import {
+  entryKey,
+  groupEntries,
+  HOMETOWN_LEAGUES,
+  inSchoolTogether,
+  parsePlace,
+  rosterSeason,
+  townEntries,
+  townieRef,
+  usesClassYears,
+  yearRelation,
+  type TownEntry,
+  type TownGroup,
+  type TownGrouping,
+  type TownSelf,
+} from "../../data/profiles/hometowns";
+import { leagueForPath } from "../../data/profiles/models";
 import type { ProfileNavState } from "../../data/profiles/routes";
-import { useHometownIndex, useHometownProgress } from "../../state/hometowns";
-import { loadState } from "../../state/retry";
+import { useHometownIndexes, useHometownProgress } from "../../state/hometowns";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { NotFound } from "../../app/NotFound";
 import { Section, SkeletonTable, TablePage } from "../standings/TablePage";
@@ -24,118 +47,193 @@ import { lightInkOn } from "./ProfileParts";
 import { PlayerPhoto } from "./PlayerPhoto";
 import styles from "./HometownPage.module.css";
 
+const LEAGUES = Object.keys(HOMETOWN_LEAGUES);
+const PATHS = LEAGUES.map((l) => HOMETOWN_LEAGUES[l]!.path);
+
 export function HometownPage() {
-  const { league: leagueID = "", place: raw = "" } = useParams();
-  const place = decodeURIComponent(raw).trim();
-  const league = HOMETOWN_LEAGUES[leagueID];
+  const params = useParams();
+  const place = decodeURIComponent(params.place ?? "").trim();
+  const [search, setSearch] = useSearchParams();
+  // Older links name a league in the path: it's the scope they open with.
+  const scope = search.get("league") ?? (params.league && params.league in HOMETOWN_LEAGUES ? params.league : null);
+  const grouping: TownGrouping = search.get("group") === "league" ? "league" : "class";
+  const withSelf = search.get("with") === "1";
   const nav = (useLocation().state as ProfileNavState | null) ?? null;
   const from = nav?.player ?? null;
+  const self: TownSelf | null = useMemo(() => {
+    const league = from?.source.kind === "espn" ? leagueForPath(from.source.path) : null;
+    return from && league && league in HOMETOWN_LEAGUES ? { league, id: from.id } : null;
+  }, [from]);
   useDocumentTitle(place || "Hometown");
-  const path = league?.path ?? null;
-  const index = useHometownIndex(path);
-  const progress = useHometownProgress(path);
-  const load = loadState(index);
-  const college = path != null && isCollegePath(path);
-  const list = useMemo(() => (index.data ? townies(index.data, place, from?.id ?? null) : []), [index.data, place, from?.id]);
-  const shown = parsePlace(place);
-  const classes = college || (shown != null && usesClassYears(shown));
-  const years = useMemo(() => (index.data ? byYear(index.data, list, { college, season: rosterSeason(), self: from?.id ?? null, classes }) : null), [index.data, list, college, classes, from?.id]);
-  if (!league || !path || !place) return <NotFound />;
 
-  const born = college ? "from" : "born in";
-  const others = from?.name ? `Besides ${from.name}, ` : "";
+  const queries = useHometownIndexes(PATHS);
+  const loaded = LEAGUES.flatMap((league, i) => (queries[i]?.data ? [{ league, index: queries[i]!.data! }] : []));
+  const loadedKey = loaded.map((l) => l.league).join(",");
+  const pending = LEAGUES.filter((_, i) => !queries[i]?.data && !queries[i]?.isError);
+  const failed = LEAGUES.filter((_, i) => !queries[i]?.data && queries[i]?.isError);
+
+  const shown = parsePlace(place);
+  const classes = shown != null && usesClassYears(shown);
+  const season = rosterSeason();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `loaded` is rebuilt each render; its leagues say when it changed.
+  const all = useMemo(() => townEntries(loaded, place, self), [loadedKey, place, self]);
+  const ownYear = useMemo(() => groupEntries(all, "class", { season, classes, self }).own, [all, season, classes, self]);
+  const scoped = all.filter((e) => (scope == null || e.league === scope) && (!withSelf || entryKey(e) === (self ? entryKey(self) : "") || inSchoolTogether(e, ownYear, season, classes)));
+  const { groups } = groupEntries(scoped, grouping, { season, classes, self, all });
+
+  if (!place || !shown) return <NotFound />;
+
+  const update = (change: Record<string, string | null>) =>
+    setSearch(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(change)) if (v == null) next.delete(k);
+        else next.set(k, v);
+        return next;
+      },
+      { replace: true, state: nav },
+    );
+
+  const counts = new Map(LEAGUES.map((l) => [l, all.filter((e) => e.league === l).length]));
+  const others = all.filter((e) => !self || entryKey(e) !== entryKey(self));
+  const done = pending.length === 0;
+  const name = from?.name ?? null;
+
+  const more: MenuEntry[] = [
+    {
+      kind: "section",
+      title: "Group By",
+      items: [
+        { kind: "item", label: classes ? "High School Class" : "Birth Year", checked: grouping === "class", onSelect: () => update({ group: null }) },
+        { kind: "item", label: "League", checked: grouping === "league", onSelect: () => update({ group: "league" }) },
+      ],
+    },
+    ...(name && classes && ownYear != null
+      ? ([
+          {
+            kind: "section",
+            title: "Show",
+            items: [
+              { kind: "item", label: "Everyone", checked: !withSelf, onSelect: () => update({ with: null }) },
+              { kind: "item", label: `In High School with ${name}`, checked: withSelf, onSelect: () => update({ with: "1" }) },
+            ],
+          },
+        ] satisfies MenuEntry[])
+      : []),
+  ];
+
+  const scopeOptions = [
+    { value: "all", label: "All" },
+    ...LEAGUES.filter((l) => l === scope || !queries[LEAGUES.indexOf(l)]?.data || (counts.get(l) ?? 0) > 0).map((l) => {
+      const info = HOMETOWN_LEAGUES[l]!;
+      const loading = pending.includes(l);
+      return { value: l, label: loading ? `${info.name} …` : `${info.name} ${counts.get(l) ?? 0}` };
+    }),
+  ];
+
   return (
-    <TablePage title={place}>
-      {() =>
-        index.data ? (
-          list.length > 0 ? (
-            <LinkOrigin name={place}>
-              <Section title={`${list.length} ${list.length === 1 ? "Player" : "Players"}`} caption={`${others}${others ? league.players : capitalized(league.players)} ${born} ${place}, on this season's rosters, ${yearsNote(college, classes, from?.name ?? null, years?.own ?? null)} From ESPN.`}>
-                {years!.groups.map((g) => (
-                  <TownYearGroup key={g.year ?? "unknown"} group={g} index={index.data!} path={path} college={college} classes={classes} name={from?.name ?? null} />
-                ))}
-              </Section>
-              {index.data.missing > 0 ? <p className={styles.note}>{`Couldn't read ${index.data.missing} ${index.data.missing === 1 ? "team's roster" : "teams' rosters"}.`}</p> : null}
-            </LinkOrigin>
-          ) : (
+    <TablePage title={place} trailing={<Menu label="Group and Filter" align="end" triggerClassName={styles.more} trigger={<Icon name="ellipsis" size={12} />} entries={more} />}>
+      {() => (
+        <LinkOrigin name={place}>
+          <Section title={done ? `${all.length} ${all.length === 1 ? "Player" : "Players"}` : "Players"} caption={intro(place, classes, name, ownYear)}>
+            <div className={styles.toolbar}>
+              <SegmentedControl label="League" value={scope ?? "all"} options={scopeOptions} onChange={(v) => update({ league: v === "all" ? null : v })} />
+              {withSelf && name ? (
+                <button type="button" className={styles.filter} onClick={() => update({ with: null })} aria-label={`Show everyone, not only who was in high school with ${name}`}>
+                  <span>{`In High School with ${name}`}</span>
+                  <Icon name="xmark" size={9} />
+                </button>
+              ) : null}
+            </div>
+            {pending.length > 0 ? <Progress leagues={pending} /> : null}
+            {failed.length > 0 ? <p className={styles.note}>{`Couldn't read the ${failed.map((l) => HOMETOWN_LEAGUES[l]!.name).join(" and ")} rosters. They'll be tried again.`}</p> : null}
+          </Section>
+          {done && others.length === 0 ? (
             <EmptyState
               icon="person"
-              title={from?.name ? "The Only One" : "No Players"}
-              message={from?.name ? `${from.name} is the only ${singular(league.players)} ${born} ${place} on this season's rosters.` : `No ${league.players} on this season's rosters are ${born} ${place}.`}
+              title={name ? "The Only One" : "No Players"}
+              message={name ? `${name} is the only player on this season's NFL, NBA, MLB and FBS rosters from ${place}.` : `No one on this season's NFL, NBA, MLB and FBS rosters is from ${place}.`}
             />
-          )
-        ) : load.failed ? (
-          <ErrorState subject="Rosters" retriesAutomatically retrying={load.retrying} onRetry={() => void index.refetch()} />
-        ) : (
-          <Section title="Players" caption={progress ? `Checking every ${league.name} roster · ${progress.done} of ${progress.total}` : `Checking every ${league.name} roster…`}>
-            <SkeletonTable rows={4} />
-          </Section>
-        )
-      }
+          ) : groups.length === 0 && done ? (
+            <EmptyState icon="person" title="No Players" message={withSelf && name ? `No one from ${place} was in high school with ${name}.` : `No ${scope ? HOMETOWN_LEAGUES[scope]?.players : "players"} from ${place}.`} />
+          ) : groups.length === 0 ? (
+            <Section title="Checking Rosters">
+              <SkeletonTable rows={4} />
+            </Section>
+          ) : (
+            groups.map((g) => <GroupSection key={g.key} group={g} grouping={grouping} classes={classes} name={name} self={self} badges={scope == null} />)
+          )}
+        </LinkOrigin>
+      )}
     </TablePage>
   );
 }
 
-/** How the groups are counted, and the profile's player's own year. */
-function yearsNote(college: boolean, classes: boolean, name: string | null, own: number | null): string {
-  const how = college ? "by high school class, estimated from each player's year in school (a redshirt can shift it a year)." : classes ? "by high school class, estimated from birth dates." : "by birth year.";
-  if (name == null || own == null) return how;
-  return `${how} ${name}: ${classes || college ? `class of ${own}` : `born ${own}`}.`;
+/** How the list is made, and the profile's player's own year. */
+function intro(place: string, classes: boolean, name: string | null, own: number | null): string {
+  const how = classes
+    ? "High school classes are estimated: a pro's from the birth date, a college player's from the year in school (a redshirt can shift it a year)."
+    : "Birth years are a pro's; ESPN doesn't give a college player's.";
+  const theirs = name && own != null ? ` ${name}: ${classes ? `class of ${own}` : `born ${own}`}.` : "";
+  return `Everyone on this season's NFL, NBA, MLB and FBS rosters born in or from ${place}. ${how}${theirs} From ESPN.`;
 }
 
-/** "Class of 2017", and how it stands to the profile's player: same class, in school together, or years apart. */
-function yearTitle(g: TownYear, classes: boolean): string {
-  if (g.year == null) return classes ? "Class Unknown" : "Birth Year Unknown";
-  return classes ? `Class of ${g.year}` : `Born ${g.year}`;
-}
-
-const TownYearGroup = memo(function TownYearGroup({ group, index, path, college, classes, name }: { readonly group: TownYear; readonly index: HometownIndex; readonly path: string; readonly college: boolean; readonly classes: boolean; readonly name: string | null }) {
-  const relation = yearRelation(group.apart, name, classes || college);
-  const together = group.apart != null && Math.abs(group.apart) <= 3 && (classes || college);
+/** "Checking every FBS roster · 40 of 138", for each league still reading. */
+function Progress({ leagues }: { readonly leagues: readonly string[] }) {
   return (
-    <div className={styles.group} data-together={together || undefined}>
-      <h3 className={styles.groupTitle}>
-        <span>{yearTitle(group, classes || college)}</span>
-        {relation ? <span className={styles.relation}>{relation}</span> : null}
-      </h3>
-      <TownieRows index={index} players={group.players} path={path} college={college} />
-    </div>
-  );
-});
-
-const capitalized = (text: string) => text.slice(0, 1).toUpperCase() + text.slice(1);
-const singular = (players: string) => players.replace(/ players$/, " player");
-
-const TownieRows = memo(function TownieRows({ index, players, path, college }: { readonly index: HometownIndex; readonly players: readonly Townie[]; readonly path: string; readonly college: boolean }) {
-  return (
-    <ul className={styles.list}>
-      {players.map((p) => (
-        <li key={p.id}>
-          <TownieRow index={index} player={p} path={path} college={college} />
-        </li>
+    <p className={styles.note} role="status">
+      {leagues.map((l) => (
+        <LeagueProgress key={l} league={l} />
       ))}
-    </ul>
+    </p>
+  );
+}
+
+function LeagueProgress({ league }: { readonly league: string }) {
+  const info = HOMETOWN_LEAGUES[league]!;
+  const progress = useHometownProgress(info.path);
+  return <span className={styles.progress}>{progress ? `Checking every ${info.name} roster · ${progress.done} of ${progress.total}` : `Checking every ${info.name} roster…`}</span>;
+}
+
+const GroupSection = memo(function GroupSection({ group, grouping, classes, name, self, badges }: { readonly group: TownGroup; readonly grouping: TownGrouping; readonly classes: boolean; readonly name: string | null; readonly self: TownSelf | null; readonly badges: boolean }) {
+  const relation = grouping === "class" ? yearRelation(group.apart, name, classes, group.own) : null;
+  const together = grouping === "class" && classes && group.apart != null && Math.abs(group.apart) <= 3;
+  const count = `${group.entries.length} ${group.entries.length === 1 ? "player" : "players"}`;
+  return (
+    <Section title={group.title} caption={relation ? `${relation} · ${count}` : count} className={together ? styles.together : undefined}>
+      <ul className={styles.list}>
+        {group.entries.map((e) => (
+          <li key={entryKey(e)}>
+            <TownRow entry={e} badge={badges && grouping === "class"} self={self != null && entryKey(e) === entryKey(self)} />
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 });
 
 const CLASS = ["FR", "SO", "JR", "SR"];
 
-function TownieRow({ index, player, path, college }: { readonly index: HometownIndex; readonly player: Townie; readonly path: string; readonly college: boolean }) {
-  const ref = townieRef(index, player, path);
+function TownRow({ entry, badge, self }: { readonly entry: TownEntry; readonly badge: boolean; readonly self: boolean }) {
+  const info = HOMETOWN_LEAGUES[entry.league]!;
+  const player = entry.townie;
+  const college = entry.league === "college-football";
+  const ref = townieRef(entry.index, player, info.path);
   const team = ref.team;
   const tint = team?.color ? `#${team.color}` : null;
   // College: the year in school; a pro: the college they went to, where townies may have met since.
   const extra = college ? (player.years != null ? (CLASS[player.years - 1] ?? null) : null) : player.college;
   const sub = [team?.name, player.position, extra].filter(Boolean).join(" · ");
   return (
-    <PlayerLink player={ref} variant="row" label={[player.name, team?.name, player.position].filter(Boolean).join(", ")}>
-      <span className={styles.row}>
+    <PlayerLink player={ref} variant="row" label={[player.name, info.name, team?.name, player.position, self ? "opened from here" : null].filter(Boolean).join(", ")}>
+      <span className={styles.row} data-self={self || undefined}>
         <PlayerPhoto url={ref.photo} name={player.name} tint={tint} size={28} lightInk={lightInkOn(tint)} />
         <span className={styles.text}>
           <span className={`${styles.name} ${linkNameClass}`}>{player.name}</span>
           {sub ? <span className={styles.sub}>{sub}</span> : null}
         </span>
         <span className={styles.spacer} />
+        {self ? <span className={styles.selfTag}>Opened From</span> : badge ? <span className={styles.league}>{info.name}</span> : null}
         {team?.logo ? <img className={styles.logo} src={team.logo} alt="" width={18} height={18} loading="lazy" decoding="async" /> : null}
       </span>
     </PlayerLink>

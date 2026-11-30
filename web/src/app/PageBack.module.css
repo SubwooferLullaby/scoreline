@@ -1,0 +1,96 @@
+/* The path that led to a page: one glass pill, as Back is, its steps buttons. */
+
+.path {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.path ol {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: var(--control-size);
+  margin: 0;
+  padding: 0 calc(10 * var(--pt)) 0 calc(4 * var(--pt));
+  list-style: none;
+  border-radius: 999px;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 calc(1 * var(--pt)) 0 var(--glass-highlight),
+    inset 0 0 0 calc(0.5 * var(--pt)) var(--glass-edge),
+    var(--shadow-control);
+}
+
+.path li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.chevron,
+.step,
+.moreTrigger {
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--control-size) - 6 * var(--pt));
+  padding: 0 calc(5 * var(--pt));
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--label-secondary);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fade) var(--ease-out);
+}
+
+.chevron {
+  color: var(--label);
+  padding: 0 calc(4 * var(--pt)) 0 calc(5 * var(--pt));
+}
+
+.step {
+  display: block;
+  max-width: calc(120 * var(--pt));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: calc(var(--control-size) - 6 * var(--pt));
+}
+
+/* The page Back returns to reads as Back's own label. */
+.step[data-last] {
+  color: var(--label);
+  font-weight: 600;
+}
+
+.more {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.separator {
+  display: inline-flex;
+  flex: none;
+  color: var(--label-tertiary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chevron:hover,
+  .step:hover,
+  .moreTrigger:hover {
+    background: var(--fill-hover);
+    color: var(--label);
+  }
+}
+
+.chevron:active,
+.step:active,
+.moreTrigger:active {
+  transform: scale(0.97);
+}

@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
-import { BackButton, DetailSection as SharedDetailSection, Icon, LiveStatus, PageHeader, Skeleton, TeamLogo, type DetailSectionProps } from "../../design/components";
+import { DetailSection as SharedDetailSection, Icon, LiveStatus, PageHeader, Skeleton, TeamLogo, type DetailSectionProps } from "../../design/components";
 import { scoreLine, spokenEventStatus, spokenScore } from "../../data/format";
 import type { ScoreEvent } from "../../data/models";
 import { atLeast, widthClassOf, type WidthClass } from "../../data/profiles/display";
@@ -18,7 +18,7 @@ import { luminance, teamPalette, washStrength, NEUTRAL } from "../../data/teamCo
 import { applyColors, useLogoColorsVersion } from "../../state/logoColors";
 import { useColorScheme } from "../../state/theme";
 import { useWidth } from "../../design/useWidth";
-import { useBack, useGoBack } from "../../app/navigation";
+import { PageBack } from "../../app/PageBack";
 import styles from "./Profile.module.css";
 
 // MARK: - Colors (ProfileLinks.swift `ProfileColors`)
@@ -152,8 +152,6 @@ export function scrollerOf(el: Element | null): HTMLElement | null {
  * content to dissolve under.
  */
 export function ProfileHeader({ trailing }: { readonly trailing?: ReactNode }) {
-  const goBack = useGoBack();
-  const back = useBack();
   const sentinel = useRef<HTMLSpanElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -167,7 +165,7 @@ export function ProfileHeader({ trailing }: { readonly trailing?: ReactNode }) {
     <>
       <span ref={sentinel} className={styles.sentinel} aria-hidden="true" />
       <div className={styles.header} data-scrolled={scrolled}>
-        <PageHeader className={styles.headerBar} leading={back.visible ? <BackButton to={back.title} onClick={() => goBack()} /> : null} trailing={trailing} />
+        <PageHeader className={styles.headerBar} leading={<PageBack />} trailing={trailing} />
       </div>
     </>
   );

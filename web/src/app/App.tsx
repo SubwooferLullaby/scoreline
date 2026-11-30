@@ -9,7 +9,7 @@
  *   /results/climbing/:event/:dcat, /results/tournament/:slug   results deeper than a row
  *   /standings/:league      tables; /rankings/:league polls; /bracket/:league/:id brackets
  *   /team/:id, /player/:id  team and player pages (features/profiles; `teamHref`, `playerHref`)
- *   /hometown/:league/:place  who else on the league's rosters is from a player's town (`hometownHref`)
+ *   /hometown/:place        who else on the NFL, NBA, MLB and FBS rosters is from a player's town (`hometownHref`; /hometown/:league/:place, older links)
  *   /admin                  the owner's numbers (features/admin), for admins only
  *   /dev/theater            development only: the play theater's preview (/football, /soccer, /basketball: theirs; `?t=` freezes; /names: the names harness;
  *                           /flow: the play flow harness; /directed: a theater on the engine, live on a recording)
@@ -52,6 +52,7 @@ const router = createBrowserRouter([
       { path: "bracket/:league/:id", lazy: () => import("../features/brackets/BracketPage").then((m) => ({ Component: m.BracketPage })) },
       { path: "team/:id", lazy: () => import("../features/profiles/TeamPage").then((m) => ({ Component: m.TeamPage })) },
       { path: "player/:id", lazy: () => import("../features/profiles/PlayerPage").then((m) => ({ Component: m.PlayerPage })) },
+      { path: "hometown/:place", lazy: () => import("../features/profiles/HometownPage").then((m) => ({ Component: m.HometownPage })) },
       { path: "hometown/:league/:place", lazy: () => import("../features/profiles/HometownPage").then((m) => ({ Component: m.HometownPage })) },
       // The owner's numbers (worker/analytics.ts); linked from Settings only for admins.
       { path: "admin", lazy: () => import("../features/admin/AdminPage").then((m) => ({ Component: m.AdminPage })) },

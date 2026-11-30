@@ -1,7 +1,8 @@
 /**
  * Who else is from here, end to end on live rosters: a profile's hometown
- * links to the league's players from the same town, without the player it
- * came from, and each row opens that player. LeBron James and Stephen Curry
+ * links to every NFL, NBA, MLB and FBS player from the same town, the player
+ * it came from marked among them, by high school class or league, a scope
+ * bar for one league; each row opens that player. LeBron James and Stephen Curry
  * were both born in Akron, OH. College reads every FBS roster, so it gets
  * the longest wait. Screenshots go to SCORELINE_SCREENSHOTS for review.
  */
@@ -29,20 +30,47 @@ for (const size of SIZES) {
         const town = page.getByRole("link", { name: "Akron, OH" });
         await expect(town).toBeVisible({ timeout: 30_000 });
         await town.click();
-        await expect(page).toHaveURL(/\/hometown\/nba\/Akron%2C%20OH$/);
+        await expect(page).toHaveURL(/\/hometown\/Akron%2C%20OH$/);
         await expect(page.getByRole("heading", { level: 1, name: "Akron, OH" })).toBeAttached();
         const curry = page.getByRole("link", { name: /^Stephen Curry/ });
         await expect(curry).toBeVisible({ timeout: 30_000 });
-        await expect(page.getByText(/^Besides LeBron James, NBA players born in Akron, OH/)).toBeVisible();
-        await expect(page.getByRole("link", { name: /^LeBron James/ })).toHaveCount(0);
+        await expect(page.getByText(/^Everyone on this season's NFL, NBA, MLB and FBS rosters born in or from Akron, OH/)).toBeVisible();
+        // The player it was opened from is in the list, marked.
+        await expect(page.getByRole("link", { name: /^LeBron James.*opened from here/ })).toBeVisible();
         // Grouped by high school class: LeBron's 2003, Curry's 2006.
         await expect(page.getByText(/LeBron James: class of 2003\./)).toBeVisible();
-        const curryYear = page.getByRole("heading", { level: 3, name: /^Class of 2006/ });
+        const curryYear = page.getByRole("region", { name: "Class of 2006" });
         await expect(curryYear).toContainText("3 years behind LeBron James · in high school at the same time");
+        // Every league's rosters read, the scope bar narrows to one: the URL keeps it.
+        const scope = page.getByRole("radiogroup", { name: "League" });
+        await expect(scope.getByRole("radio", { name: /^NBA \d+$/ })).toBeVisible({ timeout: 90_000 });
+        await expect(scope.getByRole("radio", { name: /…$/ })).toHaveCount(0, { timeout: 90_000 });
+        await scope.getByRole("radio", { name: /^NBA \d+$/ }).click();
+        await expect(page).toHaveURL(/\?league=nba$/);
+        // Grouped by league instead, from the More menu.
+        await page.getByRole("button", { name: "Group and Filter" }).click();
+        await page.getByRole("menuitemradio", { name: "League" }).click();
+        await expect(page).toHaveURL(/group=league/);
+        await expect(page.getByRole("region", { name: "NBA" })).toBeVisible();
+        // Only who was in high school with LeBron: Curry, and LeBron himself.
+        await page.getByRole("button", { name: "Group and Filter" }).click();
+        await page.getByRole("menuitemradio", { name: "In High School with LeBron James" }).click();
+        await expect(page.getByRole("link", { name: /^Bronny James/ })).toHaveCount(0);
         await page.screenshot({ path: join(OUT, `hometown-nba-${size.name}-${scheme}.png`), fullPage: true });
         await curry.click();
         await expect(page).toHaveURL(/\/player\/nba-3975$/);
         await expect(page.getByRole("heading", { level: 1, name: /Stephen Curry/ })).toBeAttached({ timeout: 30_000 });
+        // Two clicks deep, Back is the path that led here: LeBron James › Akron, OH (on a phone the first folds into "…").
+        const path = page.getByRole("navigation", { name: "Path" });
+        await expect(path.getByRole("button", { name: "Akron, OH", exact: true })).toBeVisible();
+        await page.screenshot({ path: join(OUT, `path-${size.name}-${scheme}.png`) });
+        if (size.mobile) {
+          await path.getByRole("button", { name: /more page/ }).click();
+          await page.getByRole("menuitem", { name: "LeBron James" }).click();
+        } else {
+          await path.getByRole("button", { name: "LeBron James", exact: true }).click();
+        }
+        await expect(page).toHaveURL(/\/player\/nba-1966$/);
         expect(errors).toEqual([]);
       });
     });
@@ -56,14 +84,17 @@ test("a college hometown reads every FBS roster, and the next town is instant", 
   await expect(town).toBeVisible({ timeout: 30_000 });
   const place = (await town.textContent())!;
   await town.click();
-  await expect(page).toHaveURL(/\/hometown\/college-football\//);
+  await expect(page).toHaveURL(/\/hometown\/[^/]+$/);
   await expect(page.getByText(/^Checking every FBS roster/)).toBeVisible();
   // Others from the town, or the player is the only one.
   const escaped = place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  await expect(page.getByText(new RegExp(`FBS players from ${escaped}|The Only One`)).first()).toBeVisible({ timeout: 90_000 });
-  if (await page.getByText(/FBS players from/).count()) await expect(page.getByRole("heading", { level: 3, name: /^Class (of \d{4}|Unknown)/ }).first()).toBeVisible();
+  await expect(page.getByText(new RegExp(`rosters born in or from ${escaped}|The Only One`)).first()).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("radiogroup", { name: "League" }).getByRole("radio", { name: /…$/ })).toHaveCount(0, { timeout: 100_000 });
   await page.screenshot({ path: join(OUT, "hometown-college-1440-light.png"), fullPage: true });
   // A reload reads the index from disk.
+  // An older link names the league: it opens scoped to it.
   await page.goto("/hometown/college-football/Miami%2C%20FL");
-  await expect(page.getByText(/FBS players from Miami, FL|No Players/).first()).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByRole("radio", { name: /^FBS \d+$/ })).toHaveAttribute("aria-checked", "true", { timeout: 5_000 });
+  await expect(page.getByRole("region", { name: /^Class of \d{4}$/ }).first()).toBeVisible();
+  await page.screenshot({ path: join(OUT, "hometown-miami-1440-light.png"), fullPage: true });
 });

@@ -9,7 +9,7 @@
  * most, however many people look. While the index builds, `progress` says
  * how many rosters are in.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
 import * as espn from "../data/profiles/espn";
 import { parseTeamIDs, parseTownies, rosterTeam, teamListURL, type HometownIndex, type Townie } from "../data/profiles/hometowns";
@@ -93,15 +93,21 @@ async function buildIndex(path: string, signal: AbortSignal): Promise<HometownIn
   return { teams, players, missing };
 }
 
+const indexQuery = (path: string) => ({
+  queryKey: ["hometowns", path],
+  queryFn: ({ signal }: { signal: AbortSignal }) => buildIndex(path, signal),
+  staleTime: TTL.roster,
+  gcTime: TTL.roster,
+  persister: persisted({ family: "hometowns", version: VERSION, maxAge: DAY }),
+  ...retrying(),
+  refetchOnWindowFocus: false,
+});
+
 export function useHometownIndex(path: string | null) {
-  return useQuery({
-    queryKey: ["hometowns", path ?? ""],
-    queryFn: ({ signal }) => buildIndex(path!, signal),
-    enabled: path != null,
-    staleTime: TTL.roster,
-    gcTime: TTL.roster,
-    persister: persisted({ family: "hometowns", version: VERSION, maxAge: DAY }),
-    ...retrying(),
-    refetchOnWindowFocus: false,
-  });
+  return useQuery({ ...indexQuery(path ?? ""), enabled: path != null });
+}
+
+/** Every league's index at once (a town across sports): each arrives on its own, so the page fills in as they do. */
+export function useHometownIndexes(paths: readonly string[]) {
+  return useQueries({ queries: paths.map(indexQuery) });
 }

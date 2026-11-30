@@ -96,7 +96,7 @@ Everything around the game is a click away: every league's schedule and results,
 
 Click a name anywhere and its page opens: a team's results, form, schedule, roster and leaders; a player's season, game log and career. A page opens at once with what's already known and fills in as the rest arrives.
 
-Click a player's hometown to see who else in the league is from there: LeBron James's Akron, OH lists Stephen Curry, Bronny James and the Nances.
+Click a player's hometown to see who else on the NFL, NBA, MLB and college football rosters is from there, grouped by high school class: LeBron James's Akron, OH lists Stephen Curry (three years behind him, so in high school at the same time), Bronny James and the Nances. Deep in a chain of clicks, Back becomes the path you took, like a file path.
 
 <!-- slot:people:start -->
 <p align="center">

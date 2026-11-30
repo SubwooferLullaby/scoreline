@@ -7,8 +7,10 @@ import { describe, expect, it } from "vitest";
 import { aboutFacts } from "../../src/data/profiles/display";
 import {
   bornYear,
-  byYear,
   classOf,
+  groupEntries,
+  inSchoolTogether,
+  townEntries,
   fold,
   hometownHref,
   hometownLeague,
@@ -100,10 +102,10 @@ describe("a league's index", () => {
     expect(rosterTeam({ team: { id: "2", location: "Auburn", name: "Tigers" } }, "football/college-football")).toMatchObject({ id: "espn-ncaaf-2", name: "Auburn" });
   });
 
-  it("finds everyone from the town but the player it was opened from", () => {
+  it("finds everyone from the town, the player it was opened from among them", () => {
     const i = index("baseball/mlb", [MLB_ROSTER]);
     expect(townies(i, "Mao, Dominican Republic").map((p) => p.id)).toEqual(["10", "11"]);
-    expect(townies(i, "Mao, Dominican Republic", "10").map((p) => p.id)).toEqual(["11"]);
+    expect(townies(i, "Mao, Dominican Republic", "10").map((p) => p.id)).toEqual(["10", "11"]);
     expect(townies(i, "Akron, OH")).toEqual([]);
     // The profile's own roster entry says its place structured: "Newmarket, Canada" from the display text still finds it.
     expect(townies(i, "Newmarket, ON").map((p) => p.id)).toEqual(["12"]);
@@ -124,7 +126,7 @@ describe("the profile's link", () => {
     expect(hometownLeague("baseball/mlb")).toBe("mlb");
     expect(hometownLeague("basketball/nba")).toBe("nba");
     expect(hometownLeague("soccer/eng.1")).toBeNull();
-    expect(hometownHref("nfl", "Akron, OH")).toBe("/hometown/nfl/Akron%2C%20OH");
+    expect(hometownHref("Akron, OH")).toBe("/hometown/Akron%2C%20OH");
   });
 
   it("marks the place a Born or Hometown fact ends with", () => {
@@ -166,17 +168,34 @@ describe("years", () => {
     expect(usesClassYears({ city: "Mao", state: null, country: "Dominican Republic" })).toBe(false);
   });
 
-  it("groups townies by year, newest first, each against the profile's player", () => {
-    const players = [t("self", { years: 2 }), t("a", { years: 2 }), t("b", { years: 4 }), t("c", { years: 1 }), t("d", {})];
-    const index: HometownIndex = { teams: [], players, missing: 0 };
-    const { groups, own } = byYear(index, players.slice(1), { college: true, season: 2026, self: "self", classes: true });
-    expect(own).toBe(2025);
-    expect(groups.map((g) => [g.year, g.players.map((p) => p.id), g.apart])).toEqual([
-      [2026, ["c"], 1],
-      [2025, ["a"], 0],
-      [2023, ["b"], -2],
-      [null, ["d"], null],
+  it("lists a town across the leagues and groups it by class, newest first, against the profile's player", () => {
+    const nba: HometownIndex = { teams: [], players: [t("lebron", { born: "1984-12-30" }), t("curry", { born: "1988-03-14" }), t("bronny", { born: "2004-10-06" })], missing: 0 };
+    const cfb: HometownIndex = { teams: [], players: [t("fr", { years: 1 }), t("none", {})], missing: 0 };
+    const nfl: HometownIndex = { teams: [], players: [t("elsewhere", { born: "1999-01-01", place: { city: "Tyler", state: "TX", country: "USA" } })], missing: 0 };
+    const self = { league: "nba", id: "lebron" };
+    const all = townEntries([{ league: "nba", index: nba }, { league: "college-football", index: cfb }, { league: "nfl", index: nfl }], "Akron, OH", self);
+    expect(all.map((e) => e.townie.id)).toEqual(["bronny", "curry", "fr", "lebron", "none"]);
+    const { groups, own } = groupEntries(all, "class", { season: 2026, classes: true, self });
+    expect(own).toBe(2003);
+    expect(groups.map((g) => [g.title, g.entries.map((e) => e.townie.id), g.apart, g.own])).toEqual([
+      ["Class of 2026", ["fr"], 23, false],
+      ["Class of 2023", ["bronny"], 20, false],
+      ["Class of 2006", ["curry"], 3, false],
+      ["Class of 2003", ["lebron"], 0, true],
+      ["Class Unknown", ["none"], null, false],
     ]);
+    expect(groupEntries(all, "league", { season: 2026, classes: true, self }).groups.map((g) => [g.title, g.entries.length])).toEqual([
+      ["NBA", 3],
+      ["FBS", 2],
+    ]);
+    // Who was in high school at the same time as LeBron: Curry, three years behind.
+    expect(all.filter((e) => inSchoolTogether(e, own, 2026, true)).map((e) => e.townie.id)).toEqual(["curry", "lebron"]);
+  });
+
+  it("groups by birth year outside the US and Canada", () => {
+    const mlb: HometownIndex = { teams: [], players: [t("a", { born: "1995-06-20", place: { city: "Mao", state: null, country: "Dominican Republic" } })], missing: 0 };
+    const all = townEntries([{ league: "mlb", index: mlb }], "Mao, Dominican Republic");
+    expect(groupEntries(all, "class", { season: 2026, classes: false, self: null }).groups[0]!.title).toBe("Born 1995");
   });
 
   it("says who was in high school at the same time and who was years apart", () => {
@@ -185,5 +204,7 @@ describe("years", () => {
     expect(yearRelation(5, "Stroud", true)).toBe("5 years behind Stroud");
     expect(yearRelation(1, "Soto", false)).toBe("1 year younger than Soto");
     expect(yearRelation(null, "Stroud", true)).toBeNull();
+    expect(yearRelation(0, "LeBron James", true, true)).toBe("LeBron James’s class");
+    expect(yearRelation(0, "Juan Soto", false, true)).toBe("Juan Soto’s year");
   });
 });

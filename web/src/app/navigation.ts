@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { backButton, backTitleFor, type TrailEntry } from "./backTitles";
+import { backButton, backTitleFor, crumbsFor, type Crumb, type TrailEntry } from "./backTitles";
 import type { NavState } from "./layout";
 import { useSplit } from "./layout";
 
@@ -90,7 +90,9 @@ export function useTrail(): void {
     const path = location.pathname;
     const own = trail[idx];
     // A team or player page has named itself already (`useOwnBackTitle`) when it's the same page.
-    const title = backTitleFor(path, location.search) ?? (own?.path === path ? own.title : null);
+    // A game names itself by its teams once it knows them (`useOwnBackTitle`, which can run first): that name stays.
+    const named = own?.path === path ? own.title : null;
+    const title = path.startsWith("/game/") && named ? named : (backTitleFor(path, location.search) ?? named);
     writeTrail(idx, { path, title, viaSidebar: performance.now() - sidebarAt < 1000 || (own?.path === path && own.viaSidebar === true) });
     sidebarAt = -Infinity;
   }, [location.key, location.pathname, location.search]);
@@ -118,4 +120,23 @@ export function useBack(): { readonly title: string; readonly visible: boolean }
   const view =
     current[idx]?.path === location.pathname ? current : { ...current, [idx]: { path: location.pathname, title: null, viaSidebar: performance.now() - sidebarAt < 1000 } };
   return backButton(idx, view, typeof from === "string" && from ? from : null, split);
+}
+
+/**
+ * The path to this page (backTitles.ts `crumbsFor`), each step a history
+ * index: going to one is going back that many pages, so the path and Back
+ * always agree.
+ */
+export function useCrumbs(): { readonly crumbs: readonly Crumb[]; readonly go: (crumb: Crumb) => void } {
+  const location = useLocation();
+  const split = useSplit();
+  const navigate = useNavigate();
+  const current = useSyncExternalStore(subscribeTrail, () => trail, () => trail);
+  const from = (location.state as { from?: unknown } | null)?.from;
+  const idx = historyIndex();
+  const view =
+    current[idx]?.path === location.pathname ? current : { ...current, [idx]: { path: location.pathname, title: null, viaSidebar: performance.now() - sidebarAt < 1000 } };
+  const crumbs = crumbsFor(idx, view, typeof from === "string" && from ? from : null, split);
+  const go = useCallback((crumb: Crumb) => navigate(crumb.idx - historyIndex()), [navigate]);
+  return { crumbs, go };
 }

@@ -3,7 +3,7 @@
  * `Page.backTitle`): every page names itself the same way, whoever built it.
  */
 import { describe, expect, it } from "vitest";
-import { backButton, backTitleFor, type TrailEntry } from "../../src/app/backTitles";
+import { backButton, backTitleFor, crumbsFor, type TrailEntry } from "../../src/app/backTitles";
 
 describe("backTitleFor", () => {
   it("names each page as the Mac's Back does", () => {
@@ -70,5 +70,37 @@ describe("backButton", () => {
     // A schedule's game, a roster's player: Back leads somewhere the sidebar isn't.
     expect(backButton(2, trail, null, true)).toEqual({ title: "Schedule", visible: true });
     expect(backButton(4, trail, null, true)).toEqual({ title: "Chiefs", visible: true });
+  });
+});
+
+describe("crumbsFor", () => {
+  const e = (path: string, title: string | null, viaSidebar?: boolean): TrailEntry => ({ path, title, viaSidebar });
+
+  it("names a town and a soccer competition", () => {
+    expect(backTitleFor("/hometown/nba/Akron%2C%20OH")).toBe("Akron, OH");
+    expect(backTitleFor("/competition/eng.1/2026")).toBe("EPL");
+  });
+
+  it("is the path of pages that led here, oldest first, back to the scores", () => {
+    const trail = { 0: e("/", "Scores"), 1: e("/game/1", "KC – BUF"), 2: e("/player/nfl-3139477", "Patrick Mahomes"), 3: e("/hometown/nfl/Tyler%2C%20TX", "Tyler, TX") };
+    expect(crumbsFor(3, trail, null, false)).toEqual([
+      { idx: 0, title: "Scores" },
+      { idx: 1, title: "KC – BUF" },
+      { idx: 2, title: "Patrick Mahomes" },
+    ]);
+    // The opener's own word names the last step.
+    expect(crumbsFor(3, trail, "Mahomes", false).at(-1)).toEqual({ idx: 2, title: "Mahomes" });
+  });
+
+  it("begins at a page the sidebar opened, and never at the empty pane beside it", () => {
+    const trail = { 0: e("/", "Scores"), 1: e("/game/1", "KC – BUF", true), 2: e("/player/nfl-1", "A"), 3: e("/team/x", "Chiefs") };
+    expect(crumbsFor(3, trail, null, true).map((c) => c.title)).toEqual(["KC – BUF", "A"]);
+    expect(crumbsFor(1, trail, null, true)).toEqual([]);
+    expect(crumbsFor(1, { 0: e("/", "Scores"), 1: e("/team/x", "Chiefs") }, null, true)).toEqual([]);
+  });
+
+  it("stops where the trail has no record, and has no path for a page opened directly", () => {
+    expect(crumbsFor(0, { 0: e("/team/x", "Chiefs") }, null, false)).toEqual([]);
+    expect(crumbsFor(3, { 2: e("/team/x", "Chiefs"), 3: e("/player/y", "Y") }, null, false)).toEqual([{ idx: 2, title: "Chiefs" }]);
   });
 });

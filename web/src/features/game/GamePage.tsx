@@ -30,7 +30,7 @@ import { NEUTRAL, type TeamPalette } from "../../data/teamColors";
 import { eventColors, identityPalette, listsHomeFirst, matchPalette, type MatchColors } from "../../data/matchColors";
 import { useColorScheme } from "../../state/theme";
 import { useSplit, type NavState } from "../../app/layout";
-import { useGoBack } from "../../app/navigation";
+import { useGoBack, useOwnBackTitle } from "../../app/navigation";
 import { PageBack } from "../../app/PageBack";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { announce } from "./core/announce";
@@ -75,6 +75,8 @@ export function GamePage() {
   const presented = usePresentedEvent();
   const titled = presented && presented.id === event?.id ? presented : event;
   useDocumentTitle(titled ? statusLineShort(titled) : null);
+  // The path and Back name a game by its teams ("KC – BUF"), a field event by its title.
+  useOwnBackTitle(event ? (event.content.kind === "match" ? `${event.content.top.abbreviation} – ${event.content.bottom.abbreviation}` : event.content.title) : null);
   // Analytics: a game opened, by its league and sport (never its ID), once it's known.
   // Once per game shown: not per poll, nor twice under StrictMode.
   const opened = useRef<string | null>(null);
