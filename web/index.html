@@ -23,6 +23,22 @@
 				var s = JSON.parse(localStorage.getItem("scoreline.settings.v1") || "{}");
 				if (s.theme === "light" || s.theme === "dark") document.documentElement.dataset.theme = s.theme;
 			} catch (e) {}
+			// Just after a deploy, an edge can answer the new page before its scripts
+			// (a 404, then a 200): load once more rather than stay blank. main.tsx
+			// does the same for chunks loaded later, with the same once-a-session flag.
+			window.addEventListener("error", function (e) {
+				var t = e.target;
+				if (!t || t === window || !/\/assets\//.test(t.src || t.href || "")) return;
+				try {
+					if (sessionStorage.getItem("scoreline:reloaded-for-chunks")) return;
+					sessionStorage.setItem("scoreline:reloaded-for-chunks", "1");
+				} catch (x) {
+					return;
+				}
+				setTimeout(function () {
+					location.reload();
+				}, 1000);
+			}, true);
 		</script>
 	</head>
 	<body>
