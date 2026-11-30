@@ -50,6 +50,8 @@
   /* MARK: System colors (Apple's, with text variants deep enough to read) */
   --accent: light-dark(#007aff, #0a84ff);
   --accent-text: light-dark(#0058b9, #5aacff);
+  /* A selected row under white text (macOS's selectedContentBackgroundColor): 4.5:1 or better, where --accent is 4:1. */
+  --accent-selection: light-dark(#0063e1, #0058d0);
   --accent-fill: light-dark(rgb(0 122 255 / 0.14), rgb(10 132 255 / 0.2));
   --accent-ring: light-dark(rgb(0 122 255 / 0.5), rgb(10 132 255 / 0.6));
   --live: light-dark(#ff3b30, #ff453a);

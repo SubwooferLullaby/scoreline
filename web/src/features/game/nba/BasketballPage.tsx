@@ -72,7 +72,7 @@ export function useBasketballPage(game: GameContext): SportPage {
   // Esc drops a picked player before anything else (DetailView.back).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !stage.unpin()) return;
+      if (e.key !== "Escape" || (e.target as Element | null)?.closest?.('[aria-modal="true"]') || !stage.unpin()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     };

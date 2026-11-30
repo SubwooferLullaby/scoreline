@@ -24,6 +24,8 @@ export interface TeamOption {
   readonly flag: string | null;
   /** The natural group it's listed under (a college conference). */
   readonly group: string | null;
+  /** Other names people type: ESPN's abbreviation, city and nickname ("KC", "Kansas City", "Chiefs"). For search. */
+  readonly aliases?: readonly string[];
 }
 
 /** The Power Four, in the order they're usually listed (ESPN's short names). */
@@ -56,7 +58,7 @@ export function espnOptions(json: JSONValue, path: string, league: League): Team
       const id = str(at(team, "id"));
       const name = str(at(team, "displayName"));
       if (!id || !name) return [];
-      return [{ id: espnTeamID(path, league.sport, id), name, logo: str(at(team, "logos", 0, "href")) ?? null, flag: null, group: null }];
+      return [{ id: espnTeamID(path, league.sport, id), name, logo: str(at(team, "logos", 0, "href")) ?? null, flag: null, group: null, aliases: teamAliases(team, name) }];
     })
     .sort(byName);
 }
@@ -70,7 +72,7 @@ export function collegeOptions(json: JSONValue, path: string): TeamOption[] {
       const id = str(at(team, "id"));
       if (!id) continue;
       const name = str(at(team, "location")) ?? str(at(team, "shortDisplayName")) ?? str(at(team, "displayName")) ?? "";
-      options.push({ id: espnTeamID(path, "football", id), name, logo: str(at(team, "logos", 0, "href")) ?? null, flag: null, group });
+      options.push({ id: espnTeamID(path, "football", id), name, logo: str(at(team, "logos", 0, "href")) ?? null, flag: null, group, aliases: teamAliases(team, name) });
     }
   };
   for (const conference of arr(at(json, "children"))) {
@@ -87,6 +89,12 @@ export function collegeOptions(json: JSONValue, path: string): TeamOption[] {
     .map((o, i) => ({ o, i }))
     .sort((a, b) => (rank.get(a.o.group ?? "") ?? Infinity) - (rank.get(b.o.group ?? "") ?? Infinity) || byName(a.o, b.o) || a.i - b.i)
     .map(({ o }) => o);
+}
+
+/** ESPN's other names for a team, without the one it's listed under. */
+function teamAliases(team: JSONValue, name: string): string[] {
+  const list = [str(at(team, "abbreviation")), str(at(team, "shortDisplayName")), str(at(team, "displayName")), str(at(team, "name")), str(at(team, "nickname")), str(at(team, "location"))];
+  return [...new Set(list.filter((x): x is string => !!x && x !== name))];
 }
 
 export function counterStrikeOptions(json: JSONValue): TeamOption[] {

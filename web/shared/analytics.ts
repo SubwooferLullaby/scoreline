@@ -22,6 +22,8 @@ export const EVENT_NAMES = [
   "follow",
   "unfollow",
   "theme",
+  // A search result chosen: its kind, its place in the list and the query's length (never the query).
+  "search",
   // Goes to client_errors, not events.
   "error",
 ] as const;

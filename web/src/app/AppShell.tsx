@@ -7,6 +7,7 @@
  * beside the sidebar the detail pane remembers each page's place itself
  * (`useDetailScrollMemory`). Esc goes back from anywhere but the scores; R,
  * comma and S refresh, open Settings and open the Schedule (`useAppCommands`).
+ * ⌘K (Ctrl+K) or / opens the universal search over any page (features/search).
  * What runs beside every page (the tab's live score, alerts) loads after
  * the first paint (LiveServices).
  */
@@ -14,12 +15,25 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import { Outlet, ScrollRestoration } from "react-router";
 import { ScoresPage } from "../features/scores/ScoresPage";
 import { useAppCommands } from "./commands";
-import { isTyping, markSidebarNavigation, useGoBack, useTrail } from "./navigation";
+import {
+  isTyping,
+  markSidebarNavigation,
+  useGoBack,
+  useTrail,
+} from "./navigation";
 import { useSplit } from "./layout";
 import { useDetailScrollMemory } from "./scrollMemory";
+import { onIdle } from "./warm";
+import {
+  closeSearch,
+  openSearch,
+  preloadSearch,
+  useSearchOpen,
+} from "../state/search/open";
 import styles from "./AppShell.module.css";
 
 const LiveServices = lazy(() => import("./LiveServices"));
+const SearchPalette = lazy(() => import("../features/search/SearchPalette"));
 
 /** The shell's frame alone (the sidebar's glass beside an empty pane): what a deep link shows while its page's code arrives. */
 export function ShellFrame() {
@@ -40,13 +54,21 @@ export function AppShell() {
   // Beside the sidebar, the detail pane scrolls on its own: a new page starts at its top, Back lands where it was.
   useDetailScrollMemory(detail, split);
   useAppCommands();
+  useSearchKeys();
+  const searching = useSearchOpen();
   // Every page visited, for Back's label (navigation.ts).
   useTrail();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // Read where we are now, not at the last render: a navigation may not have committed yet.
-      if (event.key !== "Escape" || window.location.pathname === "/" || event.defaultPrevented || isTyping(event.target)) return;
+      if (
+        event.key !== "Escape" ||
+        window.location.pathname === "/" ||
+        event.defaultPrevented ||
+        isTyping(event.target)
+      )
+        return;
       event.preventDefault();
       goBack(true);
     };
@@ -89,6 +111,52 @@ export function AppShell() {
       <Suspense fallback={null}>
         <LiveServices />
       </Suspense>
+      {searching ? (
+        <Suspense fallback={null}>
+          <SearchPalette />
+        </Suspense>
+      ) : null}
     </div>
   );
+}
+
+/**
+ * The search's keys: ⌘K (Ctrl+K) anywhere, even in a field, opens it or
+ * closes it; "/" opens it unless you're typing or in a menu. Its code loads
+ * when the browser is next idle, so the first open is instant.
+ */
+function useSearchKeys() {
+  useEffect(() => onIdle(() => void preloadSearch().catch(() => {}), 4000), []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.isComposing) return;
+      const command =
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k";
+      const slash =
+        event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
+      if (!command && !slash) return;
+      const target = event.target as HTMLElement | null;
+      const inPalette =
+        target?.closest?.('[aria-label="Search"][role="dialog"]') != null;
+      if (command) {
+        event.preventDefault();
+        if (inPalette) closeSearch();
+        else openSearch();
+        return;
+      }
+      if (
+        inPalette ||
+        isTyping(target) ||
+        target?.closest?.('[role="menu"], [role="dialog"], [role="listbox"]')
+      )
+        return;
+      event.preventDefault();
+      openSearch();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 }

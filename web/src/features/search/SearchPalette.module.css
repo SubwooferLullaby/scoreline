@@ -1,0 +1,505 @@
+/*
+ * The universal search: a panel on glass, high over the page as Spotlight
+ * sits; a full-screen sheet on a phone. It never animates in: it's opened
+ * from the keyboard dozens of times a day.
+ */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(12vh, calc(48 * var(--pt))) 16px 16px;
+  background: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.4));
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(calc(600 * var(--pt)), 100%);
+  max-height: min(calc(520 * var(--pt)), 100%);
+  overflow: hidden;
+  border-radius: calc(14 * var(--pt));
+  background: var(--menu-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 calc(1 * var(--pt)) 0 var(--glass-highlight),
+    inset 0 0 0 calc(0.5 * var(--pt)) var(--glass-edge),
+    0 calc(20 * var(--pt)) calc(60 * var(--pt))
+      light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.6)),
+    0 calc(1 * var(--pt)) calc(3 * var(--pt))
+      light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3));
+  color: var(--label);
+  font-size: var(--text-body);
+}
+
+/* MARK: The field */
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--pt));
+  padding: calc(10 * var(--pt)) calc(14 * var(--pt));
+  border-bottom: calc(0.5 * var(--pt)) solid var(--separator);
+}
+
+.box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(8 * var(--pt));
+  min-width: 0;
+}
+
+.fieldIcon {
+  flex: none;
+  color: var(--label-secondary);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: calc(28 * var(--pt));
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  font-size: calc(17 * var(--pt));
+  letter-spacing: -0.01em;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--label-tertiary);
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.crumb {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(5 * var(--pt));
+  max-width: 45%;
+  height: calc(22 * var(--pt));
+  padding: 0 calc(8 * var(--pt));
+  border-radius: calc(11 * var(--pt));
+  background: var(--accent-fill);
+  color: var(--accent-text);
+  font-size: var(--text-callout);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clear {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(18 * var(--pt));
+  height: calc(18 * var(--pt));
+  border-radius: 50%;
+  background: var(--label-tertiary);
+  color: var(--menu-fill);
+}
+
+.cancel {
+  display: none;
+  flex: none;
+  color: var(--accent-text);
+  font-size: calc(17 * var(--pt));
+}
+
+.esc,
+.footer kbd,
+.enter {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(18 * var(--pt));
+  height: calc(18 * var(--pt));
+  padding: 0 calc(4 * var(--pt));
+  border-radius: calc(4 * var(--pt));
+  background: var(--fill-surface);
+  box-shadow: inset 0 0 0 calc(0.5 * var(--pt)) var(--stroke-hairline);
+  color: var(--label-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.esc {
+  flex: none;
+}
+
+/* MARK: Scopes */
+
+.scopes {
+  display: flex;
+  gap: calc(4 * var(--pt));
+  padding: calc(8 * var(--pt)) calc(12 * var(--pt));
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: calc(0.5 * var(--pt)) solid var(--separator);
+}
+
+.scopes::-webkit-scrollbar {
+  display: none;
+}
+
+.scope {
+  flex: none;
+  height: calc(22 * var(--pt));
+  padding: 0 calc(9 * var(--pt));
+  border-radius: calc(11 * var(--pt));
+  color: var(--label-secondary);
+  font-size: var(--text-callout);
+  font-weight: 500;
+  transition: background-color var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .scope:hover {
+    background: var(--fill-hover);
+  }
+}
+
+.scope[aria-selected="true"] {
+  background: var(--label);
+  color: var(--page);
+}
+
+/* MARK: Results */
+
+.results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(4 * var(--pt)) calc(6 * var(--pt)) calc(6 * var(--pt));
+  scroll-padding: calc(28 * var(--pt)) 0 calc(6 * var(--pt));
+}
+
+.group + .group {
+  margin-top: calc(4 * var(--pt));
+}
+
+.groupTitle {
+  position: sticky;
+  top: calc(-4 * var(--pt));
+  z-index: 1;
+  padding: calc(8 * var(--pt)) calc(8 * var(--pt)) calc(4 * var(--pt));
+  background: var(--menu-fill);
+  color: var(--label-secondary);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--pt));
+  min-height: calc(38 * var(--pt));
+  padding: calc(4 * var(--pt)) calc(8 * var(--pt));
+  border-radius: calc(7 * var(--pt));
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* The row the keys are on. Touch has no keys to move it: a quiet fill marks what Go opens. */
+.row[data-active] {
+  background: var(--fill-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row[data-active] {
+    background: var(--accent-selection);
+    color: #fff;
+  }
+
+  .row[data-active] .subtitle,
+  .row[data-active] .via,
+  .row[data-active] .icon,
+  .row[data-active] .more {
+    color: rgb(255 255 255 / 0.9);
+  }
+
+  .row[data-active] .icon {
+    background: rgb(255 255 255 / 0.18);
+  }
+
+  .row[data-active] .enter {
+    background: rgb(255 255 255 / 0.2);
+    box-shadow: none;
+    color: #fff;
+  }
+
+  .row[data-active] .star {
+    color: #fff;
+  }
+
+  .row[data-active] .live {
+    background: #fff;
+    color: var(--live);
+  }
+}
+
+.logo,
+.photo,
+.icon {
+  flex: none;
+  width: calc(24 * var(--pt));
+  height: calc(24 * var(--pt));
+}
+
+.logo {
+  object-fit: contain;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  border-radius: calc(6 * var(--pt));
+  background: var(--fill-surface);
+  color: var(--label-secondary);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title,
+.subtitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-weight: 500;
+}
+
+.title mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+
+.via {
+  margin-left: calc(6 * var(--pt));
+  color: var(--label-tertiary);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+.via::before {
+  content: "“";
+}
+
+.via::after {
+  content: "”";
+}
+
+.subtitle {
+  color: var(--label-secondary);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.subtitle:empty {
+  display: none;
+}
+
+.live {
+  flex: none;
+  padding: calc(1 * var(--pt)) calc(5 * var(--pt));
+  border-radius: calc(4 * var(--pt));
+  background: var(--live-pill);
+  color: var(--on-live);
+  font-size: var(--text-small);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.star {
+  flex: none;
+  color: var(--star);
+}
+
+.enter {
+  flex: none;
+}
+
+.more {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(24 * var(--pt));
+  height: calc(24 * var(--pt));
+  margin-right: calc(-4 * var(--pt));
+  border-radius: calc(6 * var(--pt));
+  color: var(--label-tertiary);
+}
+
+@media (hover: hover) {
+  .more:hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+}
+
+/* MARK: Empty and footer */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(4 * var(--pt));
+  padding: calc(36 * var(--pt)) calc(16 * var(--pt));
+  color: var(--label-secondary);
+  text-align: center;
+}
+
+.empty strong {
+  color: var(--label);
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.emptyAction {
+  margin-top: calc(8 * var(--pt));
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--pt)) calc(14 * var(--pt));
+  padding: calc(7 * var(--pt)) calc(14 * var(--pt));
+  border-top: calc(0.5 * var(--pt)) solid var(--separator);
+  color: var(--label-secondary);
+  font-size: var(--text-caption);
+}
+
+.footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3 * var(--pt));
+}
+
+.footer span kbd:last-of-type {
+  margin-right: calc(2 * var(--pt));
+}
+
+/* No keyboard here: the hints and Esc go; touch has no hover, so › stays put. */
+@media (hover: none), (pointer: coarse) {
+  .footer,
+  .esc,
+  .enter {
+    display: none;
+  }
+}
+
+/* MARK: A phone: the whole screen, the field at the top, rows for a thumb. */
+
+@media (max-width: 759px) {
+  .backdrop {
+    padding: 0;
+    background: var(--page);
+  }
+
+  .panel {
+    width: 100%;
+    /* What the keyboard leaves (useOverlay sets it from the visual viewport). */
+    height: var(--search-vh, 100dvh);
+    max-height: none;
+    border-radius: 0;
+    background: var(--page);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .field {
+    gap: calc(10 * var(--pt));
+    padding: max(env(safe-area-inset-top), calc(8 * var(--pt))) 16px
+      calc(8 * var(--pt));
+    border-bottom: 0;
+  }
+
+  /* The field as iOS draws one: a filled capsule, 16px text so Safari doesn't zoom. */
+  .box {
+    height: calc(36 * var(--pt));
+    padding: 0 calc(8 * var(--pt));
+    border-radius: calc(10 * var(--pt));
+    background: var(--fill-surface);
+  }
+
+  .input {
+    height: 100%;
+    font-size: 16px;
+  }
+
+  .fieldIcon {
+    margin-right: calc(-2 * var(--pt));
+  }
+
+  .cancel {
+    display: block;
+  }
+
+  .scopes {
+    padding: 0 16px calc(8 * var(--pt));
+    border-bottom: calc(0.5 * var(--pt)) solid var(--separator);
+  }
+
+  .scope {
+    height: calc(30 * var(--pt));
+    padding: 0 calc(12 * var(--pt));
+    border-radius: calc(15 * var(--pt));
+  }
+
+  .results {
+    padding: 0 calc(8 * var(--pt))
+      max(env(safe-area-inset-bottom), calc(12 * var(--pt)));
+  }
+
+  .groupTitle {
+    top: 0;
+    padding: calc(14 * var(--pt)) calc(8 * var(--pt)) calc(6 * var(--pt));
+    background: var(--page);
+  }
+
+  .row {
+    min-height: calc(48 * var(--pt));
+    gap: calc(12 * var(--pt));
+  }
+
+  .logo,
+  .photo,
+  .icon {
+    width: calc(30 * var(--pt));
+    height: calc(30 * var(--pt));
+  }
+
+  .more {
+    width: calc(36 * var(--pt));
+    height: calc(36 * var(--pt));
+  }
+
+  .row:active:not([data-active]) {
+    background: var(--fill-press);
+  }
+}

@@ -87,6 +87,8 @@ export function NotificationsSection() {
 }
 
 const SHORTCUTS: readonly (readonly [string, readonly string[]])[] = [
+  ["Search", ["⌘", "K"]],
+  ["Search, from anywhere but a text field", ["/"]],
   ["Refresh", ["R"]],
   ["Settings", [","]],
   ["Schedule", ["S"]],

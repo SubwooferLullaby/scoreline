@@ -178,7 +178,8 @@ function GameBody({ game, event, header, split }: { game: GameData; event: Score
   // zoom, before it goes back (DetailView.back: `linked.unpin() || closed || matchInspection.back(linked)`).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // An open dialog (the search) takes its own Esc.
+      if (e.key !== "Escape" || (e.target as Element | null)?.closest?.('[aria-modal="true"]')) return;
       const closed = replays.close();
       const unpinned = linked.unpin();
       if (unpinned || closed || pointer.back(linked)) {

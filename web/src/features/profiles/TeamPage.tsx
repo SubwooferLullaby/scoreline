@@ -34,7 +34,7 @@ import { useSplit } from "../../app/layout";
 import { useOwnBackTitle } from "../../app/navigation";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { LinkOrigin } from "./ProfileLinks";
-import { DetailSection, Footnote, HeroGlow, LiveStrip, ProfileHeader, ProfileWash, RosterSkeleton, SectionColumns, StatTiles, TeamCrest, tintOf, useProfileLayout, useTeamColors, lightInkOn, type Slot } from "./ProfileParts";
+import { DetailSection, useSectionLink, Footnote, HeroGlow, LiveStrip, ProfileHeader, ProfileWash, RosterSkeleton, SectionColumns, StatTiles, TeamCrest, tintOf, useProfileLayout, useTeamColors, lightInkOn, type Slot } from "./ProfileParts";
 import { schedulePath } from "../../data/schedule";
 import { InjuryRows, LeadersGrid, NextGameRow, RosterSection, TeamResultsSection, TeamTable, TitleRows, TransactionRows } from "./TeamSections";
 import { RankTrack } from "./ProfileCharts";
@@ -76,6 +76,7 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
   const team = useTeamProfile(ref);
   const inner = useRef<HTMLDivElement>(null);
   const layout = useProfileLayout(inner);
+  useSectionLink(inner);
   const header = team.header;
   const name = header?.name ?? (ref.name || null);
   const shortName = header?.shortName ?? (ref.name || "Team");
@@ -218,7 +219,7 @@ function renderSection(s: Section, width: WidthClass, team: TeamProfile, tint: s
       return <TeamResultsSection season={layers.season!} sport={sport} details={layers.details} allResults={schedulePath({ kind: "team", team: { id: ref.id, name: team.header?.shortName ?? (ref.name || "Team"), logo: team.header?.logo ?? ref.logo } }, "results")} />;
     case "roster":
       return (
-        <DetailSection title={sport === "soccer" ? "Squad" : sport === "esports" ? "Players" : "Roster"} caption={rosterCaption(sport, ref.id.startsWith("espn-ncaaf-"))}>
+        <DetailSection id="roster" title={sport === "soccer" ? "Squad" : sport === "esports" ? "Players" : "Roster"} caption={rosterCaption(sport, ref.id.startsWith("espn-ncaaf-"))}>
           {team.groups.length === 0 ? <RosterSkeleton /> : <RosterSection team={team} width={width} tint={tint} lightInk={lightInk} memoryKey={`team:${ref.id}`} columns={rosterSpans ? 2 : 1} />}
         </DetailSection>
       );
@@ -231,7 +232,7 @@ function renderSection(s: Section, width: WidthClass, team: TeamProfile, tint: s
     case "stats": {
       const ranked = team.stats.filter((x) => x.rank != null).slice(0, atLeast(width, "large") ? 8 : 6);
       return (
-        <DetailSection title="Team Stats" caption="Where they rank in the league this season.">
+        <DetailSection id="stats" title="Team Stats" caption="Where they rank in the league this season.">
           <div>
             {ranked.map((stat) => (
               <RankTrack key={stat.key} stat={stat} field={rankField(sport)} tint={tint} />

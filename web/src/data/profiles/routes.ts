@@ -63,7 +63,7 @@ export function teamFromRoute(id: string, query: URLSearchParams | null = null):
 }
 
 /** An ESPN league ID as the path its athletes live under ("mlb" → "baseball/mlb", "eng.1" → "soccer/eng.1"). */
-function pathForLeague(league: string): string | null {
+export function pathForLeague(league: string): string | null {
   return US_LEAGUES[league] ?? (/^[a-z]{2,4}\.[\w.]+$/.test(league) ? `soccer/${league}` : null);
 }
 

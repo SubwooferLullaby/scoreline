@@ -61,8 +61,10 @@ export const UPSTREAMS: readonly Upstream[] = [
   {
     // ESPN site API: scoreboards, summaries, teams, rankings, schedules.
     host: "site.api.espn.com",
-    prefixes: ["/apis/site/v2/sports/", "/apis/v2/sports/"],
+    prefixes: ["/apis/site/v2/sports/", "/apis/v2/sports/", "/apis/search/v2"],
     rules: [
+      // Players and teams by name (the universal search): who's on a team changes slowly.
+      [/^\/apis\/search\/v2$/, SCHEDULE],
       [/\/scoreboard$/, LIVE],
       [/\/summary$/, LIVE],
       [/\/standings$/, TABLES],

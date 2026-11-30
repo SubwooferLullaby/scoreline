@@ -10,7 +10,11 @@ import { getJSON } from "../data/http";
 import type { League } from "../data/models";
 import { teamOptions, type TeamOption } from "../data/providers/teams";
 import { indexedLeagues } from "../data/sportsSearch";
+import { persisted } from "./persist";
 import { queryClient } from "./scores";
+
+/** A team list's shape on disk: a build that changes it reads fresh lists. */
+const VERSION = `1:${import.meta.url}`;
 
 export interface DirectorySnapshot {
   readonly teams: Readonly<Record<string, readonly TeamOption[]>>;
@@ -37,6 +41,8 @@ export async function loadTeams(league: League): Promise<void> {
       queryKey: ["teams", league.id],
       queryFn: ({ signal }) => teamOptions(league, getJSON, signal),
       staleTime: 6 * 3_600_000,
+      // Kept on disk for a day: the universal search's teams are there the moment it opens.
+      persister: persisted({ family: "teams", version: VERSION, maxAge: 24 * 3_600_000 }),
     });
     const failed = new Set(snapshot.failed);
     failed.delete(league.id);

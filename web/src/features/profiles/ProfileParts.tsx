@@ -7,7 +7,7 @@
  * one- or two-column layout from 680pt.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { DetailSection as SharedDetailSection, Icon, LiveStatus, PageHeader, Skeleton, TeamLogo, type DetailSectionProps } from "../../design/components";
 import { scoreLine, spokenEventStatus, spokenScore } from "../../data/format";
 import type { ScoreEvent } from "../../data/models";
@@ -180,6 +180,39 @@ export interface ProfileLayout {
   readonly page: WidthClass;
   /** A block in one column (the page's with one column). */
   readonly column: WidthClass;
+}
+
+/**
+ * A link to one of the page's sections (`/team/espn-football-12#roster`, the
+ * search's "Roster"): once that section is on the page, it's scrolled to the
+ * top. Sections arrive with their data, so it watches for a few seconds.
+ */
+export function useSectionLink(root: RefObject<HTMLElement | null>): void {
+  const hash = useLocation().hash.slice(1);
+  useEffect(() => {
+    const el = root.current;
+    if (!hash || !el || !/^[a-z]+$/.test(hash)) return;
+    const find = () => el.querySelector<HTMLElement>(`[data-section="${hash}"]`);
+    const go = (target: HTMLElement) => {
+      target.scrollIntoView({ block: "start", behavior: "instant" as ScrollBehavior });
+      return true;
+    };
+    const found = find();
+    if (found) {
+      go(found);
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      const target = find();
+      if (target && go(target)) observer.disconnect();
+    });
+    observer.observe(el, { childList: true, subtree: true });
+    const stop = window.setTimeout(() => observer.disconnect(), 8000);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(stop);
+    };
+  }, [hash, root]);
 }
 
 /** The page's arrangement from its width, changing only at thresholds (Responsive.swift `PanelLayout`). */
