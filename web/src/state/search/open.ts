@@ -38,6 +38,14 @@ export function useSearchOpen(): boolean {
 
 export const initialQuery = () => initial;
 
+/** Whether the palette is open (outside React, for the shell's keys). */
+export const isSearchOpen = () => open;
+
+/** A key typed after opening, before the palette's code arrived: kept for its field. */
+export function bufferKey(key: string): void {
+  initial = key === "Backspace" ? initial.slice(0, -1) : initial + key;
+}
+
 let loading: Promise<unknown> | null = null;
 /** The palette's code, fetched ahead of the first open (idle, or hovering Search). */
 export function preloadSearch(): Promise<unknown> {

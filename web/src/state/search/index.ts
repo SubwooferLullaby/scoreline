@@ -12,16 +12,7 @@ import { getJSON } from "../../data/http";
 import { CATALOG, leagueWithID } from "../../data/leagues";
 import type { League } from "../../data/models";
 import { eventHref } from "../../data/gameHref";
-import {
-  commandDocs,
-  competitionDocs,
-  followedDocs,
-  gameDocs,
-  pageDocs,
-  sportDocs,
-  teamDocs,
-  type SearchDoc,
-} from "../../data/search/docs";
+import { commandDocs, competitionDocs, followedDocs, gameDocs, pageDocs, sportDocs, teamDocs, type SearchDoc } from "../../data/search/docs";
 import { espnSearchURL, parseESPNSearch } from "../../data/search/espn";
 import type { SearchContext } from "../../data/search/rank";
 import { useScoreboard, type Scoreboard } from "../scores";
@@ -32,20 +23,14 @@ import { recentDoc, useRecents, type RecentDoc } from "./recents";
 /** The league a followed team plays in, from its ID, when no team list has said. */
 function leagueFromID(id: string): League | null {
   if (id.startsWith("espn-football-")) return leagueWithID("nfl") ?? null;
-  if (id.startsWith("espn-ncaaf-"))
-    return leagueWithID("college-football") ?? null;
+  if (id.startsWith("espn-ncaaf-")) return leagueWithID("college-football") ?? null;
   if (id.startsWith("espn-basketball-")) return leagueWithID("nba") ?? null;
   if (id.startsWith("espn-baseball-")) return leagueWithID("mlb") ?? null;
   if (id.startsWith("cs-")) return leagueWithID("cs2") ?? null;
   return null;
 }
 
-const FIXED: readonly SearchDoc[] = [
-  ...competitionDocs(CATALOG),
-  ...sportDocs(),
-  ...pageDocs(CATALOG),
-  ...commandDocs(),
-];
+const FIXED: readonly SearchDoc[] = [...competitionDocs(CATALOG), ...sportDocs(), ...pageDocs(CATALOG), ...commandDocs()];
 
 export interface SearchIndex {
   readonly docs: readonly SearchDoc[];
@@ -66,21 +51,13 @@ export function useSearchIndex(): SearchIndex {
   // The search opened: every league's team list (from disk when it's been read today).
   useEffect(() => void loadAllTeams(), []);
 
-  const teams = useMemo(
-    () => teamDocs(directory.teams, CATALOG),
-    [directory.teams],
-  );
+  const teams = useMemo(() => teamDocs(directory.teams, CATALOG), [directory.teams]);
   const leagueOf = useMemo(() => {
     const byTeam = new Map<string, League>();
-    for (const l of CATALOG)
-      for (const t of directory.teams[l.id] ?? [])
-        if (!byTeam.has(t.id)) byTeam.set(t.id, l);
+    for (const l of CATALOG) for (const t of directory.teams[l.id] ?? []) if (!byTeam.has(t.id)) byTeam.set(t.id, l);
     return (id: string) => byTeam.get(id) ?? leagueFromID(id);
   }, [directory.teams]);
-  const follows = useMemo(
-    () => followedDocs(followed, leagueOf),
-    [followed, leagueOf],
-  );
+  const follows = useMemo(() => followedDocs(followed, leagueOf), [followed, leagueOf]);
   const games = useMemo(
     () =>
       gameDocs(
@@ -97,16 +74,10 @@ export function useSearchIndex(): SearchIndex {
   );
   const recent = useMemo(() => recents.map(recentDoc), [recents]);
 
-  const docs = useMemo(
-    () => [...games, ...follows, ...teams, ...FIXED, ...recent],
-    [games, follows, teams, recent],
-  );
+  const docs = useMemo(() => [...games, ...follows, ...teams, ...FIXED, ...recent], [games, follows, teams, recent]);
   const ctx = useMemo<SearchContext>(
     () => ({
-      followed: new Set([
-        ...followed.map((t) => `team:${t.id}`),
-        ...enabled.map((id) => `competition:${id}`),
-      ]),
+      followed: new Set([...followed.map((t) => `team:${t.id}`), ...enabled.map((id) => `competition:${id}`)]),
       recent: recents.map((r) => r.key),
       sport: null,
     }),
@@ -137,8 +108,7 @@ export function useESPNSearch(query: string, enabled: boolean) {
   const on = enabled && q.length >= 2 && !settled.startsWith(">");
   return useQuery({
     queryKey: ["search", "espn", q.toLowerCase()],
-    queryFn: async ({ signal }) =>
-      parseESPNSearch(await getJSON(espnSearchURL(q), { signal })),
+    queryFn: async ({ signal }) => parseESPNSearch(await getJSON(espnSearchURL(q), { signal })),
     enabled: on,
     staleTime: 30 * 60_000,
     gcTime: 30 * 60_000,

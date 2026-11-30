@@ -15,21 +15,11 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import { Outlet, ScrollRestoration } from "react-router";
 import { ScoresPage } from "../features/scores/ScoresPage";
 import { useAppCommands } from "./commands";
-import {
-  isTyping,
-  markSidebarNavigation,
-  useGoBack,
-  useTrail,
-} from "./navigation";
+import { isTyping, markSidebarNavigation, useGoBack, useTrail } from "./navigation";
 import { useSplit } from "./layout";
 import { useDetailScrollMemory } from "./scrollMemory";
 import { onIdle } from "./warm";
-import {
-  closeSearch,
-  openSearch,
-  preloadSearch,
-  useSearchOpen,
-} from "../state/search/open";
+import { bufferKey, closeSearch, isSearchOpen, openSearch, preloadSearch, useSearchOpen } from "../state/search/open";
 import styles from "./AppShell.module.css";
 
 const LiveServices = lazy(() => import("./LiveServices"));
@@ -62,13 +52,7 @@ export function AppShell() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // Read where we are now, not at the last render: a navigation may not have committed yet.
-      if (
-        event.key !== "Escape" ||
-        window.location.pathname === "/" ||
-        event.defaultPrevented ||
-        isTyping(event.target)
-      )
-        return;
+      if (event.key !== "Escape" || window.location.pathname === "/" || event.defaultPrevented || isTyping(event.target)) return;
       event.preventDefault();
       goBack(true);
     };
@@ -127,32 +111,36 @@ export function AppShell() {
  */
 function useSearchKeys() {
   useEffect(() => onIdle(() => void preloadSearch().catch(() => {}), 4000), []);
+  // Between opening and the palette's first paint (its code on its way), keys typed are the query's, not the page's:
+  // without this the "s" of "mahomes" would open the Schedule.
+  useEffect(() => {
+    const hold = (event: KeyboardEvent) => {
+      if (!isSearchOpen() || document.querySelector('[role="dialog"][aria-label="Search"]')) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === "Escape") closeSearch();
+      else if (event.key.length === 1 || event.key === "Backspace") bufferKey(event.key);
+      else return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    window.addEventListener("keydown", hold, { capture: true });
+    return () => window.removeEventListener("keydown", hold, { capture: true });
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat || event.isComposing) return;
-      const command =
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === "k";
-      const slash =
-        event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
+      const command = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k";
+      const slash = event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
       if (!command && !slash) return;
       const target = event.target as HTMLElement | null;
-      const inPalette =
-        target?.closest?.('[aria-label="Search"][role="dialog"]') != null;
+      const inPalette = target?.closest?.('[aria-label="Search"][role="dialog"]') != null;
       if (command) {
         event.preventDefault();
         if (inPalette) closeSearch();
         else openSearch();
         return;
       }
-      if (
-        inPalette ||
-        isTyping(target) ||
-        target?.closest?.('[role="menu"], [role="dialog"], [role="listbox"]')
-      )
-        return;
+      if (inPalette || isTyping(target) || target?.closest?.('[role="menu"], [role="dialog"], [role="listbox"]')) return;
       event.preventDefault();
       openSearch();
     };

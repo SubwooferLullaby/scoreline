@@ -146,4 +146,21 @@ test.describe("search keys", () => {
     await expect(palette(page)).toHaveCount(0);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
+
+  test("keep what's typed while its code is on its way", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // The palette's code held back a second (development serves it by its source path).
+    await page.route(/SearchPalette\.(tsx|module\.css)/, async (route) => {
+      await new Promise((r) => setTimeout(r, 1000));
+      await route.continue();
+    });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Search" }).first()).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press("ControlOrMeta+k");
+    // "s" alone would open the Schedule.
+    await page.keyboard.type("sixers");
+    await expect(field(page)).toHaveValue("sixers", { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/$/);
+    await expect(active(page)).toContainText("Philadelphia 76ers", { timeout: 30_000 });
+  });
 });

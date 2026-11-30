@@ -13,10 +13,7 @@ const PAGES: readonly (readonly [RegExp, () => Promise<unknown>])[] = [
   [/^\/standings\//, () => import("../standings/StandingsPage")],
   [/^\/rankings\//, () => import("../standings/RankingsPage")],
   [/^\/competition\//, () => import("../brackets/SoccerCompetitionPage")],
-  [
-    /^\/(sports\/competition|settings\/league)\//,
-    () => import("../settings/LeaguePage"),
-  ],
+  [/^\/(sports\/competition|settings\/league)\//, () => import("../settings/LeaguePage")],
   [/^\/sports/, () => import("../settings/SportsPage")],
   [/^\/following/, () => import("../settings/FollowingPage")],
   [/^\/settings/, () => import("../settings/SettingsPage")],

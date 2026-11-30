@@ -28,10 +28,8 @@
   box-shadow:
     inset 0 calc(1 * var(--pt)) 0 var(--glass-highlight),
     inset 0 0 0 calc(0.5 * var(--pt)) var(--glass-edge),
-    0 calc(20 * var(--pt)) calc(60 * var(--pt))
-      light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.6)),
-    0 calc(1 * var(--pt)) calc(3 * var(--pt))
-      light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3));
+    0 calc(20 * var(--pt)) calc(60 * var(--pt)) light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.6)),
+    0 calc(1 * var(--pt)) calc(3 * var(--pt)) light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3));
   color: var(--label);
   font-size: var(--text-body);
 }
@@ -434,8 +432,7 @@
 
   .field {
     gap: calc(10 * var(--pt));
-    padding: max(env(safe-area-inset-top), calc(8 * var(--pt))) 16px
-      calc(8 * var(--pt));
+    padding: max(env(safe-area-inset-top), calc(8 * var(--pt))) 16px calc(8 * var(--pt));
     border-bottom: 0;
   }
 
@@ -472,8 +469,7 @@
   }
 
   .results {
-    padding: 0 calc(8 * var(--pt))
-      max(env(safe-area-inset-bottom), calc(12 * var(--pt)));
+    padding: 0 calc(8 * var(--pt)) max(env(safe-area-inset-bottom), calc(12 * var(--pt)));
   }
 
   .groupTitle {

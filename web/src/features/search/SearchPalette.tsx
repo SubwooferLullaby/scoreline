@@ -21,36 +21,13 @@
  * zoom), Cancel beside it, rows big enough for a thumb, and › on each row
  * that has pages of its own. Opening it never animates: it's used too often.
  */
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { Icon } from "../../design/components";
 import { competitors, type ScoreEvent } from "../../data/models";
-import {
-  KIND_TITLE,
-  type SearchDoc,
-  type SearchKind,
-} from "../../data/search/docs";
-import {
-  actionsFor,
-  groupHits,
-  rank,
-  rankActions,
-  type Group,
-  type Hit,
-  type Scope,
-} from "../../data/search/rank";
+import { KIND_TITLE, type SearchDoc, type SearchKind } from "../../data/search/docs";
+import { actionsFor, groupHits, rank, rankActions, type Group, type Hit, type Scope } from "../../data/search/rank";
 import { refreshAll } from "../../app/commands";
 import { track } from "../../state/analytics";
 import { closeSearch, initialQuery } from "../../state/search/open";
@@ -70,13 +47,7 @@ const SCOPES: readonly { readonly value: Scope; readonly label: string }[] = [
   { value: "page", label: "Pages" },
 ];
 
-const GO_TO = [
-  "page:scores",
-  "page:schedule",
-  "page:following",
-  "page:sports",
-  "page:settings",
-];
+const GO_TO = ["page:scores", "page:schedule", "page:following", "page:sports", "page:settings"];
 
 export default function SearchPalette() {
   const navigate = useNavigate();
@@ -91,11 +62,7 @@ export default function SearchPalette() {
   const followed = useSettings((s) => s.followed);
   const enabled = useSettings((s) => s.enabledLeagues);
   const typed = query.trim();
-  const remote = useESPNSearch(
-    typed,
-    parent == null &&
-      (scope === "all" || scope === "player" || scope === "team"),
-  );
+  const remote = useESPNSearch(typed, parent == null && (scope === "all" || scope === "player" || scope === "team"));
 
   // The groups on screen.
   const groups: Group[] = useMemo(() => {
@@ -117,26 +84,15 @@ export default function SearchPalette() {
         : [];
     }
     if (!typed) return emptyGroups(index, scope);
-    const docs = remote.data?.length
-      ? [...index.docs, ...remote.data]
-      : index.docs;
-    return groupHits(
-      rank(docs, typed, index.ctx, scope),
-      scope === "all" ? 5 : 30,
-    );
+    const docs = remote.data?.length ? [...index.docs, ...remote.data] : index.docs;
+    return groupHits(rank(docs, typed, index.ctx, scope), scope === "all" ? 5 : 30);
   }, [parent, query, typed, index, scope, remote.data]);
   const flat = useMemo(() => groups.flatMap((g) => g.hits), [groups]);
 
   // The row you're on stays the row you're on as results arrive; else the first.
-  const activeIndex = Math.max(
-    0,
-    activeKey ? flat.findIndex((h) => h.doc.key === activeKey) : 0,
-  );
+  const activeIndex = Math.max(0, activeKey ? flat.findIndex((h) => h.doc.key === activeKey) : 0);
   const active = flat[activeIndex] ?? null;
-  const setActive = useCallback(
-    (i: number) => setActiveKey(flat[i]?.doc.key ?? null),
-    [flat],
-  );
+  const setActive = useCallback((i: number) => setActiveKey(flat[i]?.doc.key ?? null), [flat]);
   // A new query starts at the top.
   useEffect(() => setActiveKey(null), [typed, scope, parent]);
 
@@ -151,9 +107,7 @@ export default function SearchPalette() {
   // Keep the row on screen as the keys move it.
   useLayoutEffect(() => {
     if (!active) return;
-    document
-      .getElementById(optionID(listID, activeIndex))
-      ?.scrollIntoView({ block: "nearest" });
+    document.getElementById(optionID(listID, activeIndex))?.scrollIntoView({ block: "nearest" });
   }, [active, activeIndex, listID]);
   // A new query shows its first results.
   useLayoutEffect(() => {
@@ -186,11 +140,7 @@ export default function SearchPalette() {
 
   const isFollowed = (doc: SearchDoc) => {
     const e = doc.entity;
-    return e?.kind === "team"
-      ? followed.some((t) => t.id === e.ref.id)
-      : e?.kind === "competition"
-        ? enabled.includes(e.league.id)
-        : false;
+    return e?.kind === "team" ? followed.some((t) => t.id === e.ref.id) : e?.kind === "competition" ? enabled.includes(e.league.id) : false;
   };
   const toggleFollow = (doc: SearchDoc) => {
     const e = doc.entity;
@@ -200,8 +150,7 @@ export default function SearchPalette() {
         name: e.ref.name,
         logo: e.ref.logo,
       });
-    else if (e?.kind === "competition")
-      settings.setEnabled(e.league.id, !enabled.includes(e.league.id));
+    else if (e?.kind === "competition") settings.setEnabled(e.league.id, !enabled.includes(e.league.id));
   };
   const drill = (doc: SearchDoc) => {
     if (actionsFor(doc).length === 0) return false;
@@ -228,12 +177,7 @@ export default function SearchPalette() {
       case "Enter":
         e.preventDefault();
         if (!active) return;
-        if (
-          e.shiftKey &&
-          active.doc.entity &&
-          active.doc.entity.kind !== "player"
-        )
-          return toggleFollow(active.doc);
+        if (e.shiftKey && active.doc.entity && active.doc.entity.kind !== "player") return toggleFollow(active.doc);
         return choose(active, e.metaKey || e.ctrlKey);
       case "ArrowRight": {
         const atEnd = input.current?.selectionStart === query.length;
@@ -251,10 +195,7 @@ export default function SearchPalette() {
         e.preventDefault();
         if (parent) return;
         const i = SCOPES.findIndex((s) => s.value === scope);
-        setScope(
-          SCOPES[(i + (e.shiftKey ? -1 : 1) + SCOPES.length) % SCOPES.length]!
-            .value,
-        );
+        setScope(SCOPES[(i + (e.shiftKey ? -1 : 1) + SCOPES.length) % SCOPES.length]!.value);
         return;
       }
       case "Escape":
@@ -267,40 +208,17 @@ export default function SearchPalette() {
     }
   };
 
-  const status = statusLine(
-    typed,
-    flat.length,
-    index.indexing,
-    remote.isFetching,
-    parent,
-  );
-  const placeholder = parent
-    ? `Search ${parent.title}…`
-    : scope === "all"
-      ? "Search games, teams, players and more"
-      : `Search ${SCOPES.find((s) => s.value === scope)!.label.toLowerCase()}`;
+  const status = statusLine(typed, flat.length, index.indexing, remote.isFetching, parent);
+  const placeholder = parent ? `Search ${parent.title}…` : scope === "all" ? "Search games, teams, players and more" : `Search ${SCOPES.find((s) => s.value === scope)!.label.toLowerCase()}`;
 
   return createPortal(
-    <div
-      className={styles.backdrop}
-      onMouseDown={(e) => e.target === e.currentTarget && closeSearch()}
-    >
-      <div
-        className={styles.panel}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Search"
-      >
+    <div className={styles.backdrop} onMouseDown={(e) => e.target === e.currentTarget && closeSearch()}>
+      <div className={styles.panel} role="dialog" aria-modal="true" aria-label="Search">
         <div className={styles.field}>
           <div className={styles.box}>
             <Icon name="search" size={13} className={styles.fieldIcon} />
             {parent ? (
-              <button
-                type="button"
-                className={styles.crumb}
-                onClick={() => setParent(null)}
-                title="Back to results (←)"
-              >
+              <button type="button" className={styles.crumb} onClick={() => setParent(null)} title="Back to results (←)">
                 {parent.title}
                 <Icon name="xmark" size={8} />
               </button>
@@ -311,9 +229,7 @@ export default function SearchPalette() {
               role="combobox"
               aria-expanded={flat.length > 0}
               aria-controls={listID}
-              aria-activedescendant={
-                active ? optionID(listID, activeIndex) : undefined
-              }
+              aria-activedescendant={active ? optionID(listID, activeIndex) : undefined}
               aria-autocomplete="list"
               autoComplete="off"
               autoCorrect="off"
@@ -326,12 +242,7 @@ export default function SearchPalette() {
               onKeyDown={onKeyDown}
             />
             {query ? (
-              <button
-                type="button"
-                className={styles.clear}
-                onClick={() => (setQuery(""), input.current?.focus())}
-                aria-label="Clear"
-              >
+              <button type="button" className={styles.clear} onClick={() => (setQuery(""), input.current?.focus())} aria-label="Clear">
                 <Icon name="xmark" size={9} />
               </button>
             ) : null}
@@ -344,38 +255,17 @@ export default function SearchPalette() {
         {parent ? null : (
           <div className={styles.scopes} role="tablist" aria-label="Show">
             {SCOPES.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                role="tab"
-                aria-selected={scope === s.value}
-                className={styles.scope}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => setScope(s.value)}
-              >
+              <button key={s.value} type="button" role="tab" aria-selected={scope === s.value} className={styles.scope} onMouseDown={(e) => e.preventDefault()} onClick={() => setScope(s.value)}>
                 {s.label}
               </button>
             ))}
           </div>
         )}
-        <div
-          ref={list}
-          className={styles.results}
-          id={listID}
-          role="listbox"
-          aria-label="Results"
-        >
+        <div ref={list} className={styles.results} id={listID} role="listbox" aria-label="Results">
           {groups.map((g, gi) => {
-            const offset = groups
-              .slice(0, gi)
-              .reduce((n, x) => n + x.hits.length, 0);
+            const offset = groups.slice(0, gi).reduce((n, x) => n + x.hits.length, 0);
             return (
-              <div
-                key={`${g.kind}-${g.title}`}
-                role="group"
-                aria-labelledby={`${listID}-g${gi}`}
-                className={styles.group}
-              >
+              <div key={`${g.kind}-${g.title}`} role="group" aria-labelledby={`${listID}-g${gi}`} className={styles.group}>
                 <div className={styles.groupTitle} id={`${listID}-g${gi}`}>
                   {g.title}
                 </div>
@@ -387,11 +277,7 @@ export default function SearchPalette() {
                     active={offset + i === activeIndex}
                     followed={isFollowed(hit.doc)}
                     drillable={parent == null && actionsFor(hit.doc).length > 0}
-                    event={
-                      hit.doc.eventID
-                        ? index.scores.event(hit.doc.eventID)
-                        : undefined
-                    }
+                    event={hit.doc.eventID ? index.scores.event(hit.doc.eventID) : undefined}
                     onHover={() => setActive(offset + i)}
                     onChoose={(newTab) => choose(hit, newTab)}
                     onDrill={() => (drill(hit.doc), input.current?.focus())}
@@ -400,15 +286,7 @@ export default function SearchPalette() {
               </div>
             );
           })}
-          {flat.length === 0 ? (
-            <NoResults
-              query={typed}
-              scope={scope}
-              indexing={index.indexing || remote.isFetching}
-              onAll={() => setScope("all")}
-              parent={parent}
-            />
-          ) : null}
+          {flat.length === 0 ? <NoResults query={typed} scope={scope} indexing={index.indexing || remote.isFetching} onAll={() => setScope("all")} parent={parent} /> : null}
         </div>
         <div className={styles.footer} aria-hidden="true">
           <span>
@@ -445,10 +323,7 @@ export default function SearchPalette() {
 const optionID = (list: string, i: number) => `${list}-o${i}`;
 
 /** What the palette shows before a key is pressed. */
-function emptyGroups(
-  index: ReturnType<typeof useSearchIndex>,
-  scope: Scope,
-): Group[] {
+function emptyGroups(index: ReturnType<typeof useSearchIndex>, scope: Scope): Group[] {
   const hit = (doc: SearchDoc): Hit => ({
     doc,
     score: 0,
@@ -457,25 +332,15 @@ function emptyGroups(
   });
   const inScope = (d: SearchDoc) => scope === "all" || d.kind === scope;
   const groups: Group[] = [];
-  const recent = index.docs.filter((d) =>
-    index.recents.some((r) => r.key === d.key),
-  );
-  const recentOrdered = index.recents
-    .flatMap((r) => recent.find((d) => d.key === r.key) ?? [])
-    .filter(inScope);
+  const recent = index.docs.filter((d) => index.recents.some((r) => r.key === d.key));
+  const recentOrdered = index.recents.flatMap((r) => recent.find((d) => d.key === r.key) ?? []).filter(inScope);
   if (recentOrdered.length)
     groups.push({
       kind: "page",
       title: "Recent",
       hits: recentOrdered.slice(0, 6).map(hit),
     });
-  const live = index.docs
-    .filter((d) => d.kind === "game" && d.live && inScope(d))
-    .sort(
-      (a, b) =>
-        Number(index.ctx.followed.has(b.key)) -
-        Number(index.ctx.followed.has(a.key)),
-    );
+  const live = index.docs.filter((d) => d.kind === "game" && d.live && inScope(d)).sort((a, b) => Number(index.ctx.followed.has(b.key)) - Number(index.ctx.followed.has(a.key)));
   if (live.length)
     groups.push({
       kind: "game",
@@ -483,16 +348,8 @@ function emptyGroups(
       hits: live.slice(0, 5).map(hit),
     });
   const seen = new Set(groups.flatMap((g) => g.hits.map((h) => h.doc.key)));
-  const following = index.docs.filter(
-    (d) =>
-      index.ctx.followed.has(d.key) &&
-      !seen.has(d.key) &&
-      inScope(d) &&
-      (d.kind === "team" || d.kind === "competition"),
-  );
-  const uniqueFollowing = [
-    ...new Map(following.map((d) => [d.key, d])).values(),
-  ];
+  const following = index.docs.filter((d) => index.ctx.followed.has(d.key) && !seen.has(d.key) && inScope(d) && (d.kind === "team" || d.kind === "competition"));
+  const uniqueFollowing = [...new Map(following.map((d) => [d.key, d])).values()];
   if (uniqueFollowing.length)
     groups.push({
       kind: "team",
@@ -500,9 +357,7 @@ function emptyGroups(
       hits: uniqueFollowing.slice(0, 8).map(hit),
     });
   if (scope === "all" || scope === "page") {
-    const pages = GO_TO.flatMap(
-      (k) => index.docs.find((d) => d.key === k) ?? [],
-    );
+    const pages = GO_TO.flatMap((k) => index.docs.find((d) => d.key === k) ?? []);
     groups.push({ kind: "page", title: "Go To", hits: pages.map(hit) });
   }
   if (scope !== "all" && groups.length === 0) {
@@ -517,18 +372,10 @@ function emptyGroups(
   return groups;
 }
 
-function statusLine(
-  typed: string,
-  count: number,
-  indexing: boolean,
-  fetching: boolean,
-  parent: SearchDoc | null,
-): string {
-  if (parent)
-    return `${count} ${count === 1 ? "page" : "pages"} for ${parent.title}`;
+function statusLine(typed: string, count: number, indexing: boolean, fetching: boolean, parent: SearchDoc | null): string {
+  if (parent) return `${count} ${count === 1 ? "page" : "pages"} for ${parent.title}`;
   if (!typed) return "";
-  if (count === 0)
-    return indexing || fetching ? "Searching…" : `No results for ${typed}`;
+  if (count === 0) return indexing || fetching ? "Searching…" : `No results for ${typed}`;
   return `${count} ${count === 1 ? "result" : "results"}`;
 }
 
@@ -558,16 +405,14 @@ function useOverlay(input: React.RefObject<HTMLInputElement | null>) {
   useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     input.current?.focus({ preventScroll: true });
-    input.current?.select();
+    // Opened empty: ready to type. Opened with keys already typed: the cursor after them.
+    const end = input.current?.value.length ?? 0;
+    input.current?.setSelectionRange(end, end);
     const root = document.documentElement;
     const overflow = root.style.overflow;
     root.style.overflow = "hidden";
     const vv = window.visualViewport;
-    const fit = () =>
-      root.style.setProperty(
-        "--search-vh",
-        `${vv ? vv.height : window.innerHeight}px`,
-      );
+    const fit = () => root.style.setProperty("--search-vh", `${vv ? vv.height : window.innerHeight}px`);
     fit();
     vv?.addEventListener("resize", fit);
     return () => {
@@ -621,14 +466,10 @@ const Row = memo(function Row({
           <Highlighted text={doc.title} ranges={hit.ranges} />
           {hit.via ? <span className={styles.via}>{hit.via}</span> : null}
         </span>
-        <span className={styles.subtitle}>
-          {event ? gameLine(event) : doc.subtitle}
-        </span>
+        <span className={styles.subtitle}>{event ? gameLine(event) : doc.subtitle}</span>
       </span>
       {live ? <span className={styles.live}>Live</span> : null}
-      {followed ? (
-        <Icon name="star" size={10} className={styles.star} label="Following" />
-      ) : null}
+      {followed ? <Icon name="star" size={10} className={styles.star} label="Following" /> : null}
       {active ? <kbd className={styles.enter}>↵</kbd> : null}
       {drillable ? (
         // A pointer's way in (the keys have →): not a control of its own, so the option stays one target.
@@ -651,28 +492,8 @@ const Row = memo(function Row({
 
 function Thumb({ doc }: { readonly doc: SearchDoc }) {
   const image = doc.image;
-  if (image?.kind === "logo")
-    return (
-      <img
-        className={styles.logo}
-        src={image.src}
-        alt=""
-        width={22}
-        height={22}
-        loading="lazy"
-        decoding="async"
-      />
-    );
-  if (image?.kind === "photo")
-    return (
-      <PlayerPhoto
-        url={image.src}
-        name={doc.title}
-        tint={image.tint}
-        size={24}
-        className={styles.photo}
-      />
-    );
+  if (image?.kind === "logo") return <img className={styles.logo} src={image.src} alt="" width={22} height={22} loading="lazy" decoding="async" />;
+  if (image?.kind === "photo") return <PlayerPhoto url={image.src} name={doc.title} tint={image.tint} size={24} className={styles.photo} />;
   return (
     <span className={styles.icon} aria-hidden="true">
       <Icon name={image?.kind === "icon" ? image.icon : "search"} size={11} />
@@ -681,13 +502,7 @@ function Thumb({ doc }: { readonly doc: SearchDoc }) {
 }
 
 /** The title with what matched in bold. */
-function Highlighted({
-  text,
-  ranges,
-}: {
-  readonly text: string;
-  readonly ranges: readonly (readonly [number, number])[];
-}): ReactNode {
+function Highlighted({ text, ranges }: { readonly text: string; readonly ranges: readonly (readonly [number, number])[] }): ReactNode {
   if (ranges.length === 0) return text;
   const out: ReactNode[] = [];
   let at = 0;
@@ -705,9 +520,7 @@ function gameLine(event: ScoreEvent): string {
   const [top, bottom] = competitors(event);
   if (event.state === "scheduled" || !top || !bottom) {
     const when = new Date(event.start);
-    const day = new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(
-      when,
-    );
+    const day = new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(when);
     const time = new Intl.DateTimeFormat(undefined, {
       hour: "numeric",
       minute: "2-digit",
@@ -715,42 +528,18 @@ function gameLine(event: ScoreEvent): string {
     return `${day} ${time}${event.caption ? ` · ${event.caption}` : ""}`;
   }
   const score = `${top.abbreviation} ${top.score ?? "–"} – ${bottom.score ?? "–"} ${bottom.abbreviation}`;
-  return event.state === "live"
-    ? `${score}${event.detail ? ` · ${event.detail}` : ""}`
-    : `${event.detail ?? "Final"} · ${score}`;
+  return event.state === "live" ? `${score}${event.detail ? ` · ${event.detail}` : ""}` : `${event.detail ?? "Final"} · ${score}`;
 }
 
-function NoResults({
-  query,
-  scope,
-  indexing,
-  onAll,
-  parent,
-}: {
-  readonly query: string;
-  readonly scope: Scope;
-  readonly indexing: boolean;
-  readonly onAll: () => void;
-  readonly parent: SearchDoc | null;
-}) {
+function NoResults({ query, scope, indexing, onAll, parent }: { readonly query: string; readonly scope: Scope; readonly indexing: boolean; readonly onAll: () => void; readonly parent: SearchDoc | null }) {
   if (!query && !parent) return null;
-  if (indexing)
-    return <div className={styles.empty}>Searching every team and player…</div>;
+  if (indexing) return <div className={styles.empty}>Searching every team and player…</div>;
   return (
     <div className={styles.empty}>
       <strong>No Results</strong>
-      <span>
-        {parent
-          ? `Nothing for ${parent.title} matches “${query}”.`
-          : `Nothing matches “${query}”${scope === "all" ? "." : ` in ${KIND_TITLE[scope as SearchKind]}.`}`}
-      </span>
+      <span>{parent ? `Nothing for ${parent.title} matches “${query}”.` : `Nothing matches “${query}”${scope === "all" ? "." : ` in ${KIND_TITLE[scope as SearchKind]}.`}`}</span>
       {scope !== "all" && !parent ? (
-        <button
-          type="button"
-          className={styles.emptyAction}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={onAll}
-        >
+        <button type="button" className={styles.emptyAction} onMouseDown={(e) => e.preventDefault()} onClick={onAll}>
           Search Everything
         </button>
       ) : null}

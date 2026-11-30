@@ -11,10 +11,7 @@ import { prepare } from "../../data/search/match";
 const KEY = "scoreline.search.recents";
 const MAX = 12;
 
-export type RecentDoc = Pick<
-  SearchDoc,
-  "key" | "kind" | "title" | "subtitle" | "image" | "target" | "sport"
->;
+export type RecentDoc = Pick<SearchDoc, "key" | "kind" | "title" | "subtitle" | "image" | "target" | "sport">;
 
 let recents: readonly RecentDoc[] = read();
 const listeners = new Set<() => void>();
@@ -22,17 +19,7 @@ const listeners = new Set<() => void>();
 function read(): RecentDoc[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(parsed)
-      ? (parsed as RecentDoc[])
-          .filter(
-            (r) =>
-              r &&
-              typeof r.key === "string" &&
-              typeof r.title === "string" &&
-              r.target,
-          )
-          .slice(0, MAX)
-      : [];
+    return Array.isArray(parsed) ? (parsed as RecentDoc[]).filter((r) => r && typeof r.key === "string" && typeof r.title === "string" && r.target).slice(0, MAX) : [];
   } catch {
     return [];
   }
@@ -42,10 +29,7 @@ function read(): RecentDoc[] {
 export function remember(doc: RecentDoc): void {
   if (doc.kind === "command") return;
   const { key, kind, title, subtitle, image, target, sport } = doc;
-  recents = [
-    { key, kind, title, subtitle, image, target, sport },
-    ...recents.filter((r) => r.key !== key),
-  ].slice(0, MAX);
+  recents = [{ key, kind, title, subtitle, image, target, sport }, ...recents.filter((r) => r.key !== key)].slice(0, MAX);
   try {
     localStorage.setItem(KEY, JSON.stringify(recents));
   } catch {
