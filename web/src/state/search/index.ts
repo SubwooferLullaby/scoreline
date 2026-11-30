@@ -3,8 +3,10 @@
  * holds: the catalog, pages and commands (fixed), every league's teams (the
  * team lists, loaded when the search opens and kept on disk a day), the
  * teams and competitions you follow, today's games on the scoreboards
- * (without polling them twice), where you've been, and ESPN's own search
- * for players and teams as you type (`useESPNSearch`).
+ * (without polling them twice), where you've been, every rostered NFL,
+ * NBA, MLB and FBS player and hometown (the hometown pages' index, behind a
+ * word index), and ESPN's own search for players and teams as you type
+ * (`useESPNSearch`).
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -12,9 +14,11 @@ import { getJSON } from "../../data/http";
 import { CATALOG, leagueWithID } from "../../data/leagues";
 import type { League } from "../../data/models";
 import { eventHref } from "../../data/gameHref";
-import { commandDocs, competitionDocs, followedDocs, gameDocs, pageDocs, sportDocs, teamDocs, type SearchDoc } from "../../data/search/docs";
+import { commandDocs, competitionDocs, followedDocs, gameDocs, pageDocs, rosterDocs, sportDocs, teamDocs, type RosterSource, type SearchDoc } from "../../data/search/docs";
 import { espnSearchURL, parseESPNSearch } from "../../data/search/espn";
-import type { SearchContext } from "../../data/search/rank";
+import { wordIndex, type SearchContext, type WordIndex } from "../../data/search/rank";
+import { HOMETOWN_LEAGUES } from "../../data/profiles/hometowns";
+import { useHometownIndexes } from "../hometowns";
 import { useScoreboard, type Scoreboard } from "../scores";
 import { useSettings } from "../settings";
 import { loadAllTeams, useSportsDirectory } from "../sportsDirectory";
@@ -39,6 +43,28 @@ export interface SearchIndex {
   readonly indexing: boolean;
   readonly recents: readonly RecentDoc[];
   readonly scores: Scoreboard;
+  /** Every rostered player and hometown, behind a word index (`rank`'s `big`). */
+  readonly rosters: WordIndex | null;
+  /** Leagues whose rosters are still on their way ("Reading every roster…"). */
+  readonly rostersLoading: number;
+}
+
+const ROSTER_LEAGUES = Object.keys(HOMETOWN_LEAGUES);
+const ROSTER_PATHS = ROSTER_LEAGUES.map((l) => HOMETOWN_LEAGUES[l]!.path);
+
+/** Every league's rosters (the hometown pages' index: on disk a day, so usually there at once), as one word index. */
+function useRosters(): { readonly rosters: WordIndex | null; readonly loading: number } {
+  const results = useHometownIndexes(ROSTER_PATHS);
+  const stamp = results.map((r) => r.dataUpdatedAt).join(",");
+  const rosters = useMemo(() => {
+    const sources: RosterSource[] = results.flatMap((r, i) => (r.data ? [{ league: ROSTER_LEAGUES[i]!, index: r.data }] : []));
+    if (sources.length === 0) return null;
+    const { players, places } = rosterDocs(sources);
+    return wordIndex([...places, ...players]);
+    // The data changes only with its stamp.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamp]);
+  return { rosters, loading: results.filter((r) => r.isPending).length };
 }
 
 export function useSearchIndex(): SearchIndex {
@@ -47,6 +73,7 @@ export function useSearchIndex(): SearchIndex {
   const enabled = useSettings((s) => s.enabledLeagues);
   const scores = useScoreboard({ poll: false });
   const recents = useRecents();
+  const { rosters, loading } = useRosters();
 
   // The search opened: every league's team list (from disk when it's been read today).
   useEffect(() => void loadAllTeams(), []);
@@ -83,7 +110,7 @@ export function useSearchIndex(): SearchIndex {
     }),
     [followed, enabled, recents],
   );
-  return { docs, ctx, indexing: directory.indexing, recents, scores };
+  return { docs, ctx, indexing: directory.indexing, recents, scores, rosters, rostersLoading: loading };
 }
 
 /** The query ESPN is asked, settled: two letters or more, 120 ms after the last key. */
@@ -108,7 +135,7 @@ export function useESPNSearch(query: string, enabled: boolean) {
   const on = enabled && q.length >= 2 && !settled.startsWith(">");
   return useQuery({
     queryKey: ["search", "espn", q.toLowerCase()],
-    queryFn: async ({ signal }) => parseESPNSearch(await getJSON(espnSearchURL(q), { signal })),
+    queryFn: async ({ signal }) => parseESPNSearch(await getJSON(espnSearchURL(q, 12), { signal })),
     enabled: on,
     staleTime: 30 * 60_000,
     gcTime: 30 * 60_000,

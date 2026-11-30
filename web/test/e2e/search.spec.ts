@@ -163,4 +163,32 @@ test.describe("search keys", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(active(page)).toContainText("Philadelphia 76ers", { timeout: 30_000 });
   });
+
+  test("reach every roster: a player, a town and who's from it", async ({ page }) => {
+    // Every FBS roster on a cold start: the longest wait.
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Search" }).first()).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press("ControlOrMeta+k");
+    await field(page).fill("brock boyd");
+    await expect(palette(page).getByRole("option", { name: /^Brock Boyd.*Ohio State/ })).toBeVisible({ timeout: 180_000 });
+    // A town: itself, then who's from it, each saying so.
+    await field(page).fill("huntington beach");
+    const town = palette(page).getByRole("option", { name: /^Huntington Beach, CA.*Hometown · \d+ players/ });
+    await expect(town).toBeVisible({ timeout: 30_000 });
+    await expect(palette(page).getByRole("option", { name: /Huntington Beach, CA · .* · (NFL|NBA|MLB|College Football)/ }).first()).toBeVisible();
+    // More players than fit: Show All narrows to them.
+    await field(page).fill("boyd");
+    const all = palette(page).getByRole("option", { name: /^Show All \d+ Players/ });
+    await expect(all).toBeVisible();
+    await all.click();
+    await expect(palette(page).getByRole("tab", { name: "Players" })).toHaveAttribute("aria-selected", "true");
+    await expect(palette(page).getByRole("option", { name: /^Brock Boyd/ })).toBeVisible();
+    // The town opens its hometown page.
+    await field(page).fill("huntington beach");
+    await palette(page).getByRole("tab", { name: "All" }).click();
+    await town.click();
+    await expect(page).toHaveURL(/\/hometown\/Huntington%20Beach%2C%20CA$/);
+  });
 });

@@ -10,21 +10,23 @@ import { competitionHref, hasTable } from "../leagues";
 import { SPORT_NAME, SPORTS, type FollowedTeam, type League, type ScoreEvent, type Sport } from "../models";
 import { isSupportedTeam, teamRef, type PlayerRef, type TeamRef } from "../profiles/models";
 import { playerHref, teamHref } from "../profiles/routes";
+import { HOMETOWN_LEAGUES, hometownHref, placeText, townieRef, type HometownIndex } from "../profiles/hometowns";
 import type { TeamOption } from "../providers/teams";
 import { schedulePath, scopeFor, standingsPath, rankingsPath } from "../schedule";
 import { competitionPath } from "../soccerCompetition";
 import { LEAGUE_ALIASES, TEAM_ALIASES } from "./aliases";
 import { prepare, type Prepared } from "./match";
 
-export type SearchKind = "game" | "team" | "player" | "competition" | "page" | "command";
+export type SearchKind = "game" | "team" | "player" | "place" | "competition" | "page" | "command";
 
 /** The groups results come in, in the order they're listed when equally strong. */
-export const KIND_ORDER: readonly SearchKind[] = ["game", "team", "player", "competition", "page", "command"];
+export const KIND_ORDER: readonly SearchKind[] = ["game", "team", "player", "place", "competition", "page", "command"];
 
 export const KIND_TITLE: Readonly<Record<SearchKind, string>> = {
   game: "Games",
   team: "Teams",
   player: "Players",
+  place: "Hometowns",
   competition: "Competitions",
   page: "Pages",
   command: "Commands",
@@ -33,7 +35,7 @@ export const KIND_TITLE: Readonly<Record<SearchKind, string>> = {
 /** What choosing a result does: open a page (with the history state its links pass), or run a command. */
 export type SearchTarget = { readonly kind: "href"; readonly href: string; readonly state?: unknown } | { readonly kind: "command"; readonly id: CommandID };
 
-export type CommandID = "theme-light" | "theme-dark" | "theme-system" | "refresh" | "view-list" | "view-tiles";
+export type CommandID = "theme-light" | "theme-dark" | "theme-system" | "refresh" | "view-list" | "view-tiles" | `scope-${SearchKind}`;
 
 export type SearchImage = { readonly kind: "logo"; readonly src: string } | { readonly kind: "photo"; readonly src: string | null; readonly tint: string | null } | { readonly kind: "icon"; readonly icon: IconName };
 
@@ -45,6 +47,8 @@ export interface SearchDoc {
   readonly subtitle: string | null;
   readonly names: readonly Prepared[];
   readonly keywords: readonly Prepared[];
+  /** What it can also be found by alone, as a player by their hometown and college ("huntington beach", "texas tech"). */
+  readonly facets?: readonly Prepared[];
   readonly image: SearchImage | null;
   readonly target: SearchTarget;
   readonly sport: Sport | null;
@@ -267,3 +271,60 @@ export function playerDoc(ref: PlayerRef, league: string | null, weight = 12, te
 }
 
 const LEAGUE_LABEL: Readonly<Record<string, string>> = { nfl: "NFL", nba: "NBA", mlb: "MLB", "college-football": "College Football", wnba: "WNBA", cs2: "CS2" };
+
+// MARK: - Every roster (the hometown index)
+
+/** A league's rosters as the hometown index holds them (`state/hometowns.ts`). */
+export interface RosterSource {
+  readonly league: string;
+  readonly index: HometownIndex;
+}
+
+const CLASS_YEAR = ["Freshman", "Sophomore", "Junior", "Senior"];
+
+/**
+ * Every player on this season's NFL, NBA, MLB and FBS rosters, each findable
+ * by name, narrowed by team and position ("boyd ohio state", "mahomes qb"),
+ * and found alone by hometown or college; and every hometown as a result of
+ * its own, opening who's from there.
+ */
+export function rosterDocs(sources: readonly RosterSource[]): { readonly players: SearchDoc[]; readonly places: SearchDoc[] } {
+  const players: SearchDoc[] = [];
+  const towns = new Map<string, { text: string; city: string; count: number; leagues: Set<string> }>();
+  for (const { league, index } of sources) {
+    const info = HOMETOWN_LEAGUES[league];
+    if (!info) continue;
+    const college = league === "college-football";
+    for (const p of index.players) {
+      const ref = townieRef(index, p, info.path);
+      const place = placeText(p.place);
+      const doc = playerDoc(ref, league, college ? 4 : 8, ref.team?.name ?? null);
+      const year = college && p.years != null ? CLASS_YEAR[p.years - 1] : null;
+      players.push({
+        ...doc,
+        subtitle: [ref.team?.name, p.position, LEAGUE_LABEL[league] ?? info.name].filter(Boolean).join(" · "),
+        keywords: names(ref.team?.name, info.name, college ? "College Football" : null, p.position, year),
+        facets: names(place, p.college),
+      });
+      const key = place.toLowerCase();
+      const town = towns.get(key) ?? { text: place, city: p.place.city, count: 0, leagues: new Set<string>() };
+      town.count++;
+      town.leagues.add(info.name);
+      towns.set(key, town);
+    }
+  }
+  const places = [...towns.entries()].map(([key, t]): SearchDoc => ({
+    key: `place:${key}`,
+    kind: "place",
+    title: t.text,
+    subtitle: `Hometown · ${t.count} ${t.count === 1 ? "player" : "players"} · ${[...t.leagues].join(", ")}`,
+    names: names(t.text, t.city),
+    keywords: names("Hometown", "From"),
+    image: { kind: "icon", icon: "person" },
+    target: { kind: "href", href: hometownHref(t.text) },
+    sport: null,
+    // A town with more players from it comes first among namesakes.
+    weight: Math.min(30, 6 + t.count),
+  }));
+  return { players, places };
+}

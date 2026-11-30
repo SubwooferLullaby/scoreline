@@ -19,7 +19,7 @@
  */
 import { memo, useMemo } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
-import { EmptyState, Icon, Menu, SegmentedControl, type MenuEntry } from "../../design/components";
+import { EmptyState, Icon, Menu, SegmentedControl, type MenuEntry, TeamLogo } from "../../design/components";
 import {
   entryKey,
   groupEntries,
@@ -234,7 +234,7 @@ function TownRow({ entry, badge, self }: { readonly entry: TownEntry; readonly b
         </span>
         <span className={styles.spacer} />
         {self ? <span className={styles.selfTag}>Opened From</span> : badge ? <span className={styles.league}>{info.name}</span> : null}
-        {team?.logo ? <img className={styles.logo} src={team.logo} alt="" width={18} height={18} loading="lazy" decoding="async" /> : null}
+        {team?.logo ? <TeamLogo url={team.logo} size={18} className={styles.logo} /> : null}
       </span>
     </PlayerLink>
   );

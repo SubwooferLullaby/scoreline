@@ -24,7 +24,7 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
-import { Icon } from "../../design/components";
+import { Icon, TeamLogo } from "../../design/components";
 import { competitors, type ScoreEvent } from "../../data/models";
 import { KIND_TITLE, type SearchDoc, type SearchKind } from "../../data/search/docs";
 import { actionsFor, groupHits, rank, rankActions, type Group, type Hit, type Scope } from "../../data/search/rank";
@@ -43,6 +43,7 @@ const SCOPES: readonly { readonly value: Scope; readonly label: string }[] = [
   { value: "game", label: "Games" },
   { value: "team", label: "Teams" },
   { value: "player", label: "Players" },
+  { value: "place", label: "Hometowns" },
   { value: "competition", label: "Competitions" },
   { value: "page", label: "Pages" },
 ];
@@ -85,7 +86,7 @@ export default function SearchPalette() {
     }
     if (!typed) return emptyGroups(index, scope);
     const docs = remote.data?.length ? [...index.docs, ...remote.data] : index.docs;
-    return groupHits(rank(docs, typed, index.ctx, scope), scope === "all" ? 5 : 30);
+    return withShowAll(groupHits(rank(docs, typed, index.ctx, scope, index.rosters), scope === "all" ? 5 : 50), scope);
   }, [parent, query, typed, index, scope, remote.data]);
   const flat = useMemo(() => groups.flatMap((g) => g.hits), [groups]);
 
@@ -124,6 +125,11 @@ export default function SearchPalette() {
       rank: flat.indexOf(hit) + 1,
       length: typed.length,
     });
+    if (target.kind === "command" && target.id.startsWith("scope-")) {
+      // "Show All 23 Players": the same search, narrowed to players.
+      setScope(target.id.slice("scope-".length) as Scope);
+      return;
+    }
     if (target.kind === "command") {
       runCommand(target.id);
       closeSearch();
@@ -286,7 +292,8 @@ export default function SearchPalette() {
               </div>
             );
           })}
-          {flat.length === 0 ? <NoResults query={typed} scope={scope} indexing={index.indexing || remote.isFetching} onAll={() => setScope("all")} parent={parent} /> : null}
+          {typed && flat.length > 0 && index.rostersLoading > 0 && !parent ? <div className={styles.pending}>Reading every roster: more players may appear.</div> : null}
+          {flat.length === 0 ? <NoResults query={typed} scope={scope} indexing={index.indexing || index.rostersLoading > 0 || remote.isFetching} onAll={() => setScope("all")} parent={parent} /> : null}
         </div>
         <div className={styles.footer} aria-hidden="true">
           <span>
@@ -321,6 +328,29 @@ export default function SearchPalette() {
 }
 
 const optionID = (list: string, i: number) => `${list}-o${i}`;
+
+/** "Show All 23 Players" at the end of a group cut short, which narrows the search to that kind. */
+function withShowAll(groups: Group[], scope: Scope): Group[] {
+  if (scope !== "all") return groups;
+  const shown = new Map<string, number>();
+  for (const g of groups) for (const h of g.hits) shown.set(h.doc.kind, (shown.get(h.doc.kind) ?? 0) + 1);
+  return groups.map((g) => {
+    if (g.kind === "top" || g.total == null || g.total <= (shown.get(g.kind) ?? 0)) return g;
+    const more: SearchDoc = {
+      key: `more:${g.kind}`,
+      kind: g.kind,
+      title: `Show All ${g.total} ${KIND_TITLE[g.kind]}`,
+      subtitle: null,
+      names: [],
+      keywords: [],
+      image: { kind: "icon", icon: "ellipsis" },
+      target: { kind: "command", id: `scope-${g.kind}` },
+      sport: null,
+      weight: 0,
+    };
+    return { ...g, hits: [...g.hits, { doc: more, score: 0, ranges: [], via: null }] };
+  });
+}
 
 /** What the palette shows before a key is pressed. */
 function emptyGroups(index: ReturnType<typeof useSearchIndex>, scope: Scope): Group[] {
@@ -464,9 +494,9 @@ const Row = memo(function Row({
       <span className={styles.text}>
         <span className={styles.title}>
           <Highlighted text={doc.title} ranges={hit.ranges} />
-          {hit.via ? <span className={styles.via}>{hit.via}</span> : null}
+          {hit.via && !hit.facet ? <span className={styles.via}>{hit.via}</span> : null}
         </span>
-        <span className={styles.subtitle}>{event ? gameLine(event) : doc.subtitle}</span>
+        <span className={styles.subtitle}>{event ? gameLine(event) : hit.facet ? [hit.via, doc.subtitle].filter(Boolean).join(" · ") : doc.subtitle}</span>
       </span>
       {live ? <span className={styles.live}>Live</span> : null}
       {followed ? <Icon name="star" size={10} className={styles.star} label="Following" /> : null}
@@ -492,7 +522,8 @@ const Row = memo(function Row({
 
 function Thumb({ doc }: { readonly doc: SearchDoc }) {
   const image = doc.image;
-  if (image?.kind === "logo") return <img className={styles.logo} src={image.src} alt="" width={22} height={22} loading="lazy" decoding="async" />;
+  // The site's own logo: the dark variant in dark mode, sized for the row, a quiet fallback when it's missing.
+  if (image?.kind === "logo") return <TeamLogo url={image.src} size={22} className={styles.logo} />;
   if (image?.kind === "photo") return <PlayerPhoto url={image.src} name={doc.title} tint={image.tint} size={24} className={styles.photo} />;
   return (
     <span className={styles.icon} aria-hidden="true">

@@ -18,7 +18,7 @@ import { hasTable } from "../leagues";
 import type { Sport } from "../models";
 import { schedulePath, scopeFor, standingsPath } from "../schedule";
 import { KIND_ORDER, KIND_TITLE, type SearchDoc, type SearchKind } from "./docs";
-import { match, prepare, query as prepareQuery, type Query } from "./match";
+import { match, prepare, query as prepareQuery, wordScore, type Query } from "./match";
 
 export interface SearchContext {
   /** Keys of the results you follow ("team:espn-football-12", "competition:nfl"). */
@@ -37,18 +37,86 @@ export interface Hit {
   readonly doc: SearchDoc;
   readonly score: number;
   readonly ranges: readonly (readonly [number, number])[];
-  /** The matched name when it isn't the title ("matched “LAL”"). */
+  /** The matched name when it isn't the title ("matched “LAL”"), or the facet it was found by. */
   readonly via: string | null;
+  /** `via` is a facet (a player's hometown or college), not another name. */
+  readonly facet?: boolean;
 }
 
 export interface Group {
   readonly kind: SearchKind | "top";
   readonly title: string;
   readonly hits: readonly Hit[];
+  /** How many of its kind matched in all, when more than it shows ("Show All 23 Players"). */
+  readonly total?: number;
+}
+
+// MARK: - A word index, for the big lists
+
+/**
+ * Every distinct word of a large list of results (every rostered player:
+ * 17,000), each with the results it's in. A query scores the words once
+ * (a few thousand, not every player's), and only results holding a match
+ * for every word typed are scored in full.
+ */
+export interface WordIndex {
+  readonly docs: readonly SearchDoc[];
+  readonly vocab: readonly string[];
+  readonly postings: readonly (readonly number[])[];
+}
+
+export function wordIndex(docs: readonly SearchDoc[]): WordIndex {
+  const ids = new Map<string, number>();
+  const vocab: string[] = [];
+  const postings: number[][] = [];
+  docs.forEach((doc, i) => {
+    const seen = new Set<string>();
+    for (const list of [doc.names, doc.keywords, doc.facets ?? []])
+      for (const p of list)
+        for (const w of p.words) {
+          if (seen.has(w)) continue;
+          seen.add(w);
+          let id = ids.get(w);
+          if (id == null) {
+            id = vocab.length;
+            ids.set(w, id);
+            vocab.push(w);
+            postings.push([]);
+          }
+          postings[id]!.push(i);
+        }
+  });
+  return { docs, vocab, postings };
+}
+
+/** Past this many, a word's loose matches (inside a word, a slip) aren't added to its strong ones (the word, its start). */
+const ENOUGH = 1500;
+
+/** The results that hold a match for every word typed (by `wordScore`'s rules). */
+function candidates(index: WordIndex, q: Query): SearchDoc[] {
+  let keep: Set<number> | null = null;
+  q.words.forEach((typed, i) => {
+    const last = i === q.words.length - 1;
+    const strong: number[] = [];
+    const loose: number[] = [];
+    index.vocab.forEach((w, id) => {
+      const s = wordScore(typed, w, last);
+      if (s >= 0.85) strong.push(id);
+      else if (s > 0) loose.push(id);
+    });
+    const found = new Set<number>();
+    const add = (ids: readonly number[]) => {
+      for (const id of ids) for (const d of index.postings[id]!) if (!keep || keep.has(d)) found.add(d);
+    };
+    add(strong);
+    if (found.size < ENOUGH) add(loose);
+    keep = found;
+  });
+  return keep ? [...(keep as Set<number>)].map((i) => index.docs[i]!) : [];
 }
 
 /** How much each kind starts with among equals: a competition named outright before a page about it. */
-const KIND_PRIOR: Readonly<Record<SearchKind, number>> = { competition: 34, game: 30, team: 30, player: 18, page: 8, command: 0 };
+const KIND_PRIOR: Readonly<Record<SearchKind, number>> = { competition: 34, game: 30, team: 30, player: 18, place: 16, page: 8, command: 0 };
 
 /** Never more than this from boosts: a boosted prefix can pass a plain prefix, never an exact name. */
 const MAX_BOOST = 95;
@@ -111,21 +179,24 @@ export function parseQuery(raw: string): ParsedQuery {
 }
 
 /** Every result for what was typed, best first, within a scope. */
-export function rank(docs: readonly SearchDoc[], raw: string, ctx: SearchContext = NO_CONTEXT, scope: Scope = "all"): Hit[] {
+export function rank(docs: readonly SearchDoc[], raw: string, ctx: SearchContext = NO_CONTEXT, scope: Scope = "all", big: WordIndex | null = null): Hit[] {
   const parsed = parseQuery(raw);
   const q = prepareQuery(parsed.text);
   if (q.words.length === 0) return [];
   const seen = new Set<string>();
   const hits: Hit[] = [];
-  for (const doc of docs) {
+  const pool = big && !parsed.commandsOnly && (scope === "all" || scope === "player" || scope === "place") ? [...docs, ...candidates(big, q)] : docs;
+  for (const doc of pool) {
     if (seen.has(doc.key)) continue;
     if (parsed.commandsOnly ? doc.kind !== "command" : scope !== "all" && doc.kind !== scope) continue;
-    const m = match(q, doc.names, doc.keywords);
+    const m = match(q, doc.names, doc.keywords, doc.facets);
     if (!m) continue;
     seen.add(doc.key);
     // Found by another name: bold it in the title when the title holds those words ("lakers": Los Angeles Lakers), else show the name.
-    const inTitle = m.name === 0 ? m : match(q, doc.names.slice(0, 1));
-    hits.push({ doc, score: m.score + boost(doc, ctx), ranges: inTitle?.ranges ?? [], via: inTitle ? null : doc.names[m.name]!.text });
+    // Found by a facet: say which ("Huntington Beach, CA").
+    const inTitle = m.name === 0 ? m : match(q, doc.names.slice(0, 1), doc.keywords, doc.facets);
+    const via = m.facet ? m.facet.text : inTitle ? null : doc.names[m.name]!.text;
+    hits.push({ doc, score: m.score + boost(doc, ctx), ranges: inTitle?.ranges ?? [], via, facet: m.facet != null });
   }
   hits.sort((a, b) => b.score - a.score || KIND_ORDER.indexOf(a.doc.kind) - KIND_ORDER.indexOf(b.doc.kind) || a.doc.title.localeCompare(b.doc.title));
   if (parsed.action) return withAction(hits, parsed.action, q);
@@ -148,6 +219,8 @@ export function groupHits(hits: readonly Hit[], perGroup = 5): Group[] {
   if (hits.length === 0) return [];
   const [top, ...rest] = hits;
   const byKind = new Map<SearchKind, Hit[]>();
+  const totals = new Map<SearchKind, number>();
+  for (const h of hits) totals.set(h.doc.kind, (totals.get(h.doc.kind) ?? 0) + 1);
   for (const h of rest) {
     const list = byKind.get(h.doc.kind) ?? [];
     if (list.length < perGroup) list.push(h);
@@ -155,7 +228,7 @@ export function groupHits(hits: readonly Hit[], perGroup = 5): Group[] {
   }
   const groups = [...byKind.entries()]
     .sort(([ka, a], [kb, b]) => b[0]!.score - a[0]!.score || KIND_ORDER.indexOf(ka) - KIND_ORDER.indexOf(kb))
-    .map(([kind, list]) => ({ kind, title: KIND_TITLE[kind], hits: list }));
+    .map(([kind, list]): Group => ({ kind, title: KIND_TITLE[kind], hits: list, total: totals.get(kind) }));
   return [{ kind: "top", title: "Best Match", hits: [top!] }, ...groups];
 }
 

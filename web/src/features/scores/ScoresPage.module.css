@@ -55,6 +55,25 @@
   gap: calc(6 * var(--pt));
 }
 
+/*
+ * A phone, or the narrowest sidebar: Search, Schedule, Sports and Settings keep
+ * their places beside the live count, and Refresh steps out (the scores refresh
+ * themselves; R and the search's "Refresh" still do it by hand).
+ */
+.header {
+  container-type: inline-size;
+}
+
+@container (max-width: 410px) {
+  .refresh {
+    display: none;
+  }
+
+  .controls {
+    gap: calc(5 * var(--pt));
+  }
+}
+
 .sentinel {
   height: 1px;
   margin-bottom: -1px;

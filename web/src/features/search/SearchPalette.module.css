@@ -359,6 +359,12 @@
 
 /* MARK: Empty and footer */
 
+.pending {
+  padding: calc(8 * var(--pt)) calc(8 * var(--pt)) calc(4 * var(--pt));
+  color: var(--label-secondary);
+  font-size: var(--text-caption);
+}
+
 .empty {
   display: flex;
   flex-direction: column;

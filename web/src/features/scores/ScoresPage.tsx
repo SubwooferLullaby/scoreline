@@ -223,6 +223,7 @@ function RefreshButton({ onRefresh }: { onRefresh: () => Promise<void> }) {
       label="Refresh"
       shortcut="R"
       turns={turns}
+      className={styles.refresh}
       onClick={() => {
         setTurns((t) => t + 1);
         void onRefresh();

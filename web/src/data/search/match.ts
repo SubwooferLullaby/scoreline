@@ -4,7 +4,9 @@
  * (test/unit/search.test.ts), so a fix here is a fix everywhere.
  *
  * A name matches when every word typed matches a word of it (or of its
- * keywords: a team's league, a player's team), in any order:
+ * keywords: a team's league, a player's team), in any order. Facets (a
+ * player's hometown and college) match like keywords, and can also find
+ * it alone: "huntington beach" lists the players from there.
  *
  *   exact word        "lakers"   → Los Angeles Lakers
  *   word start        "lak"      → Los Angeles Lakers
@@ -117,6 +119,8 @@ export interface Match {
   readonly ranges: readonly (readonly [number, number])[];
   /** Which of the names matched best (0: the title). */
   readonly name: number;
+  /** The facet the query found it by, when it wasn't the name ("Huntington Beach, CA" for a player from there). */
+  readonly facet: Prepared | null;
 }
 
 /**
@@ -124,21 +128,36 @@ export interface Match {
  * the rest aliases: "LAL", "Man Utd") and keywords (its league, its team,
  * its sport): null when some word typed matches nothing.
  */
-export function match(q: Query, names: readonly Prepared[], keywords: readonly Prepared[] = []): Match | null {
+export function match(q: Query, names: readonly Prepared[], keywords: readonly Prepared[] = [], facets: readonly Prepared[] = []): Match | null {
   if (q.words.length === 0) return null;
   let best: Match | null = null;
   for (let n = 0; n < names.length; n++) {
-    const m = matchName(q, names[n]!, keywords);
+    const m = matchName(q, names[n]!, keywords, facets);
     if (m && (!best || m.score > best.score)) best = { ...m, name: n };
   }
   return best;
 }
 
-function matchName(q: Query, name: Prepared, keywords: readonly Prepared[]): Omit<Match, "name"> | null {
+/** How well one typed word matches a list of phrases (a word of one, or the whole of one), 0 to 1. */
+function phraseScore(typed: string, phrases: readonly Prepared[], last: boolean): [number, Prepared | null] {
+  let best = 0;
+  let which: Prepared | null = null;
+  for (const k of phrases) {
+    let s = k.folded === typed ? 1 : 0;
+    for (const w of k.words) if (s < 1) s = Math.max(s, wordScore(typed, w, last));
+    if (s > best) {
+      best = s;
+      which = k;
+    }
+  }
+  return [best, which];
+}
+
+function matchName(q: Query, name: Prepared, keywords: readonly Prepared[], facets: readonly Prepared[]): Omit<Match, "name"> | null {
   // The whole name typed: the strongest.
-  if (name.folded === q.folded) return { score: 1000, ranges: rangesFor(name, q.words.map(() => 1), q) };
+  if (name.folded === q.folded) return { score: 1000, ranges: rangesFor(name, q.words.map(() => 1), q), facet: null };
   // Initials: "lal", "psg", for names of two words or more.
-  if (q.words.length === 1 && q.folded.length >= 2 && name.words.length >= 2 && name.initials === q.folded) return { score: 780, ranges: [] };
+  if (q.words.length === 1 && q.folded.length >= 2 && name.words.length >= 2 && name.initials === q.folded) return { score: 780, ranges: [], facet: null };
 
   let total = 0;
   let inName = 0;
@@ -148,6 +167,8 @@ function matchName(q: Query, name: Prepared, keywords: readonly Prepared[]): Omi
   let startsName = false;
   const used = new Set<number>();
   const perWord: number[] = [];
+  let facet: Prepared | null = null;
+  let byFacet = 0;
   for (let i = 0; i < q.words.length; i++) {
     const typed = q.words[i]!;
     const lastWord = i === q.words.length - 1;
@@ -166,6 +187,9 @@ function matchName(q: Query, name: Prepared, keywords: readonly Prepared[]): Omi
       if (k.folded === typed) kw = Math.max(kw, 0.7);
       for (const w of k.words) kw = Math.max(kw, wordScore(typed, w, lastWord) * 0.6);
     }
+    const [fs, f] = facets.length ? phraseScore(typed, facets, lastWord) : [0, null];
+    const viaFacet = fs * 0.6 > kw;
+    if (viaFacet) kw = fs * 0.6;
     if (bestScore === 0 && kw === 0) return null;
     if (bestScore >= kw) {
       used.add(bestPos);
@@ -179,10 +203,15 @@ function matchName(q: Query, name: Prepared, keywords: readonly Prepared[]): Omi
     } else {
       total += kw;
       perWord.push(0);
+      if (viaFacet) {
+        facet ??= f;
+        byFacet++;
+      }
     }
   }
-  if (inName === 0) return null;
   const n = q.words.length;
+  // Keywords narrow a name ("boyd ohio state"); a facet can find it alone ("huntington beach": who's from there).
+  if (inName === 0 && byFacet < n) return null;
   const score =
     300 +
     400 * (total / n) +
@@ -193,7 +222,7 @@ function matchName(q: Query, name: Prepared, keywords: readonly Prepared[]): Omi
     // Typed from the name's start ("los ang"), and words typed whole ("messi" is Messi, not Messiah).
     (startsName && inOrder ? 60 : 0) +
     60 * (whole / n);
-  return { score, ranges: rangesFor(name, perWord, q) };
+  return { score, ranges: rangesFor(name, perWord, q), facet };
 }
 
 /** The ranges of `name.text` its matched words cover (each word's typed length, at its start). */

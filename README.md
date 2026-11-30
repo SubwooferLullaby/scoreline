@@ -94,7 +94,7 @@ Everything around the game is a click away: every league's schedule and results,
 
 ## Search everything
 
-Press ⌘K (or /) anywhere, or tap Search, and type: a team by its nickname or initials ("sixers", "lal"), a player, a competition ("ucl"), a game ("chiefs vs bills"), a page or a setting ("> dark"). Typos are forgiven, the teams you follow and the places you've been come first among equals, and "lakers schedule" goes straight to their schedule. Press → on a result for its own pages. On a phone it's a full-screen sheet.
+Press ⌘K (or /) anywhere, or tap Search, and type: a team by its nickname or initials ("sixers", "lal"), any player on an NFL, NBA, MLB or FBS roster ("boyd ohio state"), a hometown ("huntington beach": the town and everyone from it) or a college, a competition ("ucl"), a game ("chiefs vs bills"), a page or a setting ("> dark"). Typos are forgiven, the teams you follow and the places you've been come first among equals, and "lakers schedule" goes straight to their schedule. Press → on a result for its own pages. On a phone it's a full-screen sheet.
 
 ## Team and player pages
 

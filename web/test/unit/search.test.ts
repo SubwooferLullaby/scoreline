@@ -7,10 +7,12 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG, leagueWithID } from "../../src/data/leagues";
 import { espnOptions, collegeOptions, type TeamOption } from "../../src/data/providers/teams";
-import { commandDocs, competitionDocs, followedDocs, pageDocs, sportDocs, teamDocs, type SearchDoc } from "../../src/data/search/docs";
+import { commandDocs, competitionDocs, followedDocs, pageDocs, rosterDocs, sportDocs, teamDocs, type SearchDoc } from "../../src/data/search/docs";
+import type { HometownIndex, Townie } from "../../src/data/profiles/hometowns";
+import { teamRef } from "../../src/data/profiles/models";
 import { espnSearchURL, parseESPNSearch } from "../../src/data/search/espn";
 import { fold, match, prefixDistance, prepare, query, wordScore } from "../../src/data/search/match";
-import { actionsFor, groupHits, parseQuery, rank, rankActions, type SearchContext } from "../../src/data/search/rank";
+import { actionsFor, groupHits, parseQuery, rank, rankActions, wordIndex, type SearchContext } from "../../src/data/search/rank";
 import { fixture } from "./fixtures";
 
 describe("the scorer", () => {
@@ -202,5 +204,93 @@ describe("follows", () => {
   it("finds the teams you follow before any list loads", () => {
     const docs = followedDocs([{ id: "espn-football-12", name: "Kansas City Chiefs", logo: null }], () => leagueWithID("nfl") ?? null);
     expect(rank(docs, "chiefs")[0]!.doc.key).toBe("team:espn-football-12");
+  });
+});
+
+// MARK: - Every roster
+
+const townie = (id: string, name: string, team: number, city: string, state: string, position: string, college: string | null = null): Townie => ({
+  id,
+  name,
+  position,
+  jersey: null,
+  team,
+  place: { city, state, country: "USA" },
+  born: null,
+  years: 2,
+  college,
+});
+const fbs: HometownIndex = {
+  teams: [teamRef({ id: "espn-ncaaf-194", name: "Ohio State Buckeyes", league: "college-football" }), teamRef({ id: "espn-ncaaf-30", name: "USC Trojans", league: "college-football" })],
+  players: [
+    townie("5001", "Brock Boyd", 0, "Huntington Beach", "CA", "WR"),
+    townie("5002", "Carson Boyd", 1, "Dallas", "TX", "LB"),
+    townie("5003", "Jake Smith", 1, "Huntington Beach", "CA", "QB"),
+    townie("5004", "Ryan Day", 0, "Columbus", "OH", "OL"),
+  ],
+  missing: 0,
+};
+const nfl: HometownIndex = {
+  teams: [teamRef({ id: "espn-football-12", name: "Chiefs", league: "nfl" })],
+  players: [townie("3139477", "Patrick Mahomes", 0, "Whitehouse", "TX", "QB", "Texas Tech"), townie("3001", "Huntington Reed", 0, "Austin", "TX", "TE", "Huntington")],
+  missing: 0,
+};
+const roster = rosterDocs([
+  { league: "college-football", index: fbs },
+  { league: "nfl", index: nfl },
+]);
+const BIG = wordIndex([...roster.places, ...roster.players]);
+const deep = (q: string, scope: Parameters<typeof rank>[3] = "all") => rank(DOCS, q, undefined, scope, BIG);
+
+describe("every roster", () => {
+  it("finds every rostered player by name, narrowed by team", () => {
+    expect(deep("boyd").map((h) => h.doc.title)).toEqual(expect.arrayContaining(["Brock Boyd", "Carson Boyd"]));
+    expect(deep("boyd ohio state")[0]!.doc.title).toBe("Brock Boyd");
+    expect(deep("brock boyd")[0]).toMatchObject({ doc: { title: "Brock Boyd", subtitle: "Ohio State Buckeyes · WR · College Football", target: { href: "/player/college-football-5001" } } });
+  });
+
+  it("finds a town, and who's from it", () => {
+    const hits = deep("huntington beach");
+    expect(hits[0]).toMatchObject({ doc: { kind: "place", title: "Huntington Beach, CA", subtitle: "Hometown · 2 players · FBS", target: { href: "/hometown/Huntington%20Beach%2C%20CA" } } });
+    const from = hits.filter((h) => h.doc.kind === "player");
+    expect(from.map((h) => h.doc.title).sort()).toEqual(["Brock Boyd", "Jake Smith"]);
+    expect(from[0]).toMatchObject({ via: "Huntington Beach, CA", facet: true });
+    // A name beats a town that shares its word.
+    expect(deep("huntington")[0]!.doc.title).toBe("Huntington Reed");
+  });
+
+  it("finds players by college", () => {
+    expect(deep("texas tech", "player").map((h) => h.doc.title)).toEqual(["Patrick Mahomes"]);
+  });
+
+  it("keeps a team's keywords from listing its whole roster", () => {
+    // "ohio state" is the team (its → has the roster), not every Buckeye.
+    expect(deep("ohio state", "player")).toEqual([]);
+  });
+
+  it("finds exactly what scoring every player would", () => {
+    for (const q of ["boyd", "huntington beach", "brok", "smith qb", "tx", "patrick mahoms"]) {
+      const all = rank([...DOCS, ...roster.places, ...roster.players], q).map((h) => h.doc.key);
+      expect(deep(q).map((h) => h.doc.key), q).toEqual(all);
+    }
+  });
+
+  it("counts a group's matches past what it shows", () => {
+    const groups = groupHits(deep("boyd"), 1);
+    const players = groups.find((g) => g.kind === "player");
+    expect(players?.total).toBeGreaterThanOrEqual(2);
+  });
+
+  it("answers fast at the real size", () => {
+    const many: HometownIndex = {
+      teams: fbs.teams,
+      players: Array.from({ length: 17_000 }, (_, i) => townie(String(10_000 + i), `Player${i % 997} Surname${i % 1499}`, i % 2, `Town${i % 4001}`, "CA", "WR", `College${i % 300}`)),
+      missing: 0,
+    };
+    const r = rosterDocs([{ league: "college-football", index: many }]);
+    const big = wordIndex([...r.places, ...r.players]);
+    const t = performance.now();
+    for (const q of ["surname12", "player5 surn", "town40", "boyd"]) rank(DOCS, q, undefined, "all", big);
+    expect((performance.now() - t) / 4).toBeLessThan(120);
   });
 });

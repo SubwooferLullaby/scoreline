@@ -2,7 +2,8 @@
  * A league's hometown index (data/profiles/hometowns.ts): its team list, then
  * every team's roster, six at a time, folded into one small index that's
  * kept in memory and on disk for a day, so a second town in the same league
- * answers at once. Asked for only when a hometown page opens, never ahead.
+ * answers at once. Asked for only when a hometown page or the universal
+ * search opens (which finds every rostered player by it), never ahead.
  *
  * The rosters go through the proxy like a team page's (the edge keeps each
  * for half an hour), so ESPN sees a league's rosters a few times an hour at
