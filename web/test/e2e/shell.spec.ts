@@ -199,6 +199,35 @@ test.describe("1440 light: keys, sections and Settings", () => {
     await expect.poll(() => main.evaluate((m) => Math.round(m.scrollTop))).toBeGreaterThan(250);
   });
 
+  test("the sidebar hides and comes back: the toggle slides it, ⌘\\ doesn't, and it stays as left", async ({ page }) => {
+    await withSettings(page, LEAGUES);
+    await page.goto("/?demo");
+    await waitForGames(page);
+    const sidebar = page.locator("aside#sidebar");
+    const main = page.locator("main");
+    const narrow = await main.evaluate((m) => m.clientWidth);
+    // A click slides both panes (transforms only), then the page has the window.
+    await page.getByRole("button", { name: "Hide Sidebar" }).click();
+    const sliding = () => page.evaluate(() => [...document.querySelectorAll("[data-pane]")].flatMap((el) => el.getAnimations()).length);
+    expect(await sliding()).toBe(2);
+    await expect(sidebar).toBeHidden();
+    await expect.poll(() => main.evaluate((m) => m.clientWidth)).toBeGreaterThan(narrow + 300);
+    await expect(page.getByRole("button", { name: "Show Sidebar" })).toHaveAttribute("aria-expanded", "false");
+    // Hidden, its keys rest: arrows and Enter don't open a game no one can see.
+    await page.locator("body").press("ArrowDown");
+    await page.locator("body").press("Enter");
+    await expect(page).toHaveURL(/\/\?demo$/);
+    // It stays hidden through a reload.
+    await page.reload();
+    await expect(sidebar).toBeHidden();
+    // ⌘\ (Ctrl+\) brings it back at once: no slide from the keyboard.
+    await page.keyboard.press("ControlOrMeta+Backslash");
+    await expect(sidebar).toBeVisible();
+    expect(await sliding()).toBe(0);
+    await expect(page.getByRole("button", { name: "Hide Sidebar" })).toHaveAttribute("aria-expanded", "true");
+    await page.screenshot({ path: join(OUT, "shell-1440-light-sidebar.png") });
+  });
+
   test("with nothing open, the pane offers the live games, and one opens", async ({ page }) => {
     await withSettings(page, LEAGUES);
     await page.goto("/?demo");

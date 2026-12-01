@@ -232,12 +232,18 @@
     color: rgb(255 255 255 / 0.9);
   }
 
-  .row[data-active] .icon,
-  .row[data-active] .photo {
+  .row[data-active] .icon {
     background: rgb(255 255 255 / 0.18);
   }
 
-  /* A player without a photo: his initials in white, not his team's color on the selection's blue. */
+  /*
+   * A player's disc darkens the selection's blue rather than lightening it, so
+   * a player without a photo keeps his initials, in white, at 4.5:1 or better.
+   */
+  .row[data-active] .photo {
+    background: rgb(0 0 0 / 0.18);
+  }
+
   .row[data-active] .photo > span {
     color: #fff;
   }

@@ -25,8 +25,8 @@ for (const { name, width, height, mobile } of [
         await page.waitForTimeout(800);
         await page.screenshot({ path: join(OUT, `${name}-${scheme}-live-list.png`) });
 
-        // A refresh makes the demo's games score: the rows flash.
-        await page.getByRole("button", { name: "Refresh" }).click();
+        // A refresh makes the demo's games score: the rows flash. R refreshes (the header's Refresh steps out at sidebar and phone widths).
+        await page.locator("body").press("r");
         await page.waitForTimeout(450);
         await page.screenshot({ path: join(OUT, `${name}-${scheme}-live-flash.png`) });
 

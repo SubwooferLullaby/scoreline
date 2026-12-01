@@ -8,6 +8,8 @@
  * (`useDetailScrollMemory`). Esc goes back from anywhere but the scores; R,
  * comma and S refresh, open Settings and open the Schedule (`useAppCommands`).
  * ⌘K (Ctrl+K) or / opens the universal search over any page (features/search).
+ * The sidebar hides and comes back from the toggle at the page's top left,
+ * or ⌘\ (Ctrl+\) (sidebar.ts); hidden, it stays mounted, out of sight.
  * What runs beside every page (the tab's live score, alerts) loads after
  * the first paint (LiveServices).
  */
@@ -18,6 +20,8 @@ import { useAppCommands } from "./commands";
 import { isTyping, markSidebarNavigation, useGoBack, useTrail } from "./navigation";
 import { useSplit } from "./layout";
 import { useDetailScrollMemory } from "./scrollMemory";
+import { toggleSidebar, useSidebarHidden, useSidebarKeys } from "./sidebar";
+import { IconButton } from "../design/components";
 import { onIdle } from "./warm";
 import { bufferKey, closeSearch, isSearchOpen, openSearch, preloadSearch, useSearchOpen } from "../state/search/open";
 import styles from "./AppShell.module.css";
@@ -28,10 +32,13 @@ const SearchPalette = lazy(() => import("../features/search/SearchPalette"));
 /** The shell's frame alone (the sidebar's glass beside an empty pane): what a deep link shows while its page's code arrives. */
 export function ShellFrame() {
   const split = useSplit();
+  const hidden = useSidebarHidden();
   return (
-    <div className={styles.shell} data-split={split}>
+    <div className={styles.shell} data-split={split} data-sidebar={split ? (hidden ? "hidden" : "shown") : undefined}>
       {split ? <div className={styles.sidebar} /> : null}
-      <div className={styles.detail} />
+      <div className={styles.pane}>
+        <div className={styles.detail} />
+      </div>
     </div>
   );
 }
@@ -44,6 +51,8 @@ export function AppShell() {
   // Beside the sidebar, the detail pane scrolls on its own: a new page starts at its top, Back lands where it was.
   useDetailScrollMemory(detail, split);
   useAppCommands();
+  useSidebarKeys(split);
+  const hidden = useSidebarHidden() && split;
   useSearchKeys();
   const searching = useSearchOpen();
   // Every page visited, for Back's label (navigation.ts).
@@ -61,22 +70,26 @@ export function AppShell() {
   }, [goBack]);
 
   return (
-    <div className={styles.shell} data-split={split}>
+    <div className={styles.shell} data-split={split} data-sidebar={split ? (hidden ? "hidden" : "shown") : undefined}>
       {split ? (
         <>
           {/* The sidebar comes first: a keyboard can skip its games to the page beside it. */}
-          <a
-            className={styles.skip}
-            href="#main"
-            onClick={(e) => {
-              e.preventDefault();
-              detail.current?.focus({ preventScroll: true });
-            }}
-          >
-            Skip to Page
-          </a>
+          {hidden ? null : (
+            <a
+              className={styles.skip}
+              href="#main"
+              onClick={(e) => {
+                e.preventDefault();
+                detail.current?.focus({ preventScroll: true });
+              }}
+            >
+              Skip to Page
+            </a>
+          )}
           <aside
             className={styles.sidebar}
+            id="sidebar"
+            data-pane="sidebar"
             aria-label="Scores"
             onClickCapture={markSidebarNavigation}
             onKeyDownCapture={(e) => {
@@ -87,9 +100,22 @@ export function AppShell() {
           </aside>
         </>
       ) : null}
-      <main className={styles.detail} id="main" ref={detail} tabIndex={-1}>
-        <Outlet />
-      </main>
+      <div className={styles.pane} data-pane="page">
+        {split ? (
+          <IconButton
+            icon="sidebar"
+            className={styles.toggle}
+            label={hidden ? "Show Sidebar" : "Hide Sidebar"}
+            shortcut={"⌘\\"}
+            aria-expanded={!hidden}
+            aria-controls="sidebar"
+            onClick={(e) => toggleSidebar(e.detail === 0)}
+          />
+        ) : null}
+        <main className={styles.detail} id="main" ref={detail} tabIndex={-1}>
+          <Outlet />
+        </main>
+      </div>
       {/* On a phone the window scrolls: Back lands where you left the list, a new page at its top. */}
       <ScrollRestoration />
       <Suspense fallback={null}>

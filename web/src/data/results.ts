@@ -21,6 +21,7 @@ import {
   type CalendarWeek,
   type Decisions,
   type FormMark,
+  type Pair,
   type Performer,
   type ResultDetail,
   type ResultRound,
@@ -401,38 +402,43 @@ export class CallNames {
   }
 }
 
-/** Fills `details`, `detailsWide`, `context` and `spoken` of a final. */
+/** Fills `details`, `sides`, `context` and `spoken` of a final. */
 export function fillResultLines(r: ResultDetail, sport: Sport, top: ResultSide, bottom: ResultSide, notes: readonly string[], shootoutVerb: string): ResultDetail {
   const pitchers = [r.decisions?.win, r.decisions?.loss, r.decisions?.save].filter((p): p is NonNullable<typeof p> => p != null);
   const names = new CallNames([...r.scorers.map((s) => ({ short: s.name, id: s.athleteID })), ...r.performers.map((p) => ({ short: p.name, id: p.athleteID })), ...pitchers.map((p) => ({ short: p.name, id: p.athleteID }))]);
   const topWon = resultWinner(r, top, bottom);
 
+  // Each side's own line (beside its name on a wide row), and one compact line that tags each side's part with its abbreviation.
+  const pair = <T>(f: (side: boolean) => T): Pair<T> => ({ top: f(true), bottom: f(false) });
+  const tagged = (lines: Pair<string | null>) => [lines.top && `${top.abbreviation} ${lines.top}`, lines.bottom && `${bottom.abbreviation} ${lines.bottom}`].filter(Boolean).join(" · ") || null;
   let details: string | null = null;
-  let detailsWide: string | null = null;
+  let sides: Pair<string | null> | null = null;
   switch (sport) {
     case "soccer":
-      details = soccerDetails(r.scorers, names);
-      detailsWide = details;
+      sides = pair((side) => soccerSide(r.scorers, names, side));
+      details = tagged(sides);
       break;
     case "baseball":
+      // W and L already say whose pitcher: the compact line needs no tags.
       details = r.decisions ? decisionsLine(r.decisions, names) : null;
-      detailsWide = details;
+      if (r.decisions && topWon != null) {
+        const d = r.decisions;
+        sides = pair((side) => decisionsLine(side === topWon ? { win: d.win, loss: null, save: d.save } : { win: null, loss: d.loss, save: null }, names));
+      }
       break;
     case "basketball": {
-      const order = topWon === false ? [false, true] : [true, false];
-      const line = (category: string) => {
-        const parts = order.flatMap((side) => r.performers.find((p) => p.top === side && p.category === category) ?? []).map((p) => `${names.callName(p.name)} ${rewriteStats(p.line)}`);
-        return parts.length ? parts.join(" · ") : null;
-      };
-      details = line("points");
-      detailsWide = line("rating") ?? details;
+      const leader = (side: boolean, category: string) => r.performers.find((p) => p.top === side && p.category === category);
+      const text = (p: Performer | undefined) => (p ? `${names.callName(p.name)} ${rewriteStats(p.line)}` : null);
+      details = tagged(pair((side) => text(leader(side, "points"))));
+      sides = pair((side) => text(leader(side, "rating") ?? leader(side, "points")));
       break;
     }
     case "football":
-      details = footballLine(r.performers, names, false);
-      detailsWide = footballLine(r.performers, names, true);
+      details = tagged(pair((side) => footballSide(r.performers, names, side, false)));
+      sides = pair((side) => footballSide(r.performers, names, side, true));
       break;
   }
+  if (sides && sides.top == null && sides.bottom == null) sides = null;
 
   // Context: what the match itself doesn't say (legs, aggregate, shootout, the postseason series, a forfeit).
   const context: string[] = [];
@@ -459,7 +465,7 @@ export function fillResultLines(r: ResultDetail, sport: Sport, top: ResultSide, 
       context.push(...knockout);
     }
   }
-  const filled: ResultDetail = { ...r, details, detailsWide, context: context.length ? context.join(" · ") : null };
+  const filled: ResultDetail = { ...r, details, sides, context: context.length ? context.join(" · ") : null };
   return { ...filled, spoken: spokenResultLine(filled, sport, top, bottom, "final", notes, names, topWon) };
 }
 
@@ -471,23 +477,20 @@ export function resultWinner(r: ResultDetail, top: ResultSide, bottom: ResultSid
   return null;
 }
 
-/** "Jackson 6', 60' · Haaland 52'": goals by player, home side first, "(P)" and "(OG)" after a minute, red cards last. */
-export function soccerDetails(scorers: readonly Scorer[], names: CallNames): string | null {
-  const parts: string[] = [];
-  for (const side of [true, false]) {
-    const order: string[] = [];
-    const minutes = new Map<string, string[]>();
-    const shown = new Map<string, string>();
-    for (const s of scorers) {
-      if (s.top !== side || s.mark === "red") continue;
-      const key = s.athleteID ?? s.name;
-      if (!minutes.has(key)) order.push(key);
-      shown.set(key, names.callName(s.name));
-      minutes.set(key, [...(minutes.get(key) ?? []), s.minute + (s.mark === "penalty" ? " (P)" : s.mark === "ownGoal" ? " (OG)" : "")]);
-    }
-    parts.push(...order.map((k) => `${shown.get(k) ?? k} ${(minutes.get(k) ?? []).join(", ")}`));
+/** One side's goals by player ("(P)" and "(OG)" after a minute; an own goal under the side it counted for), then its red cards: "Jackson 6', 60' · ▮ Konsa 80'". */
+export function soccerSide(scorers: readonly Scorer[], names: CallNames, side: boolean): string | null {
+  const order: string[] = [];
+  const minutes = new Map<string, string[]>();
+  const shown = new Map<string, string>();
+  for (const s of scorers) {
+    if (s.top !== side || s.mark === "red") continue;
+    const key = s.athleteID ?? s.name;
+    if (!minutes.has(key)) order.push(key);
+    shown.set(key, names.callName(s.name));
+    minutes.set(key, [...(minutes.get(key) ?? []), s.minute + (s.mark === "penalty" ? " (P)" : s.mark === "ownGoal" ? " (OG)" : "")]);
   }
-  parts.push(...scorers.filter((s) => s.mark === "red").map((s) => `${RED_CARD} ${names.callName(s.name)} ${s.minute}`));
+  const parts = order.map((k) => `${shown.get(k) ?? k} ${(minutes.get(k) ?? []).join(", ")}`);
+  parts.push(...scorers.filter((s) => s.top === side && s.mark === "red").map((s) => `${RED_CARD} ${names.callName(s.name)} ${s.minute}`));
   return parts.length ? parts.join(" · ") : null;
 }
 
@@ -517,9 +520,13 @@ function statLine(text: string): { yards: string | null; touchdowns: string | nu
   return { yards, touchdowns, count, td: touchdowns ? `, ${touchdowns} TD` : "" };
 }
 
-/** Compact: the passer (yards, TDs) and the bigger of the rushing and receiving leaders. Wide: all three. */
-export function footballLine(performers: readonly Performer[], names: CallNames, wide: boolean): string | null {
-  const find = (key: string) => performers.find((p) => p.category === key);
+const FOOTBALL_ORDER = ["passingYards", "rushingYards", "receivingYards"];
+
+/**
+ * One side's game leaders, passing first. Wide: each in full ("McCarthy 20/28, 252 yds · Nabers 7 rec, 111 yds").
+ * Compact: of the game's passer and the bigger of its rushing and receiving leaders, this side's, briefly ("McCarthy 252 yds").
+ */
+export function footballSide(performers: readonly Performer[], names: CallNames, side: boolean, wide: boolean): string | null {
   const text = (p: Performer) => {
     const s = statLine(p.line);
     switch (p.category) {
@@ -531,21 +538,15 @@ export function footballLine(performers: readonly Performer[], names: CallNames,
         return wide ? `${s.count ? `${s.count} rec, ` : ""}${s.yards ?? "0"} yds${s.td}` : `${s.yards ?? "0"} rec yds${s.td}`;
     }
   };
-  const shown: Performer[] = [];
-  const pass = find("passingYards");
-  if (pass) shown.push(pass);
-  const rush = find("rushingYards");
-  const rec = find("receivingYards");
-  if (wide) {
-    shown.push(...[rush, rec].filter((p): p is Performer => p != null));
-  } else {
-    const yards = (p: Performer | undefined) => (p ? Number.parseInt(statLine(p.line).yards ?? "", 10) : -1);
-    const y = (p: Performer | undefined) => (Number.isNaN(yards(p)) ? -1 : yards(p));
-    const bigger = y(rush) >= y(rec) ? rush : rec;
-    if (bigger) shown.push(bigger);
-  }
-  if (shown.length === 0) return null;
-  return shown.map((p) => `${names.callName(p.name)} ${text(p)}`).join(" · ");
+  const find = (key: string) => performers.find((p) => p.category === key);
+  const yards = (p: Performer | undefined) => {
+    const n = p ? Number.parseInt(statLine(p.line).yards ?? "", 10) : -1;
+    return Number.isNaN(n) ? -1 : n;
+  };
+  const [rush, rec] = [find("rushingYards"), find("receivingYards")];
+  const picked = wide ? FOOTBALL_ORDER.map(find) : [find("passingYards"), yards(rush) >= yards(rec) ? rush : rec];
+  const shown = picked.filter((p): p is Performer => p != null && p.top === side);
+  return shown.length ? shown.map((p) => `${names.callName(p.name)} ${text(p)}`).join(" · ") : null;
 }
 
 // MARK: Spoken
@@ -649,9 +650,9 @@ export function spokenResultLine(
       break;
     }
     case "football":
-      if (footballLine(r.performers, names, false) != null) {
+      if (r.performers.some((p) => FOOTBALL_ORDER.includes(p.category))) {
         const kinds: Record<string, string> = { passingYards: "passing", rushingYards: "rushing", receivingYards: "receiving" };
-        const parts = ["passingYards", "rushingYards", "receivingYards"].flatMap((key) => r.performers.find((p) => p.category === key) ?? []).map((p) => {
+        const parts = FOOTBALL_ORDER.flatMap((key) => r.performers.find((p) => p.category === key) ?? []).map((p) => {
           const s = statLine(p.line);
           const tds = s.touchdowns ? `, ${s.touchdowns} ${s.touchdowns === "1" ? "touchdown" : "touchdowns"}` : "";
           return `${names.callName(p.name)} ${s.yards ?? "0"} ${kinds[p.category] ?? ""} yards${tds}`;

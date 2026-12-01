@@ -110,6 +110,27 @@ test.describe("interactions", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a result's scorers sit on their own side's line", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/schedule/eng.1?mode=results");
+    await settle(page);
+    // Each side's line (crest, name, score) and its scorers share one row: their middles meet.
+    const rows = await page.evaluate(() =>
+      [...document.querySelectorAll('main [class*="_sides_"]')].map((block) =>
+        [...block.children].slice(0, 4).map((el) => {
+          const r = el.getBoundingClientRect();
+          return r.top + r.height / 2;
+        }),
+      ),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const [top, topSide, bottom, bottomSide] of rows) {
+      expect(Math.abs(top! - topSide!)).toBeLessThanOrEqual(1);
+      expect(Math.abs(bottom! - bottomSide!)).toBeLessThanOrEqual(1);
+      expect(bottom!).toBeGreaterThan(top!);
+    }
+  });
+
   test("step back a round and come back to the latest", async ({ page }) => {
     await page.setViewportSize({ width: 600, height: 900 });
     await page.goto("/schedule/eng.1?mode=results");

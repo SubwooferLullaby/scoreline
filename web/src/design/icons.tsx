@@ -103,6 +103,14 @@ const GLYPHS = {
       <path d="M2 6.6h12M5.2 1.6v2.6M10.8 1.6v2.6" />
     </g>
   ),
+  /** SF Symbols' sidebar.left: a window with its sidebar ruled off. */
+  sidebar: (
+    <g {...stroke} strokeWidth={1.4}>
+      <rect x="1.6" y="2.6" width="12.8" height="10.8" rx="2.4" />
+      <path d="M6.2 2.6v10.8" />
+      <path d="M3.5 5.3h1M3.5 7.4h1" strokeWidth={1.2} opacity=".7" />
+    </g>
+  ),
   sliders: (
     <g {...stroke} strokeWidth={1.4}>
       <path d="M2 4h12M2 8h12M2 12h12" opacity=".55" />

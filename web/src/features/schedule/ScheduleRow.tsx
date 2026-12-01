@@ -4,8 +4,10 @@
  * network); the day lives in the header above, never in the row. A finished
  * game adds its result: the label, the shootout or aggregate under it, and
  * one line of story under the teams (its knockout context, else, with Show
- * Details, its scorers, pitchers or performers). The loser steps back by the
- * score. Wider rows add a lane (where it's played, what it is) and records.
+ * Details, its scorers, pitchers or performers, each side's tagged with its
+ * abbreviation). The loser steps back by the score. Wider rows add a lane
+ * (where it's played, what it is) and records; there a result's details
+ * move beside their own side, a line each.
  *
  * Games around today take live state from the scores list (same IDs): the
  * page hands each row its event. A row is a link to the game; a collapsed
@@ -69,34 +71,65 @@ function ScheduleRowView({ item, event, keyboard, detail, showsCompetition, expa
   const dimmed = item.ifNecessary || item.status === "canceled";
   const caption = captionLine(item, event, showsCompetition, details);
   const label = spokenRow(item, event, showsCompetition);
-  const content = (
-    <>
-      <span className={styles.teams} data-span={(day && detail === "lane") || undefined} aria-hidden="true">
-        {event.content.kind === "match" ? (
-          <>
-            <TeamLine c={event.content.top} event={event} postponed={postponed} records={detail !== "compact"} followed={isFollowed(event.content.top)} showsScore={showsScores} quiet={quietScores} reveal={reveal} travel={travel} />
-            <TeamLine c={event.content.bottom} event={event} postponed={postponed} records={detail !== "compact"} followed={isFollowed(event.content.bottom)} showsScore={showsScores} quiet={quietScores} reveal={reveal} travel={travel} />
-          </>
-        ) : (
-          <span className={reveal?.className} style={reveal?.style}>
-            <span className={styles.fieldTitle}>
-              {item.title}
-              {item.children ? <Icon name="chevronRight" size={8} className={styles.dayChevron} data-open={expanded} /> : null}
-            </span>
-            {item.subtitle && !lane ? <span className={styles.fieldSubtitle}>{item.subtitle}</span> : null}
-          </span>
-        )}
-        {!lane && caption ? (
-          <span className={[styles.caption, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style}>
-            <Caption text={caption} />
+  // A result's details tag each side's part with its abbreviation.
+  const tags = item.result?.details && item.top && item.bottom ? [item.top.abbreviation, item.bottom.abbreviation] : undefined;
+  // A result's scorers, leaders or pitchers, each side's beside its own name (wide rows with Show Details).
+  const sides = lane && details && event.state === "final" && event.content.kind === "match" ? (item.result?.sides ?? null) : null;
+  const teamLine = (c: Competitor) => (
+    <TeamLine c={c} event={event} postponed={postponed} records={detail !== "compact"} followed={isFollowed(c)} showsScore={showsScores} quiet={quietScores} reveal={reveal} travel={travel} />
+  );
+  const sideLine = (text: string | null) => (
+    <span className={[styles.side, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style}>
+      {text ? <Caption text={text} /> : null}
+    </span>
+  );
+  const story = sides ? storyLine(item, showsCompetition) : null;
+  const body =
+    sides && event.content.kind === "match" ? (
+      <span className={styles.sides} aria-hidden="true">
+        {teamLine(event.content.top)}
+        {sideLine(sides.top)}
+        {teamLine(event.content.bottom)}
+        {sideLine(sides.bottom)}
+        {story ? (
+          <span className={[styles.story, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style}>
+            {story}
           </span>
         ) : null}
       </span>
-      {lane ? (
-        <span className={[styles.lane, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style} aria-hidden="true">
-          <LaneLines item={item} event={event} showsCompetition={showsCompetition} details={details} />
+    ) : (
+      <>
+        <span className={styles.teams} data-span={(day && detail === "lane") || undefined} aria-hidden="true">
+          {event.content.kind === "match" ? (
+            <>
+              {teamLine(event.content.top)}
+              {teamLine(event.content.bottom)}
+            </>
+          ) : (
+            <span className={reveal?.className} style={reveal?.style}>
+              <span className={styles.fieldTitle}>
+                {item.title}
+                {item.children ? <Icon name="chevronRight" size={8} className={styles.dayChevron} data-open={expanded} /> : null}
+              </span>
+              {item.subtitle && !lane ? <span className={styles.fieldSubtitle}>{item.subtitle}</span> : null}
+            </span>
+          )}
+          {!lane && caption ? (
+            <span className={[styles.caption, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style}>
+              <Caption text={caption} tags={tags} />
+            </span>
+          ) : null}
         </span>
-      ) : null}
+        {lane ? (
+          <span className={[styles.lane, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style} aria-hidden="true">
+            <LaneLines item={item} event={event} showsCompetition={showsCompetition} details={details} />
+          </span>
+        ) : null}
+      </>
+    );
+  const content = (
+    <>
+      {body}
       <span className={[styles.status, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style} aria-hidden="true">
         <StatusColumn item={item} event={event} networks={detail === "lane" ? 2 : 1} />
       </span>
@@ -191,15 +224,33 @@ function TeamLine({
   );
 }
 
-/** A caption with the parser's red-card mark drawn as the card itself. */
-function Caption({ text }: { text: string }) {
-  if (!text.includes(RED_CARD)) return <>{text}</>;
-  const parts = text.split(RED_CARD);
-  const out: ReactNode[] = [parts[0]];
-  parts.slice(1).forEach((part, i) => {
-    out.push(<span key={i} className={styles.redCard} role="img" aria-label="Red card" />, part);
-  });
-  return <>{out}</>;
+/**
+ * A caption with the parser's red-card mark drawn as the card itself, and
+ * (given the two sides' abbreviations) each side's tag in a result's
+ * details set a step bolder: "**EVE** Frimpong 25' (OG) · **LIV** Szoboszlai 5'".
+ */
+function Caption({ text, tags }: { text: string; tags?: readonly string[] }) {
+  const cards = (part: string, key: string): ReactNode[] => {
+    if (!part.includes(RED_CARD)) return [part];
+    return part.split(RED_CARD).flatMap((piece, i) => (i === 0 ? [piece] : [<span key={`${key}-${i}`} className={styles.redCard} role="img" aria-label="Red card" />, piece]));
+  };
+  if (!tags?.length) return <>{cards(text, "c")}</>;
+  return (
+    <>
+      {text.split(" · ").flatMap((segment, i) => {
+        const tag = tags.find((t) => segment.startsWith(`${t} `));
+        const lead = i > 0 ? [" · "] : [];
+        if (!tag) return [...lead, ...cards(segment, `s${i}`)];
+        return [
+          ...lead,
+          <span key={`t${i}`} className={styles.tag}>
+            {tag}
+          </span>,
+          ...cards(segment.slice(tag.length), `s${i}`),
+        ];
+      })}
+    </>
+  );
 }
 
 /**
@@ -217,6 +268,12 @@ export function captionLine(item: ScheduleItem, event: ScoreEvent, showsCompetit
   return [competition, ...item.notes].filter(Boolean).join(" · ") || null;
 }
 
+/** Under a result whose sides carry their own details: what the match itself doesn't say (competition, knockout context, notes). */
+function storyLine(item: ScheduleItem, showsCompetition: boolean): string | null {
+  const story = item.result?.context ?? (item.notes.length ? item.notes.join(" · ") : null);
+  return [showsCompetition ? item.competition : null, story].filter(Boolean).join(" · ") || null;
+}
+
 /** The wide row's middle column: where it's played over what it is; a result's details over its context. */
 function LaneLines({ item, event, showsCompetition, details }: { item: ScheduleItem; event: ScoreEvent; showsCompetition: boolean; details: boolean }) {
   const competition = showsCompetition ? item.competition : null;
@@ -224,12 +281,12 @@ function LaneLines({ item, event, showsCompetition, details }: { item: ScheduleI
   let secondary: string | null;
   if (event.state === "live" && event.liveLine) primary = event.liveLine;
   else if (isField(item)) primary = item.subtitle;
-  else if (item.result && event.state === "final" && details && (item.result.detailsWide ?? item.result.details)) primary = item.result.detailsWide ?? item.result.details;
+  else if (item.result && event.state === "final" && details && item.result.details) primary = item.result.details;
   else primary = item.venue;
   if (item.result && event.state === "final") {
     const story = item.result.context ?? (item.notes.length ? item.notes.join(" · ") : null);
     if (competition || story) secondary = [competition, story].filter(Boolean).join(" · ");
-    else if (!details || !(item.result.detailsWide ?? item.result.details)) secondary = attendance(item);
+    else if (!details || !item.result.details) secondary = attendance(item);
     else secondary = [item.venue?.split(" · ")[0], attendance(item)].filter(Boolean).join(" · ") || null;
   } else {
     secondary = [competition, ...item.notes].filter(Boolean).join(" · ") || null;
@@ -419,8 +476,12 @@ export function tooltip(item: ScheduleItem): string {
   if (r?.headline) parts.push(r.headline);
   const lines = [parts.join(" · ")];
   if (r?.context) lines.push(r.context);
-  const d = r?.detailsWide ?? r?.details;
-  if (d) lines.push(d.replaceAll(`${RED_CARD} `, "Red card: "));
+  const card = (text: string) => text.replaceAll(`${RED_CARD} `, "Red card: ");
+  // Each side's scorers or leaders under its name; otherwise the one line.
+  if (r?.sides && item.top && item.bottom) {
+    if (r.sides.top) lines.push(`${item.top.name}: ${card(r.sides.top)}`);
+    if (r.sides.bottom) lines.push(`${item.bottom.name}: ${card(r.sides.bottom)}`);
+  } else if (r?.details) lines.push(card(r.details));
   return lines.filter(Boolean).join("\n");
 }
 

@@ -201,9 +201,9 @@ export const MODE_TITLE: Readonly<Record<ScheduleMode, string>> = { upcoming: "U
 export type ResultKind = "regulation" | "overtime" | "extraTime" | "penalties" | "forfeit" | "abandoned" | "suspended";
 
 /** House order: top, then bottom. */
-export interface Pair {
-  readonly top: number;
-  readonly bottom: number;
+export interface Pair<T = number> {
+  readonly top: T;
+  readonly bottom: T;
 }
 
 export interface Scorer {
@@ -264,10 +264,10 @@ export interface ResultDetail {
   /** The recap's headline. */
   readonly headline: string | null;
   readonly attendance: number | null;
-  /** The compact details line. */
+  /** The compact details line, each side's part led by its abbreviation: "AVL Jackson 6', 60' · MNC Haaland 52'". */
   readonly details: string | null;
-  /** The lane's first line from the large width class. */
-  readonly detailsWide: string | null;
+  /** Each side's own scorers, leaders or pitchers, for the line beside its name (wide rows, tooltips). */
+  readonly sides: Pair<string | null> | null;
   /** The knockout context line. */
   readonly context: string | null;
   /** Appended to the row's spoken label. */
@@ -291,7 +291,7 @@ export function resultDetail(r: Partial<ResultDetail> & Pick<ResultDetail, "labe
     headline: null,
     attendance: null,
     details: null,
-    detailsWide: null,
+    sides: null,
     context: null,
     spoken: null,
     ...r,

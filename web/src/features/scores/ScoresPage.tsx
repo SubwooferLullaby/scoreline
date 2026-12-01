@@ -26,6 +26,7 @@ import { COMPACT_LAYOUT, resolvePanel, scoresGridNext, type PanelLayout } from "
 import { ScoresList } from "./ScoresList";
 import { TileBoard } from "./TileBoard";
 import { openSearch, preloadSearch } from "../../state/search/open";
+import { useSidebarHidden } from "../../app/sidebar";
 import styles from "./ScoresPage.module.css";
 
 type Direction = "up" | "down" | "left" | "right";
@@ -41,7 +42,9 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
   const [highlight, setHighlight] = useState<{ id: string | null; keyboard: boolean }>({ id: null, keyboard: false });
   // A click on the switcher stacks the new view in; the keyboard switches instantly.
   const [arrival, setArrival] = useState(0);
-  const active = variant === "sidebar" || pathname === "/";
+  // Its keys answer on its own page, or beside a page while the sidebar's showing.
+  const sidebarHidden = useSidebarHidden();
+  const active = variant === "sidebar" ? !sidebarHidden : pathname === "/";
 
   const onHover = useCallback((id: string) => setHighlight((h) => (h.id === id && !h.keyboard ? h : { id, keyboard: false })), []);
 

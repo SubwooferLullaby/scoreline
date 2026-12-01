@@ -144,6 +144,11 @@
   min-width: 0;
 }
 
+/* Beside the sidebar, the shell's sidebar toggle sits over the header's start (AppShell.module.css). */
+.leading {
+  padding-left: var(--shell-leading, 0);
+}
+
 .trailing {
   justify-content: flex-end;
 }

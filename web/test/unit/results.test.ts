@@ -51,7 +51,8 @@ describe("soccer results", () => {
     const villa = game(items, "401879256")!;
     const r = villa.result!;
     expect(r.scorers.map((s) => `${s.top ? "top" : "bottom"} ${s.name} ${s.minute}`)).toEqual(["top N. Jackson 6'", "bottom E. Haaland 52'", "top N. Jackson 60'"]);
-    expect(r.details).toBe("Jackson 6', 60' · Haaland 52'");
+    expect(r.details).toBe("AVL Jackson 6', 60' · MNC Haaland 52'");
+    expect(r.sides).toEqual({ top: "Jackson 6', 60'", bottom: "Haaland 52'" });
     expect(r.gamesPlayed).toBe(8);
     expect(r.attendance).toBe(36743);
     expect(r.headline).toBe("Man City beaten by double from Villa's Jackson");
@@ -60,14 +61,15 @@ describe("soccer results", () => {
     expect(villa.bottom?.winner).toBe(false);
   });
 
-  it("puts an own goal under the side it counted for, and red cards last", () => {
+  it("puts an own goal under the side it counted for, and a red card under its player's side, after its goals", () => {
     const r = game(items, "401878767")!.result!;
     const penders = r.scorers.find((s) => s.name === "M. Penders");
     expect(penders?.mark).toBe("ownGoal");
     expect(penders?.top).toBe(false);
     const palmer = r.scorers.find((s) => s.mark === "red");
     expect(palmer).toMatchObject({ name: "C. Palmer", minute: "80'", top: true });
-    expect(r.details).toBe("Penders 77' (OG) · Tel 87' · ▮ Palmer 80'");
+    expect(r.details).toBe("CHE ▮ Palmer 80' · TOT Penders 77' (OG) · Tel 87'");
+    expect(r.sides).toEqual({ top: "▮ Palmer 80'", bottom: "Penders 77' (OG) · Tel 87'" });
     expect(r.attendance).toBeNull();
   });
 });
@@ -85,7 +87,7 @@ describe("knockouts", () => {
     expect(spurs.bottom?.winner).toBe(false);
     expect(resultSecondLine(r)).toBe("Agg 5–7");
     expect(r.context).toBe("Round of 16 · 2nd leg · Atlético advance 7–5 on agg.");
-    expect(r.details).toBe("Kolo Muani 30' · Simons 52', 90' (P) · Álvarez 47' · Hancko 75'");
+    expect(r.details).toBe("TOT Kolo Muani 30' · Simons 52', 90' (P) · ATM Álvarez 47' · Hancko 75'");
     expect(r.spoken).toContain("Round of 16, second leg: Atlético Madrid advance 7 to 5 on aggregate.");
     const firstLegs = ucl.filter((i) => i.result?.leg === 1);
     expect(firstLegs).toHaveLength(8);
@@ -123,8 +125,8 @@ describe("US sports results", () => {
     expect(giants.kind).toBe("overtime");
     expect(giants.periods).toBe(5);
     expect(giants.performers.map((p) => `${p.category} ${p.name}`)).toEqual(["passingYards J.J. McCarthy", "rushingYards C. Skattebo", "receivingYards M. Nabers"]);
-    expect(giants.details).toBe("McCarthy 252 yds · Skattebo 124 rush yds, 1 TD");
-    expect(giants.detailsWide).toBe("McCarthy 20/28, 252 yds · Skattebo 124 rush yds, 1 TD · Nabers 7 rec, 111 yds");
+    expect(giants.details).toBe("NYG McCarthy 252 yds · Skattebo 124 rush yds, 1 TD");
+    expect(giants.sides).toEqual({ top: "McCarthy 20/28, 252 yds · Skattebo 124 rush yds, 1 TD · Nabers 7 rec, 111 yds", bottom: null });
     expect(giants.spoken?.startsWith("Giants 27, Texans 21, final, overtime, Giants won.")).toBe(true);
     expect(game(nfl, "401873009")?.result).toBeNull();
   });
@@ -140,6 +142,7 @@ describe("US sports results", () => {
     const ws = board("sched-mlb-ws-g2.json", "baseball/mlb", "mlb", "baseball")[0]!.result!;
     expect(ws.decisions?.win).toEqual({ name: "A. Uribe", record: "1–0", athleteID: "4917865" });
     expect(ws.details).toBe("W Uribe (1–0) · L Wells (0–2) · S Ashby (3)");
+    expect(ws.sides).toEqual({ top: "L Wells (0–2)", bottom: "W Uribe (1–0) · S Ashby (3)" });
     expect(ws.series).toBe("MIL leads 2–0");
     expect(ws.context).toBe("World Series · Game 2 · MIL leads 2–0");
     expect(ws.spoken?.startsWith("Rays 4, Brewers 5, final, Brewers won. World Series, Game 2, Milwaukee leads 2 to 0.")).toBe(true);
@@ -148,11 +151,11 @@ describe("US sports results", () => {
     expect(elevens.every((i) => i.result?.kind === "overtime" && i.result.spoken?.includes("11 innings"))).toBe(true);
   });
 
-  it("reads basketball leaders, winner first", () => {
+  it("reads basketball leaders, each under its side", () => {
     const nba = board("sched-nba-day.json", "basketball/nba", "nba", "basketball");
     const lakers = game(nba, "401909861")!.result!;
-    expect(lakers.details).toBe("Doncic 52 pts · Markkanen 28 pts");
-    expect(lakers.detailsWide).toBe("Doncic 52 pts, 8 reb, 10 ast · George 24 pts, 9 reb, 10 ast");
+    expect(lakers.details).toBe("LAL Doncic 52 pts · UTAH Markkanen 28 pts");
+    expect(lakers.sides).toEqual({ top: "Doncic 52 pts, 8 reb, 10 ast", bottom: "George 24 pts, 9 reb, 10 ast" });
     const finals = board("sched-nba-finals.json", "basketball/nba", "nba", "basketball");
     expect(game(finals, "401859967")?.result?.series).toBe("NY wins 4–1");
     expect(game(finals, "401859967")?.notes).toEqual(["NBA Finals · Game 5 · NY wins 4–1"]);
@@ -255,7 +258,7 @@ describe("worst cases", () => {
 
   it("keeps initials for two people with one surname, and says a draw", () => {
     const g = game(soccer, "1")!;
-    expect(g.result?.details).toBe("N. Jackson 6' · B. Jackson 52'");
+    expect(g.result?.details).toBe("WOL N. Jackson 6' · LEE B. Jackson 52'");
     expect(g.top?.winner).toBe(false);
     expect(g.result?.spoken).toContain("draw");
     expect(game(soccer, "2")?.result).toMatchObject({ details: null, context: null });

@@ -78,6 +78,39 @@
   grid-column: 1 / -2;
 }
 
+/*
+ * A result with Show Details at lane width: each side's scorers, leaders or
+ * pitchers on its own line, beside its name (the block and the lane share
+ * the rows), then anything the match doesn't say under both.
+ */
+.sides {
+  grid-column: 1 / -2;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: calc(4 * var(--pt));
+  min-width: 0;
+}
+
+.side,
+.story {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--label-secondary);
+}
+
+.side {
+  padding-left: calc(6 * var(--pt));
+}
+
+.story {
+  grid-column: 1 / -1;
+}
+
 .lane {
   grid-column: 2;
   min-width: 0;
@@ -213,6 +246,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A side's tag in a result's details: the same ink, a step bolder, so each side's part is found at a glance. */
+.tag {
+  font-weight: 600;
 }
 
 /* The parser's red-card mark, drawn as the card. */
