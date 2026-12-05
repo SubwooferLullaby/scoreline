@@ -100,10 +100,11 @@ export async function createPasskey({ signIn }: { signIn: boolean }): Promise<vo
 }
 
 /** Leaves for Google's consent page; it comes back to `next` (or the landing with `?error=google`). */
-export async function continueWithGoogle(next: string): Promise<void> {
+/** Google's sign-in: back to `next`, or for an account made just now, to `newUser` (the welcome). */
+export async function continueWithGoogle(next: string, newUser: string = next): Promise<void> {
   const { url } = await call<{ url: string }>("/sign-in/social", {
     method: "POST",
-    body: { provider: "google", callbackURL: next, errorCallbackURL: "/?error=google", newUserCallbackURL: next },
+    body: { provider: "google", callbackURL: next, errorCallbackURL: "/?error=google", newUserCallbackURL: newUser },
   });
   location.assign(url);
   // The page is leaving for Google: nothing after this should run (no redirect of our own).

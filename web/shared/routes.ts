@@ -26,6 +26,7 @@ export const APP_SECTIONS: readonly string[] = [
   "player",
   "hometown",
   "admin",
+  "welcome",
 ];
 
 /** Development only: the render harnesses (`/dev/theater`, `/dev/odds`). */

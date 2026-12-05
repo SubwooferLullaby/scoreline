@@ -26,6 +26,9 @@ export interface TeamOption {
   readonly group: string | null;
   /** Other names people type: ESPN's abbreviation, city and nickname ("KC", "Kansas City", "Chiefs"). For search. */
   readonly aliases?: readonly string[];
+  /** ESPN's colors, "rrggbb" without the "#" (the welcome dresses a team's player in them). */
+  readonly color?: string | null;
+  readonly alternate?: string | null;
 }
 
 /** The Power Four, in the order they're usually listed (ESPN's short names). */
@@ -58,7 +61,7 @@ export function espnOptions(json: JSONValue, path: string, league: League): Team
       const id = str(at(team, "id"));
       const name = str(at(team, "displayName"));
       if (!id || !name) return [];
-      return [{ id: espnTeamID(path, league.sport, id), name, logo: str(at(team, "logos", 0, "href")) ?? null, flag: null, group: null, aliases: teamAliases(team, name) }];
+      return [{ id: espnTeamID(path, league.sport, id), name, logo: str(at(team, "logos", 0, "href")) ?? null, flag: null, group: null, aliases: teamAliases(team, name), ...teamColors(team) }];
     })
     .sort(byName);
 }
@@ -72,7 +75,7 @@ export function collegeOptions(json: JSONValue, path: string): TeamOption[] {
       const id = str(at(team, "id"));
       if (!id) continue;
       const name = str(at(team, "location")) ?? str(at(team, "shortDisplayName")) ?? str(at(team, "displayName")) ?? "";
-      options.push({ id: espnTeamID(path, "football", id), name, logo: str(at(team, "logos", 0, "href")) ?? null, flag: null, group, aliases: teamAliases(team, name) });
+      options.push({ id: espnTeamID(path, "football", id), name, logo: str(at(team, "logos", 0, "href")) ?? null, flag: null, group, aliases: teamAliases(team, name), ...teamColors(team) });
     }
   };
   for (const conference of arr(at(json, "children"))) {
@@ -92,6 +95,13 @@ export function collegeOptions(json: JSONValue, path: string): TeamOption[] {
 }
 
 /** ESPN's other names for a team, without the one it's listed under. */
+/** A team's colors, only where ESPN gives them (so a list without them reads as before). */
+function teamColors(team: JSONValue): Pick<TeamOption, "color" | "alternate"> {
+  const color = str(at(team, "color"));
+  const alternate = str(at(team, "alternateColor"));
+  return color ? { color, alternate: alternate ?? null } : {};
+}
+
 function teamAliases(team: JSONValue, name: string): string[] {
   const list = [str(at(team, "abbreviation")), str(at(team, "shortDisplayName")), str(at(team, "displayName")), str(at(team, "name")), str(at(team, "nickname")), str(at(team, "location"))];
   return [...new Set(list.filter((x): x is string => !!x && x !== name))];

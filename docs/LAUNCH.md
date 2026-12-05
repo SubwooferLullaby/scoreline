@@ -13,6 +13,7 @@ This file holds the decisions and the checklist. `web/ARCHITECTURE.md` holds how
   - **No email sign-in** (owner, 2026-11-26): passkeys and Google are the two ways in. Revisit only if the analytics show many people stalling at the passkey prompt (`sign_in_start` against `sign_up`).
   - Sessions live in an HttpOnly cookie, so each request needs no database read.
   - In Settings → Account you can see who you're signed in as, manage your passkeys, sign out, and delete the account along with its data.
+- **A new account starts at the welcome** (owner, 2026-12-04: "proper onboarding… like Rocket League"): four short steps (sports, teams, alerts and look) acted out by the theaters' players, then the page it was going to. Settings → Set Up Again replays it. `web/ARCHITECTURE.md` § Welcome.
 - **Your settings follow your account.** Followed teams, leagues and the rest of the settings sync to D1 on change, last write wins. A new device takes the account's copy. The first sign-in uploads the device's copy.
 - **Analytics are first-party only.** No third-party scripts, no ad pixels, and no IP addresses stored.
   - Events go to D1 in batches: page views by route pattern, game opens by league, sign-ups, sign-ins, setting changes and client errors.

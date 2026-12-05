@@ -43,6 +43,7 @@ export function SettingsPage() {
           <GroupBox>
             <Link className={styles.catalogRow} to="/following"><Icon name="star" size={13} /><span className={styles.leagueName}>Following</span><Icon name="chevronRight" size={9} /></Link>
             <Link className={styles.catalogRow} to="/sports"><Icon name="sportscourt" size={13} /><span className={styles.leagueName}>Browse Sports</span><Icon name="chevronRight" size={9} /></Link>
+            <Link className={styles.catalogRow} to="/welcome?next=%2Fsettings"><Icon name="sparkles" size={13} /><span className={styles.leagueName}>Set Up Again</span><Icon name="chevronRight" size={9} /></Link>
           </GroupBox>
         </FormSection>
 

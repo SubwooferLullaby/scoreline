@@ -22,6 +22,8 @@ export const EVENT_NAMES = [
   "follow",
   "unfollow",
   "theme",
+  // The welcome left: the furthest step reached, whether it was skipped, and how many sports and teams it ended with.
+  "welcome",
   // A search result chosen: its kind, its place in the list and the query's length (never the query).
   "search",
   // Goes to client_errors, not events.

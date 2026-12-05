@@ -11,6 +11,7 @@
  *   /team/:id, /player/:id  team and player pages (features/profiles; `teamHref`, `playerHref`)
  *   /hometown/:place        who else on the NFL, NBA, MLB and FBS rosters is from a player's town (`hometownHref`; /hometown/:league/:place, older links)
  *   /admin                  the owner's numbers (features/admin), for admins only
+ *   /welcome                a new account's setup (features/welcome; `?next=` where it ends), full screen outside the shell
  *   /dev/theater            development only: the play theater's preview (/football, /soccer, /basketball: theirs; `?t=` freezes; /names: the names harness;
  *                           /flow: the play flow harness; /directed: a theater on the engine, live on a recording)
  *   /dev/odds               development only: Win Probability with Polymarket on recorded games (`?game=nba|soccer&state=live`)
@@ -27,6 +28,14 @@ import { NotFound } from "./NotFound";
 import { RouteError } from "./RouteError";
 
 const router = createBrowserRouter([
+  // A new account's setup, and Settings' Set Up Again: the whole window, no sidebar.
+  {
+    path: "welcome",
+    lazy: () => import("../features/welcome/WelcomePage").then((m) => ({ Component: m.WelcomePage })),
+    // The page's own color while its chunk loads.
+    hydrateFallbackElement: <div style={{ position: "fixed", inset: 0, background: "var(--page)" }} />,
+    errorElement: <RouteError />,
+  },
   {
     path: "/",
     element: <AppShell />,

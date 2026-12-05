@@ -347,6 +347,15 @@ Live scores live in `src/state/scores.ts`, where `useScoreboard()` makes one Tan
 
 `useNow(period)` (`state/clock.ts`) is the only way to tick. Every component on the same period ticks in the same frame, on the whole period, and tickers stop while the tab is hidden.
 
+## Welcome
+
+A new account's first screen (`/welcome`, `features/welcome/`), and Settings → Set Up Again (`/welcome?next=/settings`). The landing sends a passkey sign-up there, and Google's sign-in sends an account it made just now (`newUserCallbackURL`); an existing account signing in goes straight to `next`. It's a top-level route outside the shell (the whole window, no sidebar), with `next` checked by `safeNext` like the landing's.
+
+- **Four steps** after the hello: sports and their competitions (a sport on brings its main competition), teams (the enabled leagues' and circuits' lists, or a sport's tournaments when it has no league; search; twelve then Show All), alerts and the look (Score alerts asks the browser's permission on its click, Scoring banners, Celebrations, Appearance), and a summary. Every choice is the settings store's own action at once, so leaving at any point keeps it; Skip leaves with what's picked. ⏎ moves on when focus isn't on a control; each step's heading takes focus. It sends one `welcome` event: the furthest step, whether it was skipped, and how many sports and teams it ended with.
+- **The stage** (`stage.ts`, one canvas): a slab of turf in the theaters' dimetric view with the theaters' own figures (`rigFigure.ts`, `data/theater/rig.ts`), cast from the settings. A sport's player runs out of the tunnel at the back to its spot with its ball (the theaters' poses where one fits); a followed team's runs out in its ESPN colors (`TeamOption.color`, `alternate`) under its crest, with confetti in them when it gets there (the newest six, in a line); the camera eases to each step's framing; the opening player juggles from the first frame; and at the end everyone celebrates (Celebrations: Full adds confetti, Off keeps them still). The stage frames what the panel leaves clear (beside its column on a wide window, above its sheet on a phone). The alerts step previews a notification and the scoring banner over it. It draws while the page is visible and stops when it's hidden.
+- **Motion:** the panel's step swaps on a 240 ms ease-out, at once from the keyboard. With Reduce Motion nobody runs and the camera cuts: players fade in and out where they stand, there's no confetti, and frames are drawn only when something changes.
+- **Testing it:** `/welcome` opens it at any time (locally with the harness's session). `test/e2e/welcome.spec.ts` walks every step and checks the settings it writes, Skip and Set Up Again, Reduce Motion, and axe on every step at 390 and 1440 in light and dark.
+
 ## Universal search
 
 ⌘K (Ctrl+K) anywhere, / where nothing is being typed, or the Search button in the scores' header opens one palette over every page (`features/search/SearchPalette.tsx`, its own chunk, loaded when the browser is next idle or on pointing at the button). It opens without animating, at one size whatever it finds, so the field and rows never move as results come and go. It finds games, teams, players, competitions, pages and commands, the single best match above groups ordered by their best result, and opens the one you pick.
@@ -905,6 +914,7 @@ The Mac's 1.0.30–1.0.33 engine work: TheaterEngine, TheaterMotion, TheaterAnch
 - [x] Live Games: celebration level and sounds (played by the game pages; switching Sounds on unlocks the browser's audio)
 - [x] The pick list as an outline (`features/settings/PickList.tsx`, `data/pickOutline.ts`): Selected first, college conferences fold with crests, long flat lists show twelve and "Show All"; keys ↑/↓, →/← groups, Return, Esc clears the search, then Back
 - [x] Tab (live score in the title), Notifications (the toggle asks; the browser's permission shown and kept current), Keyboard (the shortcuts), credits
+- [ ] Welcome (web only for now, [Welcome](#welcome)): a new account's setup on a stage of theater figures; the Mac has no first run
 
 ### Notifications (Notifier)
 

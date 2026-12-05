@@ -115,8 +115,10 @@ test("a passkey account from sign-up to deletion", async ({ browser, context, pa
   const api = await page.request.get("/api/site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard");
   expect(api.status()).toBe(401);
 
-  // Sign up: one passkey, and you land where you were going.
+  // Sign up: one passkey, the welcome (features/welcome), and you land where you were going.
   await page.getByRole("button", { name: "Get Started" }).click();
+  await expect(page).toHaveURL(/\/welcome\?next=%2Fsettings$/);
+  await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   const account = page.getByRole("group", { name: "Account", exact: true });
   await expect(account.getByText("Scoreline user")).toBeVisible();

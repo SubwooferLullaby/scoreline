@@ -26,6 +26,9 @@ const next = safeNext(params.get("next")) ?? "/";
 const status = document.querySelector<HTMLElement>("[data-status]");
 const buttons = [...document.querySelectorAll<HTMLButtonElement>("button[data-action]")];
 
+/** The welcome (features/welcome), then the page the visitor wanted. */
+const welcomeThen = (path: string) => (path === "/" ? "/welcome" : `/welcome?next=${encodeURIComponent(path)}`);
+
 function say(message: string | null) {
   if (!status) return;
   status.textContent = message ?? "";
@@ -62,8 +65,8 @@ async function run(button: HTMLButtonElement, label: string, action: () => Promi
   try {
     await action();
     if (failure !== "google") track(failure === "create" ? "sign_up" : "sign_in", method);
-    // Signed in: the page the visitor wanted (the Worker serves the app there now).
-    location.replace(next);
+    // Signed in: the page the visitor wanted (the Worker serves the app there now); a new account sets up first.
+    location.replace(failure === "create" ? welcomeThen(next) : next);
   } catch (error) {
     busy(button, false);
     say(authErrorMessage(error, failure));
@@ -81,7 +84,7 @@ for (const button of buttons) {
         void run(button, "Creating…", () => createPasskey({ signIn: true }), "create");
         break;
       case "google":
-        void run(button, "Opening Google…", () => continueWithGoogle(next), "google");
+        void run(button, "Opening Google…", () => continueWithGoogle(next, welcomeThen(next)), "google");
         break;
     }
   });
