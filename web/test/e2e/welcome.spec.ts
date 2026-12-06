@@ -2,7 +2,8 @@
  * The welcome (features/welcome): a new account's setup, from the first
  * screen to the page it was going to. Each step's choices land in the
  * settings at once (the store's own key), the stage keeps drawing, the
- * keyboard moves on, Settings' Set Up Again opens it, and every step passes
+ * keyboard moves on, the stage answers the pointer, Settings' Set Up Again
+ * opens it, and every step passes
  * axe in light and dark. Screenshots of each step at 390 and 1440 go to
  * SCORELINE_SCREENSHOTS for review.
  *
@@ -119,6 +120,26 @@ test.describe("the welcome, step by step", () => {
     await page.getByRole("link", { name: "Set Up Again" }).click();
     await expect(page).toHaveURL(/\/welcome\?next=%2Fsettings$/);
     await expect(page.getByRole("heading", { name: "Welcome to Scoreline" })).toBeVisible();
+  });
+
+  test("the stage answers the pointer: a player under it is a button's cursor, and a click is taken", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/welcome");
+    await expect(page.getByText("The pitch is live")).toBeVisible({ timeout: 10_000 });
+    // The camera's down and the player's in the centre circle: somewhere round the stage's middle is him.
+    const cursorAt = async (x: number, y: number) => {
+      await page.mouse.move(x, y);
+      return page.locator("canvas").evaluate((c) => (c as HTMLCanvasElement).style.cursor);
+    };
+    let found: { x: number; y: number } | null = null;
+    for (let y = 300; y <= 620 && !found; y += 40) for (let x = 700; x <= 1100 && !found; x += 30) if ((await cursorAt(x, y)) === "pointer") found = { x, y };
+    expect(found, "a player under the pointer").not.toBeNull();
+    await page.mouse.click(found!.x, found!.y);
+    await page.mouse.click(1150, 640);
+    await page.waitForTimeout(600);
+    expect(await cursorAt(1380, 860)).toBe("");
+    expect(await stageDrawn(page)).toBe(true);
+    expect(errors).toEqual([]);
   });
 
   test("with Reduce Motion, the same steps, the stage still drawn", async ({ page }) => {

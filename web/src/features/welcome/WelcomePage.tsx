@@ -7,6 +7,11 @@
  * its crest, alerts and scoring banners play over them as they will in a
  * game, and the last step is everyone celebrating.
  *
+ * The panel and the stage answer each other: a sport's row under the pointer
+ * shows its player (faintly, until it's picked), a team's turns the crowd
+ * its color, a followed team's picks its player out; the stands fill step by
+ * step and wear what's picked, and the boards name the competitions.
+ *
  * Every choice writes the setting at once (the same actions Settings uses),
  * so leaving at any point keeps what's chosen; Skip leaves with the defaults
  * plus whatever was picked. It ends at `?next=` (the page the visitor was
@@ -99,6 +104,9 @@ export function WelcomePage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   const reached = useRef(0);
+  // What the pointer's on in the panel: a sport's row, a team's button.
+  const [peek, setPeek] = useState<Peek | null>(null);
+  useEffect(() => setPeek(null), [step]);
 
   // Each step's heading takes focus, so a screen reader starts there.
   useEffect(() => {
@@ -133,12 +141,30 @@ export function WelcomePage() {
   }, [directory.teams]);
 
   const camera = useMemo(() => cameraFor(step, followed.length), [step, followed.length]);
-  const cast = useMemo(() => castFor(step, enabled, followed, colors, celebration), [step, enabled, followed, colors, celebration]);
+  const cast = useMemo(() => castFor(step, enabled, followed, colors, celebration, peek), [step, enabled, followed, colors, celebration, peek]);
+  const crowd = useMemo(() => crowdFor(step, enabled, followed, colors), [step, enabled, followed, colors]);
+  const boards = useMemo(() => CATALOG.filter((l) => enabled.includes(l.id)).map((l) => l.shortName.toUpperCase()), [enabled]);
+  const picked = peek?.kind === "sport" ? `sport-${peek.sport}` : peek?.kind === "team" && peek.followed ? `team-${peek.id}` : null;
+  const tint = peek?.kind === "team" && !peek.followed ? `#${peek.color}` : null;
 
   return (
     <div className={styles.welcome} data-step={step} onKeyDown={onKeyDown}>
-      <StageView cast={cast} camera={camera} followed={followed} colors={colors} celebrate={step === "done" && celebration === "full"} panel={panel} />
+      <StageView
+        cast={cast}
+        camera={camera}
+        followed={followed}
+        colors={colors}
+        celebrate={step === "done" && celebration === "full"}
+        panel={panel}
+        fill={FILL[step]}
+        crowd={crowd}
+        boards={boards}
+        highlight={picked}
+        tint={tint}
+        celebration={step === "alerts" ? celebration : null}
+      />
       {step === "alerts" ? <AlertPreview team={followed[0] ?? null} color={followed[0] ? (colors.get(followed[0].id)?.color ?? fallbackColor(followed[0].id)) : null} /> : null}
+      {step === "hello" ? <p className={styles.hint} aria-hidden="true">The pitch is live: point at a player, click one, or click the grass.</p> : null}
       <header className={styles.top}>
         <span className={styles.brand}>Scoreline</span>
         <ol className={styles.progress} aria-label="Setup steps">
@@ -160,8 +186,8 @@ export function WelcomePage() {
         <div key={step} className={styles.page} data-instant={instant || undefined}>
           <Copy step={step} index={index} heading={heading} />
           <div className={styles.body}>
-            {step === "sports" ? <SportsStep enabled={enabled} /> : null}
-            {step === "teams" ? <TeamsStep enabled={enabled} followed={followed} /> : null}
+            {step === "sports" ? <SportsStep enabled={enabled} onPeek={setPeek} /> : null}
+            {step === "teams" ? <TeamsStep enabled={enabled} followed={followed} onPeek={setPeek} /> : null}
             {step === "alerts" ? <AlertsStep /> : null}
             {step === "done" ? <Summary enabled={enabled} followed={followed} /> : null}
           </div>
@@ -191,8 +217,21 @@ export function WelcomePage() {
 
 const sportsOn = (enabled: readonly string[]): Sport[] => SPORTS.filter((sport) => CATALOG.some((l) => l.sport === sport && enabled.includes(l.id)));
 
+/** What the pointer's on in the panel. */
+type Peek = { readonly kind: "sport"; readonly sport: Sport } | { readonly kind: "team"; readonly id: string; readonly color: string; readonly followed: boolean };
+
+/** How full the stands are at each step. */
+const FILL: Record<Step, number> = { hello: 0.3, sports: 0.5, teams: 0.72, alerts: 0.86, done: 1 };
+
+/** The colors the crowd wears: the followed teams' once there are any, the picked sports' before. */
+function crowdFor(step: Step, enabled: readonly string[], followed: readonly FollowedTeam[], options: ReadonlyMap<string, TeamOption>): { colors: string[]; share: number } {
+  if (step === "hello") return { colors: [], share: 0 };
+  if (followed.length > 0 && step !== "sports") return { colors: followed.slice(-6).map((t) => `#${options.get(t.id)?.color ?? fallbackColor(t.id)}`), share: 0.62 };
+  return { colors: sportsOn(enabled).map((sport) => `#${SPORT_CAST[sport].color}`), share: 0.34 };
+}
+
 /** Who's on the stage at each step. */
-function castFor(step: Step, enabled: readonly string[], followed: readonly FollowedTeam[], options: ReadonlyMap<string, TeamOption>, celebration: CelebrationLevel): StageMember[] {
+function castFor(step: Step, enabled: readonly string[], followed: readonly FollowedTeam[], options: ReadonlyMap<string, TeamOption>, celebration: CelebrationLevel, peek: Peek | null): StageMember[] {
   const sports = sportsOn(enabled).map(
     (sport): StageMember => ({ id: `sport-${sport}`, kit: teamKit(SPORT_CAST[sport].color, null), spot: SPORT_CAST[sport].spot, prop: sport as Prop, label: SPORT_NAME[sport] }),
   );
@@ -207,21 +246,26 @@ function castFor(step: Step, enabled: readonly string[], followed: readonly Foll
       spot: { x: (i - (shown.length - 1) / 2) * 1.55, y: -1.3 + (i % 2) * 0.35 },
       prop: (sportOf(team.id) ?? "soccer") as Prop,
       label: null,
+      name: team.name,
       crest: team.logo,
     };
   });
   switch (step) {
     case "hello":
       return [YOU];
-    case "sports":
-      return sports.length > 0 ? sports : [{ ...YOU, label: "Pick a sport" }];
+    case "sports": {
+      // A sport's row under the pointer, not picked yet: its player, faintly, where it'll stand.
+      const sport = peek?.kind === "sport" && !sports.some((m) => m.id === `sport-${peek.sport}`) ? peek.sport : null;
+      const ghost: StageMember[] = sport ? [{ id: `ghost-${sport}`, kit: teamKit(SPORT_CAST[sport].color, null), spot: SPORT_CAST[sport].spot, prop: sport as Prop, label: SPORT_NAME[sport], ghost: true }] : [];
+      return [...(sports.length > 0 ? sports : [{ ...YOU, label: "Pick a sport" }]), ...ghost];
+    }
     case "teams":
     case "alerts":
       return teams.length > 0 ? teams : [{ ...YOU, spot: { x: 0, y: -1.3 } }];
     case "done": {
       const cheer = celebration !== "off";
       // The sports at the back, the teams in front, everyone celebrating.
-      const back = sports.map((m) => ({ ...m, label: null, spot: { x: m.spot.x * 0.85, y: Math.max(m.spot.y, 0.4) + 0.9 }, cheer }));
+      const back = sports.map((m) => ({ ...m, label: null, name: m.label, spot: { x: m.spot.x * 0.85, y: Math.max(m.spot.y, 0.4) + 0.9 }, cheer }));
       return [...back, ...(teams.length > 0 ? teams : [{ ...YOU, spot: { x: 0, y: -1.3 } }]).map((m) => ({ ...m, cheer }))].filter((m) => Math.abs(m.spot.y) < SLAB.d);
     }
   }
@@ -234,6 +278,12 @@ function StageView({
   colors,
   celebrate,
   panel,
+  fill,
+  crowd,
+  boards,
+  highlight,
+  tint,
+  celebration,
 }: {
   readonly cast: readonly StageMember[];
   readonly camera: StageCamera;
@@ -241,6 +291,13 @@ function StageView({
   readonly colors: ReadonlyMap<string, TeamOption>;
   readonly celebrate: boolean;
   readonly panel: React.RefObject<HTMLElement | null>;
+  readonly fill: number;
+  readonly crowd: { readonly colors: readonly string[]; readonly share: number };
+  readonly boards: readonly string[];
+  readonly highlight: string | null;
+  readonly tint: string | null;
+  /** Celebrations, while its step is up: a change is tried out on the stage. */
+  readonly celebration: CelebrationLevel | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
@@ -249,6 +306,7 @@ function StageView({
   // Teams followed during this visit: their players get confetti when they reach their spots.
   const fresh = useRef(new Set<string>());
   const known = useRef<Set<string> | null>(null);
+  const placing = useRef(() => {});
   const latest = useRef({ colors, cast });
   latest.current = { colors, cast };
 
@@ -272,7 +330,7 @@ function StageView({
       place();
     });
     observer.observe(el);
-    if (panel.current) observer.observe(panel.current);
+    placing.current = place;
     s.resize(el.clientWidth, el.clientHeight, devicePixelRatio || 1);
     place();
     wide.addEventListener("change", place);
@@ -286,9 +344,20 @@ function StageView({
       const member = latest.current.cast.find((m) => m.id === id);
       s.burst(id, [member?.kit.jersey ?? "#0a84ff", option?.alternate ? `#${option.alternate}` : "#ffffff", "#ffffff"]);
     };
+    // The pointer over the stage: the players and a light follow it; a click is theirs too.
+    const at = (e: PointerEvent) => ({ x: e.offsetX, y: e.offsetY });
+    const move = (e: PointerEvent) => s.pointerMove(at(e));
+    const out = () => s.pointerMove(null);
+    const down = (e: PointerEvent) => s.pointerDown(at(e));
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", out);
+    el.addEventListener("pointerdown", down);
     s.start();
     return () => {
       s.stop();
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", out);
+      el.removeEventListener("pointerdown", down);
       observer.disconnect();
       wide.removeEventListener("change", place);
       document.removeEventListener("visibilitychange", visibility);
@@ -298,7 +367,27 @@ function StageView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The panel's own size (its ref isn't set yet when the stage is made): a taller sheet leaves the stage less.
+  useEffect(() => {
+    if (!panel.current) return;
+    const observer = new ResizeObserver(() => placing.current());
+    observer.observe(panel.current);
+    return () => observer.disconnect();
+  }, [panel]);
+
   useEffect(() => stage.current?.setScheme(scheme), [scheme]);
+  useEffect(() => stage.current?.setFill(fill), [fill]);
+  useEffect(() => stage.current?.setFanColors(crowd.colors, crowd.share), [crowd]);
+  useEffect(() => stage.current?.setBoards(boards), [boards]);
+  useEffect(() => stage.current?.setHighlight(highlight), [highlight]);
+  useEffect(() => stage.current?.setTint(tint), [tint]);
+
+  // Celebrations, changed on its step: the stage shows what Full and Subtle mean.
+  const tried = useRef<CelebrationLevel | null>(null);
+  useEffect(() => {
+    if (celebration && tried.current && tried.current !== celebration && celebration !== "off") stage.current?.cheer(celebration === "full");
+    tried.current = celebration;
+  }, [celebration]);
 
   useEffect(() => {
     const ids = new Set(followed.map((t) => t.id));
@@ -351,7 +440,7 @@ function Copy({ step, index, heading }: { readonly step: Step; readonly index: n
 
 // MARK: - Sports
 
-function SportsStep({ enabled }: { readonly enabled: readonly string[] }) {
+function SportsStep({ enabled, onPeek }: { readonly enabled: readonly string[]; readonly onPeek: (peek: Peek | null) => void }) {
   return (
     <ul className={styles.sports}>
       {SPORTS.map((sport) => {
@@ -362,7 +451,7 @@ function SportsStep({ enabled }: { readonly enabled: readonly string[] }) {
           for (const l of leagues) if (enabled.includes(l.id)) settings.setEnabled(l.id, false);
         };
         return (
-          <li key={sport} className={styles.sport} data-on={on || undefined}>
+          <li key={sport} className={styles.sport} data-on={on || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && onPeek({ kind: "sport", sport })} onPointerLeave={() => onPeek(null)}>
             <button type="button" className={styles.sportButton} aria-pressed={on} onClick={toggle}>
               <span className={styles.sportIcon} aria-hidden="true">
                 <Icon name={SPORT_ICON[sport]} size={15} />
@@ -396,7 +485,7 @@ function SportsStep({ enabled }: { readonly enabled: readonly string[] }) {
 /** Past this many, a league's teams fold behind Show All (a search shows every match). */
 const FOLD = 12;
 
-function TeamsStep({ enabled, followed }: { readonly enabled: readonly string[]; readonly followed: readonly FollowedTeam[] }) {
+function TeamsStep({ enabled, followed, onPeek }: { readonly enabled: readonly string[]; readonly followed: readonly FollowedTeam[]; readonly onPeek: (peek: Peek | null) => void }) {
   const leagues = useMemo(() => teamLeagues(enabled), [enabled]);
   const directory = useSportsDirectory();
   const [query, setQuery] = useState("");
@@ -429,8 +518,15 @@ function TeamsStep({ enabled, followed }: { readonly enabled: readonly string[];
                 const on = ids.has(t.id);
                 return (
                   <li key={t.id}>
-                    <button type="button" className={styles.team} aria-pressed={on} onClick={() => settings.toggleFollow({ id: t.id, name: t.name, logo: t.logo })}>
-                      {t.logo ? <TeamLogo url={t.logo} size={22} /> : <span className={styles.flag}>{t.flag ?? t.name.slice(0, 1)}</span>}
+                    <button
+                      type="button"
+                      className={styles.team}
+                      aria-pressed={on}
+                      onClick={() => settings.toggleFollow({ id: t.id, name: t.name, logo: t.logo })}
+                      onPointerEnter={(e) => e.pointerType === "mouse" && onPeek({ kind: "team", id: t.id, color: t.color ?? fallbackColor(t.id), followed: on })}
+                      onPointerLeave={() => onPeek(null)}
+                    >
+                      <span className={styles.teamLogo}>{t.logo ? <TeamLogo url={t.logo} size={22} /> : <span className={styles.flag}>{t.flag ?? t.name.slice(0, 1)}</span>}</span>
                       <span className={styles.teamName}>{t.name}</span>
                       {on ? <Icon name="star" size={10} className={styles.star} /> : null}
                     </button>

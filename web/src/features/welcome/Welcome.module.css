@@ -584,6 +584,93 @@
   gap: calc(8 * var(--pt));
 }
 
+/* The first step's word that the stage answers the pointer: once the lights are on, and only where there's a pointer to point with. */
+
+.hint {
+  display: none;
+}
+
+@media (min-width: 760px) and (hover: hover) and (pointer: fine) {
+  .hint {
+    display: block;
+    position: absolute;
+    right: calc(24 * var(--pt));
+    bottom: calc(20 * var(--pt));
+    margin: 0;
+    font-size: var(--text-callout);
+    color: var(--label-secondary);
+    pointer-events: none;
+    animation: fade 400ms ease 3.2s both;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* MARK: - Under the pointer, and pressed */
+
+.sportButton,
+.league,
+.more {
+  transition:
+    background-color 140ms ease,
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sportIcon {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.check {
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.sportButton:active,
+.league:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sport:not([data-on]):hover {
+    background: var(--fill-hover);
+  }
+
+  .sport:hover .sportIcon {
+    transform: scale(1.08) rotate(-6deg);
+  }
+
+  .sport:not([data-on]):hover .check {
+    box-shadow: inset 0 0 0 1.5px var(--label-secondary);
+  }
+
+  .league:not([aria-pressed="true"]):hover,
+  .team:not([aria-pressed="true"]):hover {
+    background: var(--fill-hover);
+  }
+
+  .team:hover .teamLogo {
+    transform: scale(1.12);
+  }
+
+  .more:hover {
+    text-decoration: underline;
+  }
+}
+
+.teamLogo {
+  display: grid;
+  flex: none;
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 /* MARK: - A phone: the stage above, the panel as a sheet below. */
 
 @media (max-width: 759px) {
@@ -616,6 +703,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sportIcon,
+  .teamLogo,
+  .sportButton,
+  .league,
+  .team {
+    transform: none !important;
+  }
+
   .page,
   .notification {
     animation-name: fade;
@@ -625,9 +720,7 @@
     animation: fade 200ms ease both;
   }
 
-  @keyframes fade {
-    from {
-      opacity: 0;
-    }
+  .hint {
+    display: none;
   }
 }
