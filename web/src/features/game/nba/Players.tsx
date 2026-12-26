@@ -43,7 +43,7 @@ function Flame({ streak }: { streak: number }) {
 function PlayerName({ name }: { name: string }) {
   const short = lastName(name);
   return short === name ? (
-    <span className={styles.nameText}>{name}</span>
+    <span>{name}</span>
   ) : (
     <>
       <span className={styles.nameFull}>{name}</span>
