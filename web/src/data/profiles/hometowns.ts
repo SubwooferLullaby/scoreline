@@ -39,7 +39,7 @@ export function hometownLeague(path: string): string | null {
   return league && league in HOMETOWN_LEAGUES ? league : null;
 }
 
-export const isCollegePath = (path: string) => path.endsWith("college-football");
+const isCollegePath = (path: string) => path.endsWith("college-football");
 
 /** "/hometown/Akron%2C%20OH": every league's players from the town. */
 export function hometownHref(place: string): string {
@@ -274,7 +274,7 @@ export function townEntries(sources: readonly { league: string; index: HometownI
 }
 
 /** An entry's year: its high school class (estimated), or outside the US and Canada a pro's birth year. */
-export function entryYear(e: TownEntry, season: number, classes: boolean): number | null {
+function entryYear(e: TownEntry, season: number, classes: boolean): number | null {
   const college = e.league === "college-football";
   return classes || college ? classOf(e.townie, college, season) : bornYear(e.townie);
 }

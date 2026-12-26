@@ -21,7 +21,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, t
 import { Link } from "react-router";
 import { Icon, TeamLogo } from "../../../design/components";
 import type { Broadcaster } from "../../../data/broadcasters";
-import { ordinal, plural } from "../../../data/format";
+import { plural } from "../../../data/format";
 import type { DetailMoment, Linescore, RecentPlay, Stat } from "../../../data/gameDetail";
 import { shortened } from "../../../data/moments";
 import type { Competitor, Side } from "../../../data/models";
@@ -253,7 +253,7 @@ export const StatBars = memo(function StatBars({ stats, palette, spokenTop, spok
 });
 
 /** Two bars meeting at the share, each a full-width capsule slid into place (a change glides on the compositor). */
-export function SplitBar({ share, palette, topZero = false, bottomZero = false }: { share: number; palette: TeamPalette; topZero?: boolean; bottomZero?: boolean }) {
+function SplitBar({ share, palette, topZero = false, bottomZero = false }: { share: number; palette: TeamPalette; topZero?: boolean; bottomZero?: boolean }) {
   const tie = Math.abs(share - 0.5) < 0.001;
   const gap = topZero || bottomZero ? 0 : 1;
   const opacity = (leads: boolean) => (tie ? 0.75 : leads ? 1 : 0.4);
@@ -273,7 +273,7 @@ export function SplitBar({ share, palette, topZero = false, bottomZero = false }
 // MARK: - Scoring plays and key events
 
 /** "7th Inning" → "7th"; soccer minutes and football clocks pass through (MomentList.shortClock). */
-export const shortClock = (clock: string) => clock.replace(" Inning", "");
+const shortClock = (clock: string) => clock.replace(" Inning", "");
 
 /** Soccer: the icon already says goal or card, so the row is the player (MomentList.headline). */
 export const headline = (m: DetailMoment) => (["goal", "ownGoal", "yellow", "red"].includes(m.kind) ? shortened(m.text) : m.text);
@@ -454,5 +454,3 @@ export function SeriesLink({ title, to }: { title: string; to: string }) {
   );
 }
 
-/** "Bottom of the 7th inning" for an inning number (spoken helpers). */
-export const inningWords = (n: number | null) => (n == null ? null : `${ordinal(n)} inning`);

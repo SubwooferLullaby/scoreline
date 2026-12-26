@@ -68,8 +68,6 @@ export const sameScore = (a: ScoreLine | null | undefined, b: ScoreLine | null |
 /** A score as a key for sets and maps ("3–1" in Swift's description is away–home). */
 export const scoreKey = (s: ScoreLine): string => `${s.home}:${s.away}`;
 
-/** "98–100": away first, as Swift's `description`. */
-export const scoreText = (s: ScoreLine): string => `${s.away}–${s.home}`;
 
 /** The game clock as a play has it. */
 export interface GameClockReading {
@@ -83,9 +81,6 @@ export interface GameClockReading {
 
 export const NO_CLOCK: GameClockReading = { elapsed: null, resolution: 1, display: null };
 
-export function clockReading(elapsed: number | null, display: string | null = null, resolution = 1): GameClockReading {
-  return { elapsed, resolution, display };
-}
 
 const sameClock = (a: GameClockReading, b: GameClockReading) => a.elapsed === b.elapsed && a.resolution === b.resolution && a.display === b.display;
 
@@ -168,7 +163,7 @@ export function playKind(phase: "live" | "dead", label: string, o: PlayKindOptio
   };
 }
 
-export const sameKind = (a: PlayKind, b: PlayKind): boolean =>
+const sameKind = (a: PlayKind, b: PlayKind): boolean =>
   a.phase === b.phase &&
   a.label === b.label &&
   a.stopsClock === b.stopsClock &&
@@ -193,7 +188,7 @@ export type LaneID = "summary" | "core" | "statsapi";
  * this lane lacks but another lane has had for less than this isn't gone, the
  * lane just hasn't caught up.
  */
-export const contentAge = (lane: LaneID): number => (lane === "summary" ? 12 : 4);
+const contentAge = (lane: LaneID): number => (lane === "summary" ? 12 : 4);
 
 /** One play as a lane reported it, parsed by the sport's adapter (lanes.ts). */
 export interface TimelineEntry<Payload> {
@@ -221,7 +216,7 @@ export interface TimelineEntry<Payload> {
 }
 
 /** TimelineEntry's `==`: the fields a revision changes (the payload goes by its digest). */
-export function sameEntry<P>(a: TimelineEntry<P>, b: TimelineEntry<P>): boolean {
+function sameEntry<P>(a: TimelineEntry<P>, b: TimelineEntry<P>): boolean {
   return a.id === b.id && a.digest === b.digest && a.wallclock === b.wallclock && a.period === b.period && sameKind(a.kind, b.kind) && sameScore(a.score, b.score) && sameClock(a.clock, b.clock);
 }
 
@@ -361,8 +356,8 @@ export const FAST_INTERVAL: FastState = { kind: "interval" };
 export const FAST_FINAL: FastState = { kind: "final" };
 
 /** Between periods or held up: nothing will be logged for a while. */
-export const isQuiet = (s: FastState): boolean => s.kind === "interval" || s.kind === "stopped";
-export const sameFastState = (a: FastState, b: FastState): boolean => a.kind === b.kind && (a.kind !== "stopped" || (b.kind === "stopped" && a.words === b.words));
+const isQuiet = (s: FastState): boolean => s.kind === "interval" || s.kind === "stopped";
+const sameFastState = (a: FastState, b: FastState): boolean => a.kind === b.kind && (a.kind !== "stopped" || (b.kind === "stopped" && a.words === b.words));
 
 /** One reading of the fast lane (the scoreboard, the core status), kept as evidence. */
 export interface FastReading {
@@ -415,7 +410,7 @@ export function horizonFor(h: BindingHorizons, kind: PlayKind): number {
   return Object.hasOwn(h.byKind, kind.label) ? h.byKind[kind.label]! : kind.phase === "dead" ? 0 : h.live;
 }
 
-export function sameHorizons(a: BindingHorizons, b: BindingHorizons): boolean {
+function sameHorizons(a: BindingHorizons, b: BindingHorizons): boolean {
   if (a.live !== b.live) return false;
   const ak = Object.keys(a.byKind);
   const bk = Object.keys(b.byKind);
@@ -590,14 +585,12 @@ export interface TimelineRecord<Payload> {
   afterOutage: boolean;
 }
 
-export const recordID = <P>(r: TimelineRecord<P>): string => r.entry.id;
-export const isTold = <P>(r: TimelineRecord<P>): boolean => r.told != null;
 
 /**
  * A live-ball play whose event time is its own (the clock had moved since the
  * last stoppage): only these size the delay and calibrate the fast lane.
  */
-export const isTrusted = <P>(r: TimelineRecord<P>): boolean => r.entry.kind.phase === "live" && (r.timeSource === "wallclock" || r.timeSource === "statsapi") && r.bounds == null;
+const isTrusted = <P>(r: TimelineRecord<P>): boolean => r.entry.kind.phase === "live" && (r.timeSource === "wallclock" || r.timeSource === "statsapi") && r.bounds == null;
 
 interface LaneView<Payload> {
   readonly entries: readonly TimelineEntry<Payload>[];
@@ -1781,7 +1774,7 @@ export class GameTimeline<Payload> {
  * lag (where its score changes meet scoring plays), the stretches it confirms
  * nothing happened, and the scores the timeline can't explain yet.
  */
-export class FastLane {
+class FastLane {
   readings: FastReading[] = [];
   /** Matched lags: the lane's first sighting of a score − the scoring play's event time. */
   samples: number[] = [];

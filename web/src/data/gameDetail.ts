@@ -13,7 +13,7 @@
  *     const detail = await fetchDetail(event, getJSON, { signal });
  */
 import { broadcaster, type Broadcaster } from "./broadcasters";
-import { enDash, periodLabel } from "./format";
+import { periodLabel } from "./format";
 import type { Fetcher } from "./http";
 import { arr, at, bool, has, num, str, type JSONValue } from "./json";
 import { parseMatchCompetition, type MatchCompetition } from "./soccerCompetition";
@@ -481,7 +481,7 @@ export const summaryURL = (path: string, id: string) => `https://site.api.espn.c
 export const scoreboardURL = (path: string) => `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard`;
 
 /** ESPN's summary, plus the scoreboard's live situation for football and baseball (ESPNDetail.load). */
-export async function fetchESPNDetail(event: ScoreEvent, path: string, id: string, sport: Sport, fetcher: Fetcher, options: DetailOptions = {}): Promise<GameDetail> {
+async function fetchESPNDetail(event: ScoreEvent, path: string, id: string, sport: Sport, fetcher: Fetcher, options: DetailOptions = {}): Promise<GameDetail> {
   // The live situation (down & distance, count and bases) only exists for
   // football and baseball, and only on the scoreboard.
   const needsSituation = event.state === "live" && (sport === "football" || sport === "baseball");
@@ -496,7 +496,7 @@ export async function fetchESPNDetail(event: ScoreEvent, path: string, id: strin
  * CS2 (CSDetail.load, data/cs2.ts): bo3.gg's match with games and streams,
  * rosters, rounds (finished maps cached) and, while live, the snapshot.
  */
-export async function fetchCSDetail(slug: string, event: ScoreEvent, fetcher: Fetcher, options: DetailOptions = {}): Promise<GameDetail> {
+async function fetchCSDetail(slug: string, event: ScoreEvent, fetcher: Fetcher, options: DetailOptions = {}): Promise<GameDetail> {
   return { ...EMPTY_DETAIL, ...(await loadCSDetail(slug, event, fetcher, options)) };
 }
 
@@ -505,7 +505,7 @@ export async function fetchCSDetail(slug: string, event: ScoreEvent, fetcher: Fe
  * (ranking, wall routes, boulder cards, who's next) and the next round's
  * starting order.
  */
-export async function fetchClimbingDetail(resultURL: string | null, nextURL: string | null, fetcher: Fetcher, options: DetailOptions = {}): Promise<GameDetail> {
+async function fetchClimbingDetail(resultURL: string | null, nextURL: string | null, fetcher: Fetcher, options: DetailOptions = {}): Promise<GameDetail> {
   return { ...EMPTY_DETAIL, ...(await loadClimbingDetail(resultURL, nextURL, fetcher, options)) };
 }
 
@@ -988,7 +988,7 @@ const PREFERRED_STATS: Partial<Record<Sport, readonly [string, string][]>> = {
 };
 
 /** Team stats as split bars (ESPNDetail.stats). TODO(nba agent): the NBA's own list (`nbaStats`). */
-export function stats(summary: JSONValue, sport: Sport, topID: string | null, bottomID: string | null, path = ""): Stat[] {
+function stats(summary: JSONValue, sport: Sport, topID: string | null, bottomID: string | null, path = ""): Stat[] {
   const teams = arr(at(summary, "boxscore", "teams"));
   const top = teams.find((t) => str(at(t, "team", "id")) === topID);
   const bottom = teams.find((t) => str(at(t, "team", "id")) === bottomID);
@@ -1042,7 +1042,7 @@ export function magnitude(value: string): number | null {
   return value.split("-")[0] !== "" && Number.isFinite(first) ? Math.max(first, 0) : null;
 }
 
-export function linescore(top: JSONValue, bottom: JSONValue, sport: Sport): Linescore | null {
+function linescore(top: JSONValue, bottom: JSONValue, sport: Sport): Linescore | null {
   const tl = arr(at(top, "linescores"));
   const bl = arr(at(bottom, "linescores"));
   const periods = Math.max(tl.length, bl.length);
@@ -1070,7 +1070,7 @@ export function scoreAfter(play: JSONValue, topIsHome: boolean): string | null {
   return topIsHome ? `${home}–${away}` : `${away}–${home}`;
 }
 
-export function soccerMoment(e: JSONValue, side: SideOf): DetailMoment | null {
+function soccerMoment(e: JSONValue, side: SideOf): DetailMoment | null {
   const type = str(at(e, "type", "type")) ?? "";
   let kind: MomentKind;
   switch (type) {
@@ -1149,8 +1149,6 @@ function numText(value: JSONValue): string {
 
 const NBA_PATH_ = "basketball/nba";
 
-/** "MIL leads series 2-0" with an en dash (shared by the series caption). */
-export const seriesText = (summary: string) => enDash(summary);
 
 /**
  * The series as it stood after this game, from the summary's `seasonseries`
@@ -1160,7 +1158,7 @@ export const seriesText = (summary: string) => enDash(summary);
  * so Game 3 of a finished World Series said "TB wins 3–2" under Game 3.
  * Null unless the game is final and every game to it has a winner. (pure)
  */
-export function seriesAfterGame(summary: JSONValue, id: string): string | null {
+function seriesAfterGame(summary: JSONValue, id: string): string | null {
   const all = arr(at(summary, "seasonseries"));
   const entry = ["current", "playoff"].map((type) => all.find((s) => str(at(s, "type")) === type && arr(at(s, "events")).some((e) => str(at(e, "id")) === id))).find((s) => s != null);
   if (!entry) return null;

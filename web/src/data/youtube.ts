@@ -22,7 +22,7 @@ import { covers, type ClimbingBroadcast } from "./climbingBroadcast";
 import type { SeasonEvent } from "./schedule";
 
 /** YouTube's zone for a visitor without its `tz` preference. */
-export const YOUTUBE_ZONE = "America/Los_Angeles";
+const YOUTUBE_ZONE = "America/Los_Angeles";
 
 // MARK: - The live page (ClimbingBroadcast.parse)
 
@@ -72,7 +72,7 @@ export interface StreamSlot {
   readonly wall: number;
 }
 
-export const slotURL = (slot: { readonly videoID: string }) => `https://www.youtube.com/watch?v=${slot.videoID}`;
+const slotURL = (slot: { readonly videoID: string }) => `https://www.youtube.com/watch?v=${slot.videoID}`;
 
 /** "Scheduled for 10/29/26, 10:45 AM" (with a narrow no-break space) → its wall-clock fields, as if UTC. */
 export function scheduledWall(text: string): number | null {

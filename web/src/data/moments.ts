@@ -136,10 +136,10 @@ export function scorer(m: LiveMoment): Side | null {
 export const opposite = (side: Side): Side => (side === "top" ? "bottom" : "top");
 
 /** Between particle bursts (confetti, fireworks), per page (Celebrate.cooldown). */
-export const BURST_COOLDOWN_MS = 10_000;
+const BURST_COOLDOWN_MS = 10_000;
 /** How long a moment holds the slot. */
-export const HOLD_MS = 4000;
-export const SCORE_HOLD_MS = 6000;
+const HOLD_MS = 4000;
+const SCORE_HOLD_MS = 6000;
 
 export interface MomentCenterOptions {
   /** Whether this moment's celebration would be a particle burst at Full (Celebration.wantsBurst). */

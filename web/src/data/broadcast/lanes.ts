@@ -61,7 +61,7 @@ export function broadcastSport(event: ScoreEvent): BroadcastSport | null {
 // MARK: Policy
 
 /** Soccer's decisive kinds (BroadcastPolicy.decisive). */
-export const SOCCER_DECISIVE: ReadonlySet<string> = new Set(["shot", "save", "corner", "free kick"]);
+const SOCCER_DECISIVE: ReadonlySet<string> = new Set(["shot", "save", "corner", "free kick"]);
 
 /**
  * The numbers for a sport. NBA's are measured (CHOREOGRAPHY §3.1, the
@@ -175,7 +175,7 @@ export function digestOf(values: readonly unknown[]): number {
  * The digest of a play's fields that a revision changes (text, type, scores,
  * time, place, people). `extra` carries a sport's own fields.
  */
-export function digest(play: JSONValue, extra: readonly unknown[] = []): number {
+function digest(play: JSONValue, extra: readonly unknown[] = []): number {
   const parts: unknown[] = [
     s(at(play, "id")),
     s(at(play, "text")),
@@ -200,11 +200,11 @@ export function digest(play: JSONValue, extra: readonly unknown[] = []): number 
 }
 
 /** A football play's digest: the common fields, and where it starts and ends. */
-export const footballDigest = (play: JSONValue): number =>
+const footballDigest = (play: JSONValue): number =>
   digest(play, [d(at(play, "start", "yardLine")), d(at(play, "end", "yardLine")), i(at(play, "start", "down")), i(at(play, "statYardage")), b(at(play, "isPenalty")), b(at(play, "isTurnover"))]);
 
 /** A basketball play's digest: the common fields, and where the shot was taken. */
-export const basketballDigest = (play: JSONValue): number => digest(play, [d(at(play, "coordinate", "x")), d(at(play, "coordinate", "y")), b(at(play, "shootingPlay"))]);
+const basketballDigest = (play: JSONValue): number => digest(play, [d(at(play, "coordinate", "x")), d(at(play, "coordinate", "y")), b(at(play, "shootingPlay"))]);
 
 // MARK: Entries
 
@@ -259,7 +259,7 @@ export function summaryPlays(summary: JSONValue, sport: BroadcastSport): JSONVal
 }
 
 /** The scores a play carries, home and away. */
-export function score(play: JSONValue): ScoreLine | null {
+function score(play: JSONValue): ScoreLine | null {
   const home = i(at(play, "homeScore"));
   const away = i(at(play, "awayScore"));
   return home == null || away == null ? null : { home, away };
@@ -270,7 +270,7 @@ const raw = (json: JSONValue, digest: number): RawPlay => ({ json, digest });
 // MARK: Basketball
 
 /** Clock-stopping turnovers: violations and dead balls. A turnover with a stealer (a second participant) is a live ball. */
-export const STOPPING_TURNOVERS: ReadonlySet<number> = new Set([64, 65, 67, 68, 69, 70, 71, 72, 73, 78, 84, 86, 87, 90]);
+const STOPPING_TURNOVERS: ReadonlySet<number> = new Set([64, 65, 67, 68, 69, 70, 71, 72, 73, 78, 84, 86, 87, 90]);
 
 /** NBADetail.seconds: "4:12" or "33.8" as seconds left (Swift's `Double(text)`: no blanks). */
 function seconds(display: string): number | null {
@@ -404,14 +404,14 @@ function toDouble(text: string): number | null {
 // MARK: Soccer
 
 /** Entries after which the ball is out of play until the restart. */
-export const SOCCER_DEAD_BALL: ReadonlySet<string> = new Set(["out", "foul", "offside", "hand-ball", "penalty---won", "penalty-won", "injury", "drop-of-ball"]);
+const SOCCER_DEAD_BALL: ReadonlySet<string> = new Set(["out", "foul", "offside", "hand-ball", "penalty---won", "penalty-won", "injury", "drop-of-ball"]);
 
 /**
  * A shot or a goal by its core type. ESPN posts a shot first as a "temp-attempt"
  * (~37 s after it, p50) and revises it in place to on target, off target or
  * blocked a minute or more later: the temporary one is the shot. "goal-kick" is a restart, not a goal.
  */
-export function soccerShot(type: string): boolean {
+function soccerShot(type: string): boolean {
   return type.startsWith("shot") || type === "temp-attempt" || type === "goal" || type.startsWith("goal---") || type === "own-goal" || type.startsWith("penalty---") || type === "hit-woodwork" || type === "attempt-saved";
 }
 
@@ -497,7 +497,7 @@ export function soccer(play: JSONValue, p: BroadcastPolicy): TimelineEntry<RawPl
 // MARK: Baseball
 
 /** Entries that are bookkeeping around a plate appearance, not something on the field. */
-export const BASEBALL_ADMIN: ReadonlySet<string> = new Set([
+const BASEBALL_ADMIN: ReadonlySet<string> = new Set([
   "start-inning",
   "start-batterpitcher",
   "end-batterpitcher",
@@ -517,7 +517,7 @@ export const BASEBALL_ADMIN: ReadonlySet<string> = new Set([
  * A baseball entry. Pitches and results are live; admin is dead. No game
  * clock: progress is the half-inning, then the at-bat and pitch ordinal.
  */
-export function baseball(play: JSONValue, ordinal: number, p: BroadcastPolicy): TimelineEntry<RawPlay> | null {
+function baseball(play: JSONValue, ordinal: number, p: BroadcastPolicy): TimelineEntry<RawPlay> | null {
   void p;
   const id = s(at(play, "id"));
   if (id == null) return null;
@@ -732,7 +732,7 @@ export function isInterval(detail: string | null | undefined): boolean {
   return t.includes("halftime") || t.startsWith("end of") || t.startsWith("mid ") || t.startsWith("end ") || t === "ht" || t.includes("half-time");
 }
 
-export function elapsedFromClock(secs: number, period: number, p: BroadcastPolicy): number {
+function elapsedFromClock(secs: number, period: number, p: BroadcastPolicy): number {
   if (p.clockCountsDown === true) {
     const length = periodLengthOf(p, period);
     return length > 0 ? Math.max(length - secs, 0) : secs;

@@ -22,7 +22,7 @@ export type NotificationPermissionState = "unsupported" | "default" | "granted" 
 
 const supported = () => typeof window !== "undefined" && "Notification" in window;
 
-export function notificationPermission(): NotificationPermissionState {
+function notificationPermission(): NotificationPermissionState {
   return supported() ? (Notification.permission as NotificationPermissionState) : "unsupported";
 }
 

@@ -41,12 +41,12 @@ import {
 import { espnPhoto } from "./photos";
 import { arr, at, b, capitalizedFirst, entries, exists, i, label, nonEmpty, parseDate, refID, rotowireDate, s, sAt, type JSONValue } from "./read";
 
-export const SITE = "https://site.api.espn.com/apis/site/v2/sports";
-export const WEB = "https://site.web.api.espn.com/apis/common/v3/sports";
-export const CORE = "https://sports.core.api.espn.com/v2/sports";
+const SITE = "https://site.api.espn.com/apis/site/v2/sports";
+const WEB = "https://site.web.api.espn.com/apis/common/v3/sports";
+const CORE = "https://sports.core.api.espn.com/v2/sports";
 
 /** "basketball/nba" → "…/basketball/leagues/nba". */
-export function corePrefix(path: string): string {
+function corePrefix(path: string): string {
   const parts = path.split("/");
   return parts.length === 2 ? `${CORE}/${parts[0]}/leagues/${parts[1]}` : `${CORE}/${path}`;
 }
@@ -174,7 +174,7 @@ export function cleanStanding(text: string): string {
 }
 
 /** A scoreboard-shaped event, from the team's side. */
-export function parseGame(e: JSONValue, sport: Sport, path: string, teamID: string): GameRef | null {
+function parseGame(e: JSONValue, sport: Sport, path: string, teamID: string): GameRef | null {
   const c = at(e, "competitions", 0);
   const id = sAt(e, "id");
   const date = parseDate(sAt(e, "date"));
@@ -280,7 +280,7 @@ export function parseRoster(json: JSONValue, sport: Sport, path: string, team: T
 }
 
 /** Slot order within each unit (JSON objects arrive unordered). */
-export const SLOT_ORDER: Readonly<Record<DepthUnitKind, readonly string[]>> = {
+const SLOT_ORDER: Readonly<Record<DepthUnitKind, readonly string[]>> = {
   offense: ["qb", "rb", "fb", "wr1", "wr2", "wr3", "wr", "te", "lt", "lg", "c", "rg", "rt"],
   defense: ["lde", "ldt", "nt", "rdt", "rde", "wlb", "lilb", "mlb", "rilb", "slb", "lolb", "rolb", "lcb", "ss", "fs", "rcb", "nb"],
   specialTeams: ["pk", "p", "h", "ls", "kr", "pr"],
@@ -398,7 +398,7 @@ export function parseTransactions(json: JSONValue): Transaction[] {
 // MARK: - Roster assembly
 
 /** Which leader categories fill which roster columns. */
-export const LEADER_COLUMNS: Partial<Record<Sport, Readonly<Record<string, string>>>> = {
+const LEADER_COLUMNS: Partial<Record<Sport, Readonly<Record<string, string>>>> = {
   basketball: { PTS: "pointsPerGame", REB: "reboundsPerGame", AST: "assistsPerGame", MIN: "minutesPerGame", "FG%": "fieldGoalPercentage" },
   football: {
     PYDS: "passingYards", PTD: "passingTouchdowns", RYDS: "rushingYards", RTD: "rushingTouchdowns", REC: "receptions",

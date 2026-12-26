@@ -71,7 +71,7 @@ export const climberRef = (id: string | number, name: string, fields: Partial<Pl
 const DWELL_MS = 250;
 
 /** Calls `prefetch` once after a pointer rests on the element for 250ms, or at once on a touch press. */
-export function useDwellPrefetch(prefetch: () => void) {
+function useDwellPrefetch(prefetch: () => void) {
   const timer = useRef<number | null>(null);
   const done = useRef(false);
   const latest = useRef(prefetch);

@@ -100,7 +100,7 @@ interface RouteState {
 }
 
 /** The matched routes' patterns joined: "/game/:id", "/schedule/:scope?", "/" for the index, "/*" for not found. */
-export function routePattern(matches: RouteState["matches"]): string {
+function routePattern(matches: RouteState["matches"]): string {
   return `/${matches.flatMap((m) => m.route.path?.replace(/^\/+|\/+$/g, "") || []).join("/")}`;
 }
 

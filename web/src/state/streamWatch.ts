@@ -25,14 +25,14 @@ import { streams } from "./streams";
 
 const MINUTE = 60_000;
 
-export const streamKeys = {
+const streamKeys = {
   climbing: ["streams", "youtube", "live"] as const,
   coStream: (handle: string) => ["streams", "twitch", handle] as const,
   avatar: (handle: string) => ["streams", "twitch", "avatar", handle] as const,
 };
 
 /** World Climbing's current or next stream; throws on a page that isn't the channel's (no answer). */
-export async function fetchClimbingBroadcast(signal?: AbortSignal): Promise<ClimbingBroadcast | null> {
+async function fetchClimbingBroadcast(signal?: AbortSignal): Promise<ClimbingBroadcast | null> {
   const [{ parseLivePage }, html] = await Promise.all([import("../data/youtube"), getText(LIVE_URL, { signal })]);
   const b = parseLivePage(html);
   if (b === undefined) throw new Error("World Climbing's live page didn't answer (a consent or bot page)");

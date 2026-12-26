@@ -188,7 +188,7 @@ export function useFocus<T>(select: (focus: Focus | null) => T): T {
 }
 
 /** The pin, for rows that wear the selection wash while pinned. */
-export function usePinned(focus: Focus): boolean {
+function usePinned(focus: Focus): boolean {
   const store = useLinkedStore();
   const getSnapshot = useCallback(() => sameFocus(store?.pin() ?? null, focus), [store, focus]);
   return useSyncExternalStore(store ? store.subscribe : none, getSnapshot, () => false);

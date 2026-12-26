@@ -18,7 +18,7 @@ import { TravelingLogo, travelID } from "../scores/sections";
 import styles from "./Agenda.module.css";
 
 /** "Today  Monday, Oct 26", or just the date further out. */
-export function DayTitle({ day, today }: { day: DayKey; today: DayKey }) {
+function DayTitle({ day, today }: { day: DayKey; today: DayKey }) {
   const relative = relativeDay(day, today);
   return relative ? (
     <span className={styles.dayTitle}>
@@ -44,10 +44,10 @@ export const DayHeader = memo(function DayHeader({ day, today, anchorRef }: { da
 });
 
 /** The section a day's crests travel within: "day-2026-10-26". */
-export const daySection = (day: DayKey) => `day-${dayID(day)}`;
+const daySection = (day: DayKey) => `day-${dayID(day)}`;
 
 /** The first crests of a day, by team, in row order. */
-export function dayCrests(day: AgendaDay): Competitor[] {
+function dayCrests(day: AgendaDay): Competitor[] {
   const seen = new Set<string>();
   return dayItems(day)
     .flatMap((i) => competitors(itemEvent(i)))

@@ -52,7 +52,7 @@ export interface DragSnapshot {
 const IDLE: DragSnapshot = { id: null, compact: false, preview: null, left: 0, width: 0 };
 
 /** The space above a module's header: open, and (closer) folded (ModuleChrome.headerInset), in points. */
-export const headerInset = (folded: boolean) => (folded ? 12 : 16);
+const headerInset = (folded: boolean) => (folded ? 12 : 16);
 
 export class ModuleDrag {
   private snap: DragSnapshot = IDLE;

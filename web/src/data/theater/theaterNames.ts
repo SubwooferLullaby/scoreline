@@ -45,7 +45,7 @@ import type { Scheme } from "../teamColors";
 import { intersects, maxX, maxY } from "./theaterKit";
 import type { TheaterPerson } from "./theaterPeople";
 
-export { afterInitials, athletePerson, surname, theaterPerson, TheaterPeople, type TheaterPerson } from "./theaterPeople";
+export { afterInitials,  surname, theaterPerson, TheaterPeople, type TheaterPerson } from "./theaterPeople";
 
 // MARK: - Who
 

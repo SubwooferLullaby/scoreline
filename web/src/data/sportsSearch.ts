@@ -35,7 +35,7 @@ export interface SearchResults {
   readonly teams: readonly SearchTeam[];
 }
 
-export const NO_RESULTS: SearchResults = { competitions: [], editions: [], teams: [] };
+const NO_RESULTS: SearchResults = { competitions: [], editions: [], teams: [] };
 
 /** Case and diacritics don't matter: "Atletico" finds "Atlético". */
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

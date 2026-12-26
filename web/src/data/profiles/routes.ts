@@ -40,7 +40,7 @@ export function playerHref(ref: Pick<PlayerRef, "source" | "id">): string {
 }
 
 /** The player part of the path ("nba-1966", "cs2-zywoo"). */
-export function playerSlug(ref: Pick<PlayerRef, "source" | "id">): string {
+function playerSlug(ref: Pick<PlayerRef, "source" | "id">): string {
   switch (ref.source.kind) {
     case "espn":
       return `${leagueForPath(ref.source.path) ?? ref.source.path.replace("/", ".")}-${ref.id}`;

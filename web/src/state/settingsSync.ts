@@ -27,8 +27,8 @@
  */
 import { adoptSettings, getSettings, sanitize, subscribeLocalChanges } from "./settings";
 
-export const SYNC_KEY = "scoreline.settings.sync.v1";
-export const SYNC_DELAY_MS = 2_000;
+const SYNC_KEY = "scoreline.settings.sync.v1";
+const SYNC_DELAY_MS = 2_000;
 const ENDPOINT = "/api/me/settings";
 
 export interface SyncMeta {
@@ -67,7 +67,7 @@ export function afterUpload(meta: SyncMeta, user: string, updatedAt: number, sen
   return { user, syncedAt: updatedAt, changedAt: meta.changedAt != null && sent != null && meta.changedAt > sent ? meta.changedAt : null };
 }
 
-export function readMeta(): SyncMeta {
+function readMeta(): SyncMeta {
   try {
     const raw = JSON.parse(globalThis.localStorage?.getItem(SYNC_KEY) ?? "null") as Partial<SyncMeta> | null;
     if (!raw || typeof raw !== "object") return EMPTY;

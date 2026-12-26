@@ -822,7 +822,7 @@ function held(input: FrameInputs, figures: readonly Posed[]): Point | null {
 }
 
 /** Each player's spot on screen at t and the ball's, through the camera, no posing (SoccerFrame.spots): what a tag keeps clear of. */
-export function soccerSpots(script: SoccerScript, t: number, size: { readonly width: number; readonly height: number }): TheaterSpots {
+function soccerSpots(script: SoccerScript, t: number, size: { readonly width: number; readonly height: number }): TheaterSpots {
   const f = new PitchProjection(size, script.frame(t));
   const figures: HitFigure[] = script.actors.flatMap((actor, index) => {
     if (!(actor.opacity(t) > 0.01)) return [];

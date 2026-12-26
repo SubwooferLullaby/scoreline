@@ -18,7 +18,7 @@ import { arr, at, exists, i, sAt, type JSONValue } from "./read";
 const BASE = "https://www.fotmob.com/api/data";
 
 /** FotMob's league IDs for the domestic leagues ESPN files teams under. */
-export const FOTMOB_LEAGUES: Readonly<Record<string, number>> = { "eng.1": 47, "esp.1": 87, "ger.1": 54, "ita.1": 55, "fra.1": 53, "eng.2": 48, "usa.1": 130 };
+const FOTMOB_LEAGUES: Readonly<Record<string, number>> = { "eng.1": 47, "esp.1": 87, "ger.1": 54, "ita.1": 55, "fra.1": 53, "eng.2": 48, "usa.1": 130 };
 
 /** Team search: 0.5 KB, gives the team ID with its league. */
 export function searchURL(team: string): string {
@@ -32,7 +32,7 @@ export function searchURL(team: string): string {
 export const fotMobTeamURL = (id: number) => `${BASE}/teams?id=${id}`;
 
 /** Lowercased tokens with accents and punctuation removed, so "Martin Ødegaard" and "Martin Odegaard", or "O’Neill" and "O'Neill", compare equal. */
-export function tokens(name: string): string[] {
+function tokens(name: string): string[] {
   const special: Record<string, string> = { ø: "o", Ø: "o", æ: "ae", Æ: "ae", ß: "ss", đ: "d", Đ: "d", ł: "l", Ł: "l", ı: "i", œ: "oe", Œ: "oe", þ: "th" };
   const mapped = [...name].map((c) => special[c] ?? c).join("");
   const folded = mapped.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -144,11 +144,6 @@ export function memberInjury(m: FotMobMember): { status: string; detail: string 
   return { status: "Out", detail: text === "Injured" ? null : back };
 }
 
-/** "late November" → "late Nov". */
-export function shortMonths(text: string): string {
-  const months: Record<string, string> = { January: "Jan", February: "Feb", March: "Mar", April: "Apr", August: "Aug", September: "Sep", October: "Oct", November: "Nov", December: "Dec" };
-  return Object.entries(months).reduce((t, [long, short]) => t.replaceAll(long, short), text);
-}
 
 /**
  * FotMob's photos (where ESPN has none), injuries (ESPN lists none for soccer)

@@ -133,7 +133,7 @@ export interface DiamondFacts {
 }
 
 /** The side a team ID bats in (MLB's visitors in the top). */
-export function diamondSide(facts: DiamondFacts, id: string | null | undefined): Side | null {
+function diamondSide(facts: DiamondFacts, id: string | null | undefined): Side | null {
   const team = id ?? null;
   return team === facts.topID ? "top" : team === facts.bottomID ? "bottom" : null;
 }

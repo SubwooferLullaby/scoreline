@@ -55,7 +55,7 @@ export function basketballTheaterState(
 }
 
 /** Swift's `BasketballTheaterState ==`. */
-export function sameTheaterState(a: BasketballTheaterState, b: BasketballTheaterState): boolean {
+function sameTheaterState(a: BasketballTheaterState, b: BasketballTheaterState): boolean {
   if (a === b) return true;
   if (a.heard !== b.heard || a.plays.length !== b.plays.length || a.news.size !== b.news.size) return false;
   for (const id of a.news) if (!b.news.has(id)) return false;

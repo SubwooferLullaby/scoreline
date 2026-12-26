@@ -9,7 +9,7 @@ import { EditionStar } from "../settings/FollowStar";
  */
 import { AnimatePresence, m } from "motion/react";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ErrorState, Icon, IconButton, Menu, PageHeader, SectionTitle, type MenuEntry } from "../../design/components";
 import { tween } from "../../design/motion";
 import { useWidth } from "../../design/useWidth";

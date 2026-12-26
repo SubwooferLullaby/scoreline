@@ -39,7 +39,7 @@ import type { Side } from "../models";
 import { DepthSlot, kindIs, playText, rounded, type Flag as SceneFlag, type FootballScene, type Lane, type Participant, type Position } from "./footballScene";
 import { ballMemo, RigTrack, type RigFacing } from "./rig";
 import type { BridgeFigure } from "./theaterBridge";
-import { CameraPath, CameraRig, clearing, intersects, maxY, midX, Pace, unionAll } from "./theaterKit";
+import { CameraPath, CameraRig, clearing, intersects, midX, Pace, unionAll } from "./theaterKit";
 
 // MARK: - The field
 
@@ -2758,12 +2758,12 @@ export interface Shot {
   readonly at: number | null;
 }
 
-export function shot(from: number, options: Partial<Omit<Shot, "from">> = {}): Shot {
+function shot(from: number, options: Partial<Omit<Shot, "from">> = {}): Shot {
   return { from, flight: options.flight ?? null, actors: options.actors ?? [], points: options.points ?? [], closest: options.closest ?? 60, cut: options.cut ?? false, at: options.at ?? null };
 }
 
 /** What a shot keeps in frame at t: each figure's or ball's room. */
-export function shotRegion(s: Shot, script: FootballScript, t: number): Rect[] {
+function shotRegion(s: Shot, script: FootballScript, t: number): Rect[] {
   const items = s.points.map((p) => script.room(p, p.z === 0));
   if (s.flight != null && s.flight < script.flights.length) {
     const f = script.flights[s.flight]!;
@@ -3000,4 +3000,4 @@ function kickTitle(scene: FootballScene): string {
 }
 
 /** For tests: the room's top edge (CGRect.maxY), re-exported for framing checks. */
-export { maxY };
+;

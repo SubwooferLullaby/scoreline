@@ -262,7 +262,7 @@ function zoomedLandmarks(scale: WallScale, number: number, layout: OddsLayout, t
 }
 
 /** "9:16" → 556 (Swift's `Int` of each part: digits only). */
-export function clockSeconds(clock: string): number | null {
+function clockSeconds(clock: string): number | null {
   const parts = clock.split(":").flatMap((p) => (/^[+-]?\d+$/.test(p) ? [Number(p)] : []));
   return parts.length === 2 ? parts[0]! * 60 + parts[1]! : null;
 }

@@ -103,7 +103,7 @@ export function footballDown(text: string | null | undefined): Down | null {
 // MARK: - What the theater shows
 
 /** How long ago a play may have happened and still be news on a page that just opened (BaseballFeed.recent). */
-export const RECENT_MS = 60_000;
+const RECENT_MS = 60_000;
 
 /**
  * The theater after a look at the plays. Its snap is news if it arrived
@@ -144,7 +144,7 @@ export function footballTheaterQueued(snaps: readonly FootballScene[], stoppage:
 }
 
 /** The lane's depth charts, as ESPN sent them, read (`FootballDepthChart.from`); a side whose chart doesn't read is left out. */
-export function readCharts(raw: Readonly<Partial<Record<Side, JSONValue>>>): DepthCharts {
+function readCharts(raw: Readonly<Partial<Record<Side, JSONValue>>>): DepthCharts {
   const charts: { top?: FootballDepthChart; bottom?: FootballDepthChart } = {};
   for (const side of ["top", "bottom"] as const) {
     const chart = raw[side] != null ? FootballDepthChart.from(raw[side]) : null;
@@ -529,7 +529,7 @@ export function tagPosition(player: Pick<Player, "key" | "role">, credit: Positi
 }
 
 /** ESPN's depth-chart slots, as a tag names them. */
-export const SLOTS: Readonly<Record<string, string>> = {
+const SLOTS: Readonly<Record<string, string>> = {
   lt: "LT",
   lg: "LG",
   c: "C",

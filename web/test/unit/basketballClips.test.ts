@@ -28,7 +28,6 @@ type Item = Record<string, unknown>;
 const game = (fixture("nba-every-play-401909890.json") as { games: { items: Item[]; home: { id: string }; away: { id: string } }[] }).games[0]!;
 const items = game.items;
 const teams: Teams = { topIsHome: false, topID: game.away.id, bottomID: game.home.id, topName: "Spurs", bottomName: "Jazz" };
-const facts: HoopsFacts = { ...teams, flipped: false };
 const scenes = items.flatMap((_, i) => parseScene(items, i, teams) ?? []);
 
 describe("the court as the world", () => {

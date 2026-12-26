@@ -106,28 +106,3 @@ export function chartTarget(focus: LinkFocus, ref: EventRef | null, inputs: Char
   }
 }
 
-/** The chart's name in "Show on {chart}" (DetailView's section titles). */
-export function chartName(section: Section, live: boolean): string {
-  switch (section) {
-    case "pitch":
-      return live ? "Live Pitch" : "Shot Map";
-    case "timeline":
-      return "Timeline";
-    case "battedBalls":
-      return "Balls in Play";
-    case "linescore":
-      return "Line Score";
-    case "court":
-      return "Shot Chart";
-    case "flow":
-      return "Game Flow";
-    case "ascent":
-      return "Ascent";
-    case "wall":
-      return "High Points";
-    case "scorecard":
-      return "Scorecard";
-    default:
-      return section;
-  }
-}

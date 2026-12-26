@@ -70,7 +70,7 @@ const nameOf = (teams: Teams, side: Side) => (side === "top" ? teams.topName : t
 export const marginOf = (teams: Teams, score: LiveScore) => (teams.topIsHome ? score.home - score.away : score.away - score.home);
 
 /** "LAL 74–71", leader first; "Tied 74–74". */
-export function scoreText(teams: Teams, score: LiveScore): string {
+function scoreText(teams: Teams, score: LiveScore): string {
   const [top, bottom] = teams.topIsHome ? [score.home, score.away] : [score.away, score.home];
   if (top === bottom) return `Tied ${top}–${bottom}`;
   return top > bottom ? `${teams.topName} ${top}–${bottom}` : `${teams.bottomName} ${bottom}–${top}`;
@@ -103,7 +103,7 @@ const LOOK_BACK = 20;
 /** Enough history to see where a run started. */
 const WINDOW_SIZE = 150;
 /** A run (by margin: 10–2 is 8) is news when it reaches each of these. */
-export const RUN_MILESTONES = [8, 12, 16, 20, 24, 28];
+const RUN_MILESTONES = [8, 12, 16, 20, 24, 28];
 
 export class BasketballFeed {
   /** Field-goal attempts among the newest plays. */

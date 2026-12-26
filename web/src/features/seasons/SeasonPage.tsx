@@ -16,7 +16,7 @@ import { useHeightEase } from "../schedule/heightEase";
 import styles from "./SeasonPage.module.css";
 
 /** The panel's split threshold: the list and the open competition side by side. */
-export const SPLIT_POINTS = 680;
+const SPLIT_POINTS = 680;
 
 /** Whether a page arrived by a click (its blocks stack in) and how its content changes in place. */
 export function useArrival(switched: boolean): { entrance: boolean } {
@@ -155,9 +155,3 @@ export function stackIn(entrance: boolean, index: number, className?: string | n
   return { className: [className, "stack-in"].filter(Boolean).join(" "), style: { animationDelay: `${Math.min(index, 6) * 30}ms` } };
 }
 
-/** A ref that holds the latest value (for handlers that must act on the page as it is now). */
-export function useLatest<T>(value: T) {
-  const ref = useRef(value);
-  ref.current = value;
-  return ref;
-}

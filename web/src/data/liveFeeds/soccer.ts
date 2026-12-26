@@ -302,7 +302,7 @@ const FIRST_PAGE_SIZE = 200;
 const UPDATE_PAGE_SIZE = 25;
 const TRAIL_LENGTH = 10;
 /** Raw core plays kept for the play theater (SoccerScene reads every touch's positions and each shot's goal position). */
-export const THEATER_WINDOW = 80;
+const THEATER_WINDOW = 80;
 
 export class SoccerFeed {
   /** The last 10 located actions (the live trail). */

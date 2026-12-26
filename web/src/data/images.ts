@@ -9,7 +9,7 @@
 const BUCKETS = [40, 64, 96, 160] as const;
 
 /** The smallest bucket covering `points` at 2× density. */
-export function logoPixels(points: number): number {
+function logoPixels(points: number): number {
   const wanted = Math.ceil(Math.max(points, 16) * 2);
   return BUCKETS.find((b) => b >= wanted) ?? BUCKETS[BUCKETS.length - 1]!;
 }

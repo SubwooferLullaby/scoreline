@@ -163,7 +163,7 @@ export interface Shot {
   readonly cut: boolean;
 }
 
-export function shot(from: number, options: Partial<Omit<Shot, "from">> = {}): Shot {
+function shot(from: number, options: Partial<Omit<Shot, "from">> = {}): Shot {
   return { from, flight: options.flight ?? null, actors: options.actors ?? [], points: options.points ?? [], closest: options.closest ?? CameraFrame.tightest, cut: options.cut ?? false };
 }
 
@@ -176,7 +176,7 @@ export const BATTERY: readonly FieldPoint[] = [
 ];
 
 /** The bases, the plate and the infielders where they play (so the banner never sits on the middle infielders). */
-export const INFIELD: readonly FieldPoint[] = [
+const INFIELD: readonly FieldPoint[] = [
   fieldPoint(Ballpark.base(1)),
   fieldPoint(Ballpark.base(2)),
   fieldPoint(Ballpark.base(3)),
@@ -196,7 +196,7 @@ export function regionOf(points: readonly FieldPoint[], figures = true): Rect {
 }
 
 /** What a shot keeps in frame at t. */
-export function shotRegion(s: Shot, script: PlayScript, t: number): Box {
+function shotRegion(s: Shot, script: PlayScript, t: number): Box {
   const box = new Box();
   for (const p of s.points) box.add(p, true);
   if (s.flight != null && s.flight < script.flights.length) {

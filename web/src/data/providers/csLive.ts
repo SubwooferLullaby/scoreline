@@ -72,7 +72,7 @@ export function csLiveLine(live: CSLive): string {
 }
 
 /** At most this many live matches get round data for tiles (ScoreStore.tileCSLimit). */
-export const TILE_CS_LIMIT = 4;
+const TILE_CS_LIMIT = 4;
 
 /**
  * Live matches whose round score is fetched (ScoreStore.csLiveWatch): the

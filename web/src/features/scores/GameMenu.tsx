@@ -19,7 +19,7 @@ import type { ScoreEvent } from "../../data/models";
 /** The menu's items and surface load on their own (GameMenuContent.tsx); `preloadGameMenu` warms them. */
 const loadGameMenu = () => import("./GameMenuContent");
 const GameMenu = lazy(loadGameMenu);
-export const preloadGameMenu = (): void => void loadGameMenu();
+const preloadGameMenu = (): void => void loadGameMenu();
 
 /** How long a touch must rest before the menu opens (iOS's context menu takes about this). */
 const LONG_PRESS_MS = 480;

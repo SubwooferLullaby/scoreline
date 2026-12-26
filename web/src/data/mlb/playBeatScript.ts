@@ -60,7 +60,7 @@ export class BeatRandom {
 }
 
 /** The battery for a pitch, and a runner leading off first or third (one off second is out of the shot): what a pitch's camera holds. */
-export function batteryPoints(rest: Rest): FieldPoint[] {
+function batteryPoints(rest: Rest): FieldPoint[] {
   const points = [...BATTERY];
   for (const base of [1, 3]) if (rest.bases[base - 1]) points.push({ ...Ballpark.lead(base), z: 0 });
   return points;

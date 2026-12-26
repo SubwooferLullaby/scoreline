@@ -49,12 +49,12 @@ export const MY_TEAMS = "my-teams";
 const PER_STATE_LIMIT = 3;
 
 /** Live first; upcoming soonest first; finals newest first. */
-export function eventOrder(a: ScoreEvent, b: ScoreEvent): number {
+function eventOrder(a: ScoreEvent, b: ScoreEvent): number {
   if (a.state !== b.state) return STATE_ORDER[a.state] - STATE_ORDER[b.state];
   return a.state === "final" ? b.start - a.start : a.start - b.start;
 }
 
-export function isFollowing(prefs: ListPreferences, c: Competitor): boolean {
+function isFollowing(prefs: ListPreferences, c: Competitor): boolean {
   return c.id != null && prefs.followed.some((t) => t.id === c.id);
 }
 
@@ -150,7 +150,7 @@ export interface NextGame {
 }
 
 /** How far ahead My Teams reaches into a team's schedule (ScoreStore.myTeamsEvents). */
-export const NEXT_GAME_WINDOW = 21 * DAY;
+const NEXT_GAME_WINDOW = 21 * DAY;
 
 /**
  * Each followed team's live game, latest result (past day) and next fixture
@@ -193,7 +193,7 @@ export function myTeamsEvents(
  * hours ago still calls a finished game scheduled), started less than three
  * hours ago, and starts within three weeks.
  */
-export function fallbackGames(
+function fallbackGames(
   picked: ReadonlyMap<string, ScoreEvent>,
   results: Readonly<Record<string, LeagueResult>>,
   prefs: ListPreferences,
@@ -272,7 +272,7 @@ export function quietLeagues(results: Readonly<Record<string, LeagueResult>>, pr
  * fixture: what a team filter hid today, not a game days away
  * (ScoreStore.inWindow, af33b2b).
  */
-export function inWindow(events: readonly ScoreEvent[], now: number): ScoreEvent[] {
+function inWindow(events: readonly ScoreEvent[], now: number): ScoreEvent[] {
   const hour = 3_600_000;
   return events
     .filter((e) => (e.state === "live" ? true : e.state === "final" ? e.start > now - 18 * hour : e.start > now - 6 * hour && e.start < now + 36 * hour))
@@ -503,7 +503,7 @@ export interface TierPlan {
 }
 
 /** Live games shown large: 4 in one large column, 6 in two (TileMetrics.largeBudget). */
-export const largeBudget = (largeColumns: number) => (largeColumns >= 2 ? 6 : 4);
+const largeBudget = (largeColumns: number) => (largeColumns >= 2 ? 6 : 4);
 
 /**
  * Which tiles are large (TileBoard.swift `TilePlanner.plan`):

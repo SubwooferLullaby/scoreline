@@ -40,7 +40,6 @@ import {
   type TeamSchedule,
 } from "../data/providers/schedule";
 import {
-  boardDay,
   calendarRounds,
   counterStrikeResult,
   CS_HISTORY_PAGE,
@@ -58,7 +57,7 @@ import {
   summarizeSeason,
   type SeasonChoice,
 } from "../data/results";
-import { EMPTY_CALENDAR, scopeKey, sortDate, type CalendarWeek, type ResultRound, type ScheduleCalendar, type ScheduleItem, type ScheduleScope, type ScheduleTeamRef, type SeasonEvent, type TeamSeason } from "../data/schedule";
+import { scopeKey, sortDate, type CalendarWeek, type ResultRound, type ScheduleCalendar, type ScheduleItem, type ScheduleScope, type ScheduleTeamRef, type SeasonEvent, type TeamSeason } from "../data/schedule";
 import type { ListPreferences } from "../data/scoreboard";
 import { persisted } from "./persist";
 import { retrying } from "./retry";
@@ -68,7 +67,7 @@ const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 /** Results that can no longer change (over more than 48 hours ago). */
-export const FINAL_TTL = 30 * DAY;
+const FINAL_TTL = 30 * DAY;
 const CALENDAR_TTL = 12 * HOUR;
 const TEAM_TTL = 6 * HOUR;
 
@@ -184,7 +183,7 @@ function boardTTL(window: BoardWindow, floor = 0): number {
 }
 
 /** One scoreboard window, parsed into schedule items and byes. */
-export function fetchBoard(path: string, league: string, window: BoardWindow, floor = 0): Promise<Board> {
+function fetchBoard(path: string, league: string, window: BoardWindow, floor = 0): Promise<Board> {
   const sport = leagueWithID(league)?.sport ?? sportOfPath(path);
   return cached(["schedule", "board", path, windowKey(window)], boardTTL(window, floor), async () => {
     const json = await getJSON(scoreboardURL(path, window));
@@ -706,7 +705,7 @@ export async function loadLeagueResults(league: League, requested: string | null
 }
 
 /** The All scope's day rounds: the last `back` days, oldest first. */
-export function allRounds(back: number): ResultRound[] {
+function allRounds(back: number): ResultRound[] {
   const today = todayLocal();
   return Array.from({ length: back + 1 }, (_, i) => dayRound(addingDays(today, -i))).reverse();
 }
@@ -845,5 +844,5 @@ export function filterResults(items: readonly ScheduleItem[], scope: ScheduleSco
 }
 
 /** The Eastern board day of an item (calendars and boards are Eastern). */
-export { boardDay };
-export { EMPTY_CALENDAR };
+;
+;

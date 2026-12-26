@@ -27,7 +27,7 @@ export interface Directed {
 }
 
 /** What a held game says (TheaterStatus.holding: only the game's own status, never a timeout's words). */
-export function heldWords(broadcast: Broadcast | null): string | null {
+function heldWords(broadcast: Broadcast | null): string | null {
   const stoppage = broadcast ? stoppageOf(broadcast.presented) : null;
   return stoppage?.kind === "status" ? stoppage.words : null;
 }

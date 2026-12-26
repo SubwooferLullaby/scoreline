@@ -17,7 +17,7 @@ import { RigLens } from "../../core/theater/rigFigure";
 import { FieldProjection, pose, type PlayWorld, type PlayWorldExtra, type PlayWorldFigure, type Size } from "./drawTheater";
 
 /** The placement in charge at p: the latest clip that has begun (its zone, trace, flashes, label, stamp and banner show). */
-export function charge(plan: Plan<DiamondClip>, p: number): number | null {
+function charge(plan: Plan<DiamondClip>, p: number): number | null {
   for (let i = plan.placements.length - 1; i >= 0; i--) {
     const q = plan.placements[i]!;
     if (q.offset <= p && q.start <= p) return i;

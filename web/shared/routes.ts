@@ -33,7 +33,7 @@ export const APP_SECTIONS: readonly string[] = [
 export const DEV_SECTIONS: readonly string[] = ["dev"];
 
 /** The public pages, served to anyone in the landing's style. */
-export const PUBLIC_PAGES = ["privacy", "terms"] as const;
+const PUBLIC_PAGES = ["privacy", "terms"] as const;
 export type PublicPage = (typeof PUBLIC_PAGES)[number];
 
 /** Whether a path is one of the app's routes (`/`, `/game/123`, `/settings/`). */

@@ -13,7 +13,7 @@ const BASE = "https://ifsc.results.info/api/v1";
 
 export const athleteURL = (id: string) => `${BASE}/athletes/${id}`;
 
-export function discipline(kind: string): string {
+function discipline(kind: string): string {
   switch (kind) {
     case "boulder&lead":
       return "Boulder & Lead";

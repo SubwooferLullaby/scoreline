@@ -27,7 +27,7 @@ import type { GameContext } from "../sport";
 import type { PresentedTime } from "./inspection";
 
 /** Whether this game could have odds at all: odds on, an ESPN match in a league Polymarket lists. */
-export function oddsPossible(game: GameContext, enabled: boolean): boolean {
+function oddsPossible(game: GameContext, enabled: boolean): boolean {
   const ref = game.event.ref;
   return enabled && ref?.kind === "espn" && seriesFor(ref.path) != null && game.event.content.kind === "match";
 }

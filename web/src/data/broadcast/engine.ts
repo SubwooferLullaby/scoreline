@@ -270,7 +270,7 @@ export interface TimelineSnapshot<Play> {
 export const EMPTY_SNAPSHOT: TimelineSnapshot<never> = { plays: [], watermark: -Infinity, revision: 0, told: new Set(), pending: [] };
 
 /** TimelinePlay.map: the same play carrying the sport's parse of it (null: dropped). */
-export function mapPlay<P, T>(play: TimelinePlay<P>, transform: (p: P) => T | null): TimelinePlay<T> | null {
+function mapPlay<P, T>(play: TimelinePlay<P>, transform: (p: P) => T | null): TimelinePlay<T> | null {
   const mapped = transform(play.play);
   return mapped == null ? null : { ...play, play: mapped };
 }

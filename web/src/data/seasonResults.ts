@@ -160,7 +160,7 @@ export function categoryURL(event: number, dcat: number): string {
 }
 
 /** "LEAD Women" → ("Lead Women", "lead") */
-export function categoryName(raw: string): { name: string; discipline: string } {
+function categoryName(raw: string): { name: string; discipline: string } {
   const space = raw.indexOf(" ");
   const discipline = (space >= 0 ? raw.slice(0, space) : raw).toLowerCase();
   const name = [capitalized(discipline), ...(space >= 0 ? [raw.slice(space + 1)] : [])].join(" ").trim();
@@ -168,7 +168,7 @@ export function categoryName(raw: string): { name: string; discipline: string } 
 }
 
 /** "Qualification" → "Qual.", "Semi-final" → "Semi", "Final" → "Final". */
-export function shortRound(name: string): string {
+function shortRound(name: string): string {
   switch (name.toLowerCase()) {
     case "qualification":
       return "Qual.";
@@ -188,7 +188,7 @@ export function shortRound(name: string): string {
  * The elimination final: the last heat an athlete ran. The big and small
  * finals place 1st–4th; everyone else went out in a heat ("1/4" → "Quarter-final").
  */
-export function speedPlacing(stages: readonly JSONValue[], rank: number | null): string | null {
+function speedPlacing(stages: readonly JSONValue[], rank: number | null): string | null {
   const name = str(at(stages[stages.length - 1], "name"));
   if (!name) return null;
   switch (name.toLowerCase()) {
@@ -407,7 +407,7 @@ export function displayName(name: string): string {
   return kept.length >= 2 ? kept.join(" ") : words.join(" ");
 }
 
-export function placements(prizes: readonly JSONValue[]): Placement[] {
+function placements(prizes: readonly JSONValue[]): Placement[] {
   return prizes
     .flatMap((p, index): { index: number; placement: Placement }[] => {
       const t = at(p, "teams");
@@ -439,7 +439,7 @@ export function placeLabel(raw: string | null | undefined): { place: string; ord
 }
 
 /** "🏆 Vitality · 2nd MOUZ · $1M"; a qualification stage's shared top places read "1st–2nd FUT, Spirit". */
-export function finishedSummary(p: readonly Placement[], amount: number | null): string | null {
+function finishedSummary(p: readonly Placement[], amount: number | null): string | null {
   const parts: string[] = [];
   const first = p[0];
   if (first) {

@@ -19,7 +19,7 @@ import type { Size } from "../../core/theater/theaterKit";
 import { cocked, GridProjection, hitFigures, playerPose, type FootballWorld, type WorldFigure } from "./drawFootball";
 
 /** The placement in charge at p: the latest clip that has begun (its lines, flags, flashes, stamp and banner show; the frame is drawn in its frame). */
-export function charge(plan: Plan<GridClip>, p: number): number | null {
+function charge(plan: Plan<GridClip>, p: number): number | null {
   for (let i = plan.placements.length - 1; i >= 0; i--) {
     const q = plan.placements[i]!;
     if (q.offset <= p && q.start <= p) return i;

@@ -163,7 +163,7 @@ function yoursLine(t: FinishedTournament, followed: ReadonlySet<string>): string
 }
 
 /** A finished tournament: its name, "🏆 Vitality · 2nd MOUZ · $1M", and where your teams placed. */
-export const TournamentResultRow = memo(function TournamentResultRow({
+const TournamentResultRow = memo(function TournamentResultRow({
   tournament: t,
   followed,
   hover,

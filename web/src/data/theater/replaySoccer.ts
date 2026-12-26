@@ -11,8 +11,6 @@ import { digest, type Arrival } from "./replayTimeline";
 import type { PTime } from "./theaterEngine";
 import type { PlayKind, RawPlay, TimelinePlay } from "./theaterSource";
 
-/** Entries after which the ball is out of play until the restart (BroadcastLanes.soccerDeadBall: the bench's breakdowns only). */
-export const SOCCER_DEAD_BALL: ReadonlySet<string> = new Set(["out", "foul", "offside", "hand-ball", "penalty---won", "penalty-won", "injury", "drop-of-ball"]);
 
 /**
  * A shot or a goal by its core type (BroadcastLanes.soccerShot). ESPN posts a
@@ -20,7 +18,7 @@ export const SOCCER_DEAD_BALL: ReadonlySet<string> = new Set(["out", "foul", "of
  * target or blocked a minute or more later: the temporary one is the shot.
  * "goal-kick" is a restart, not a goal.
  */
-export function soccerShot(type: string): boolean {
+function soccerShot(type: string): boolean {
   return (
     type.startsWith("shot") ||
     type === "temp-attempt" ||

@@ -27,7 +27,6 @@ import { liveScoreChanged, sameEvent, scorers as findScorers } from "../../data/
 import { useNow } from "../../state/clock";
 import { useIsPinned } from "../../state/pin";
 import { useSettings } from "../../state/settings";
-import type { NavState } from "../../app/layout";
 import { GameMenuHost } from "./GameMenu";
 import { recordFits } from "./measure";
 import { TravelingLogo, travelID } from "./sections";
@@ -242,7 +241,7 @@ function DetailLane({ event, reveal }: { event: ScoreEvent; reveal: { className:
  * its day, a countdown within three hours, "Delayed" or "Starting soon";
  * final, the source's word ("FT", "Final/OT").
  */
-export function RowStatus({ event, stale }: { event: ScoreEvent; stale: boolean }) {
+function RowStatus({ event, stale }: { event: ScoreEvent; stale: boolean }) {
   switch (event.state) {
     case "live":
       return <LiveStatus clock={event.clock} fallback={event.detail ?? "Live"} animated={!stale} />;

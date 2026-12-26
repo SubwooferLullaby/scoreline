@@ -88,7 +88,7 @@ const typeID = (play: JSONValue): number | null => {
 const STOPPING_TURNOVERS = new Set([64, 65, 67, 68, 69, 70, 71, 72, 73, 78, 84, 86, 87, 90]);
 
 /** An NBA play's kind (BroadcastLanes.basketball). */
-export function basketballKind(play: JSONValue, period: number, remaining: number | null): PlayKind {
+function basketballKind(play: JSONValue, period: number, remaining: number | null): PlayKind {
   const type = typeID(play);
   const people = (at(play, "participants") as unknown[] | undefined)?.length ?? 0;
   const end = periodEnd(play);

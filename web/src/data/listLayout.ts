@@ -17,9 +17,9 @@ export type WidthClass = "compact" | "medium" | "large" | "xlarge";
 const CLASSES: readonly WidthClass[] = ["compact", "medium", "large", "xlarge"];
 const FLOORS = [0, 380, 460, 560];
 /** A class steps down only this far below its threshold, so a resize resting on one can't flicker. */
-export const HYSTERESIS = 12;
+const HYSTERESIS = 12;
 /** Two columns of exactly 340pt. */
-export const SPLIT_WIDTH = 680;
+const SPLIT_WIDTH = 680;
 const GUTTERS = 2 * 14;
 
 /** Up at a floor; down only `HYSTERESIS` below it (WidthClass.of(_:from:)). */

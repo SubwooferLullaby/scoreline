@@ -22,7 +22,7 @@ import { DelayClock, snapshotAt, type Arrival } from "../../src/data/theater/rep
 import { appCadence, RecordingReplay, type Recording } from "./broadcastReplay";
 import { ContinuityMeter, type ContinuityReport, type MeterChange, type MeterFigure } from "./theaterBenchMeter";
 
-export { DelayClock, type Arrival };
+export {  type Arrival };
 
 export interface RunResult<Clip extends TheaterClip> {
   readonly report: ContinuityReport;
@@ -311,7 +311,7 @@ function mixWord(hash: number, word: number): number {
 }
 
 /** Every baked number into the determinism hash (EngineRun.mix). */
-export function mixBaked<Clip extends TheaterClip>(hash: number, baked: BakedPlan<Clip>): number {
+function mixBaked<Clip extends TheaterClip>(hash: number, baked: BakedPlan<Clip>): number {
   let h = hash;
   const f64 = (x: number) => {
     F64[0] = x;
@@ -342,7 +342,7 @@ export function mixBaked<Clip extends TheaterClip>(hash: number, baked: BakedPla
 }
 
 /** Whether T is at a hand-off (a splice's start, a man joining a clip): a jump there is a splice cut, elsewhere a step inside a clip. */
-export function splicing<Clip extends TheaterClip>(chain: PlanChain<Clip>, T: PTime): boolean {
+function splicing<Clip extends TheaterClip>(chain: PlanChain<Clip>, T: PTime): boolean {
   const plan = chain.plan(T)?.plan;
   if (!plan) return false;
   const near = 2.5 / 60;
@@ -353,7 +353,7 @@ export function splicing<Clip extends TheaterClip>(chain: PlanChain<Clip>, T: PT
 }
 
 /** Where a man is in the plan at T: which placement moves him, and how (EngineRun.describe). */
-export function describe<Clip extends TheaterClip>(chain: PlanChain<Clip>, id: number, T: PTime): string {
+function describe<Clip extends TheaterClip>(chain: PlanChain<Clip>, id: number, T: PTime): string {
   const baked = chain.plan(T);
   if (!baked) return "no plan";
   const plan = baked.plan;

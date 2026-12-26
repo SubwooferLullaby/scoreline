@@ -100,17 +100,8 @@ export function dayID(key: DayKey): string {
   return `${key.year}-${String(key.month).padStart(2, "0")}-${String(key.day).padStart(2, "0")}`;
 }
 
-export function sameDayKey(a: DayKey | null | undefined, b: DayKey | null | undefined): boolean {
-  return a != null && b != null && compareDays(a, b) === 0;
-}
 
-export function maxDay(a: DayKey, b: DayKey): DayKey {
-  return compareDays(a, b) >= 0 ? a : b;
-}
 
-export function minDay(a: DayKey, b: DayKey): DayKey {
-  return compareDays(a, b) <= 0 ? a : b;
-}
 
 /** The day at `ms` in an IANA zone ("America/New_York", "UTC"). */
 export function dayKeyIn(ms: number, timeZone: string): DayKey {

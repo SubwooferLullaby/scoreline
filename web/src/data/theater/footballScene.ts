@@ -97,7 +97,7 @@ export type Position =
   | "punter"
   | "snapper";
 
-export const isDefense = (p: Position): boolean => p === "defensiveLine" || p === "linebacker" || p === "corner" || p === "safety" || p === "defensiveBack";
+const isDefense = (p: Position): boolean => p === "defensiveLine" || p === "linebacker" || p === "corner" || p === "safety" || p === "defensiveBack";
 
 /**
  * ESPN's position IDs ("…/positions/8"), as its `/positions/{id}` names
@@ -517,7 +517,6 @@ export interface FootballTheaterState {
   readonly heard?: number | null;
 }
 
-export const EMPTY_FOOTBALL_THEATER: FootballTheaterState = { play: null, news: false };
 
 /** Depth charts by side (Swift's `[GameDetail.Side: FootballDepthChart]`). */
 export type DepthCharts = Readonly<Partial<Record<Side, FootballDepthChart>>>;
@@ -614,7 +613,7 @@ function coercedInt(v: JSONValue): number | null {
 // MARK: - Parsing
 
 /** Clock stoppages and admin entries: not snaps. */
-export const NOT_PLAYS: ReadonlySet<string> = new Set(["timeout", "official timeout", "end period", "end of half", "end of game", "two-minute warning", "coin toss", "end of regulation"]);
+const NOT_PLAYS: ReadonlySet<string> = new Set(["timeout", "official timeout", "end period", "end of half", "end of game", "two-minute warning", "coin toss", "end of regulation"]);
 
 /** A spot as the gamebook writes it ("SEA 49", "KC -9" in the end zone, "50"). */
 const SPOT = String.raw`([A-Z]{2,4} -?\d{1,2}|50)`;
@@ -782,7 +781,7 @@ const AUTOMATIC = /under (?:automatic )?review - "([^"]+)"\.? ?CALL (UPHELD|OVER
  * automatic review ("… under automatic review - "Targeting". CALL
  * UPHELD"). (pure; tested)
  */
-export function review(text: string, teams: FootballTeams): Review | null {
+function review(text: string, teams: FootballTeams): Review | null {
   // (Swift's (?i:…) covers the outcome only; the team's city is matched as written.)
   const challenged = CHALLENGED.exec(text);
   if (challenged) return { kind: "challenge", side: sideNamed(teams, challenged[1]!), ruling: challenged[2]!, reversed: challenged[3]!.toLowerCase() === "reversed" };
@@ -1072,7 +1071,7 @@ const trimSpaces = (s: string): string => s.replace(/^[\p{Zs}\t]+|[\p{Zs}\t]+$/g
  * People as the text lists them: "D.Alexander and A.Reese", college's "#3
  * M.Ratcliffe, #10 M.Jones", "#7 C.Woodson; #6 R.Morgan" (short names).
  */
-export function people(list: string): Named[] {
+function people(list: string): Named[] {
   return list.split(/, | and |; /).flatMap((part): Named[] => {
     const s = trimSpaces(part);
     const m = /^#(\d+) (.+)$/.exec(s);
@@ -1100,7 +1099,7 @@ export function shortName(s: string): string {
  * Offside declined", "PENALTY Kent UNS: Unsportsmanlike Conduct offsetting
  * Akron UNS: Unsportsmanlike Conduct offsetting". (pure; tested)
  */
-export function flags(
+function flags(
   text: string,
   college: boolean,
   played: boolean,
@@ -1213,7 +1212,7 @@ const newFlag = (name: string, side: Side | null): Flag => ({ name, slug: null, 
  * unsportsmanlike conduct, taunting, unnecessary roughness and personal
  * fouls, or one enforced between downs; otherwise during the play.
  */
-export function timing(flag: Pick<Flag, "slug" | "name">, played: boolean, between: boolean): FlagTiming {
+function timing(flag: Pick<Flag, "slug" | "name">, played: boolean, between: boolean): FlagTiming {
   const key = flag.slug ?? flag.name.toLowerCase().replaceAll(" ", "-");
   const early = ["false-start", "encroachment", "neutral-zone", "delay-of-game"];
   const late = ["unsportsmanlike", "taunting", "unnecessary-roughness", "personal-foul"];
@@ -1229,7 +1228,7 @@ export function timing(flag: Pick<Flag, "slug" | "name">, played: boolean, betwe
  * when the rest of the play's spots name one; or the end that puts the spot
  * nearest ESPN's own yard lines. (Swift's `ends(in:teams:lines:)`; pure; tested)
  */
-export function endsIn(text: string, teams: FootballTeams, lines: readonly number[]): Map<string, boolean> {
+function endsIn(text: string, teams: FootballTeams, lines: readonly number[]): Map<string, boolean> {
   const ends = new Map<string, boolean>();
   const unknown = new Map<string, number>();
   for (const m of text.matchAll(/\b(?:to|at|from)(?: the)? ([A-Za-z&]{2,12}) ?(-?\d{1,2})\b/g)) {
@@ -1252,12 +1251,12 @@ export function endsIn(text: string, teams: FootballTeams, lines: readonly numbe
 }
 
 /** College's text: a shirt number on every name ("#4 D.Hill"), spots written without a space ("to the ALA43"; the NFL's "to SEA 49"). */
-export function isCollege(text: string): boolean {
+function isCollege(text: string): boolean {
   return /#\d{1,2} [A-Z][A-Za-z'-]*\.|\b(?:to|at|from)(?: the)? [A-Za-z&]{2,12}\d{2}\b/.test(text);
 }
 
 /** The set the text implies: an extra lineman reported in (a heavy set), an empty backfield, a bunch; the kneel's victory formation. */
-export function formation(text: string, kind: Kind): Formation {
+function formation(text: string, kind: Kind): Formation {
   if (kind.type === "kneel") return "victory";
   const lower = text.toLowerCase();
   if (lower.includes("reported in as eligible") || lower.includes("jumbo")) return "heavy";
@@ -1273,7 +1272,7 @@ export function formation(text: string, kind: Kind): Formation {
  * "TWO-POINT CONVERSION ATTEMPT. D.Prescott rushes left guard. ATTEMPT
  * SUCCEEDS."; else as `pointAfterAttempt` names it ("Extra Point Good").
  */
-export function attempt(item: JSONValue, text: string): Attempt | null {
+function attempt(item: JSONValue, text: string): Attempt | null {
   const namedText = str(at(item, "pointAfterAttempt", "text")) ?? "";
   const named = namedText.toLowerCase();
   const two = text.toLowerCase().indexOf("two-point conversion attempt");
@@ -1297,7 +1296,7 @@ export function attempt(item: JSONValue, text: string): Attempt | null {
 }
 
 /** The type of play, from ESPN's type (the text only for kneels and spikes, which share a type with runs and incompletions). */
-export function kind(type: string, play: string): Kind {
+function kind(type: string, play: string): Kind {
   if (type.includes("kickoff")) return { type: "kickoff" };
   if (type.includes("punt")) return { type: "punt" };
   if (type.includes("field goal")) return { type: "fieldGoal", good: type.includes("good") && !type.includes("blocked") };
@@ -1354,7 +1353,7 @@ const TAKER = new RegExp(String.raw`(?:INTERCEPTED|RECOVERED) by (?:[A-Z]{2,4}-)
 const RETURNER = new RegExp(String.raw`\. ${NAME} (?:to|for|pushed|ran|MUFFS|fair)`);
 
 /** Short names by part: who ran, threw, caught, kicked, made the stop. */
-export function names(play: string): Record<string, string> {
+function names(play: string): Record<string, string> {
   const out: Record<string, string> = {};
   const lead = LEAD.exec(play);
   if (lead) out.lead = shortName(lead[1]!);
@@ -1382,7 +1381,7 @@ const C_RETURNER = new RegExp(String.raw`#\d+ ${CNAME} return|(?:fair catch|muff
  * R.Scott … (#5 D.Lee Jr.)", "intercepted by #5 D.Lee Jr.", "recovered by ALA
  * #36 Q.Reese", "#81 K.Edwards return 9 yards".
  */
-export function collegeNames(play: string): Record<string, string> {
+function collegeNames(play: string): Record<string, string> {
   const out: Record<string, string> = {};
   const lead = C_LEAD.exec(play);
   if (lead) out.lead = shortName(lead[1]!);
@@ -1398,7 +1397,7 @@ export function collegeNames(play: string): Record<string, string> {
 }
 
 /** "…/athletes/3139477?lang=en" → "3139477". */
-export function athleteID(ref: string): string | null {
+function athleteID(ref: string): string | null {
   return idFrom(ref, "/athletes/");
 }
 
@@ -1420,7 +1419,7 @@ function parseDate(s: string | undefined): number | null {
 // MARK: - The teams' letters (Swift's `extension FootballFeed.Teams`)
 
 /** The gamebook's codes where they aren't ESPN's abbreviations. */
-export const GAMEBOOK: Readonly<Record<string, string>> = { ARI: "ARZ", BAL: "BLT", CLE: "CLV", HOU: "HST", LAR: "LA", WSH: "WAS" };
+const GAMEBOOK: Readonly<Record<string, string>> = { ARI: "ARZ", BAL: "BLT", CLE: "CLV", HOU: "HST", LAR: "LA", WSH: "WAS" };
 
 const teamKey = (s: string): string => s.toUpperCase().replace(/[^\p{L}]/gu, "");
 
@@ -1435,7 +1434,7 @@ function teamKeys(abbreviation: string, name: string): Set<string> {
 }
 
 /** Where each NFL team is from, as a challenge names it. */
-export const LOCATIONS: Readonly<Record<string, string>> = {
+const LOCATIONS: Readonly<Record<string, string>> = {
   ARI: "Arizona", ATL: "Atlanta", BAL: "Baltimore", BUF: "Buffalo", CAR: "Carolina", CHI: "Chicago", CIN: "Cincinnati", CLE: "Cleveland", DAL: "Dallas",
   DEN: "Denver", DET: "Detroit", GB: "Green Bay", HOU: "Houston", IND: "Indianapolis", JAX: "Jacksonville", KC: "Kansas City", LV: "Las Vegas",
   LAC: "Los Angeles Chargers", LAR: "Los Angeles Rams", MIA: "Miami", MIN: "Minnesota", NE: "New England", NO: "New Orleans", NYG: "New York Giants",

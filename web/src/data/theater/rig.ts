@@ -35,7 +35,6 @@ export interface RigVector {
 }
 
 export const vec = (x: number, y: number, z: number): RigVector => ({ x, y, z });
-export const ZERO: RigVector = vec(0, 0, 0);
 export const plus = (a: RigVector, b: RigVector): RigVector => vec(a.x + b.x, a.y + b.y, a.z + b.z);
 export const minus = (a: RigVector, b: RigVector): RigVector => vec(a.x - b.x, a.y - b.y, a.z - b.z);
 export const times = (a: RigVector, k: number): RigVector => vec(a.x * k, a.y * k, a.z * k);
@@ -158,7 +157,7 @@ export const rigArm = ({ swing = 0, spread = 0.12, turn = 0, bend = 0.18 }: Part
 const ARM = rigArm();
 
 /** The upper arm's and the forearm's directions, for the arm on side `side` (1 left, −1 right). */
-export function armBones(a: RigArm, side: number): { upper: RigVector; fore: RigVector } {
+function armBones(a: RigArm, side: number): { upper: RigVector; fore: RigVector } {
   const k = clamp(a.bend, 0, Rig.fold);
   const upper = vec(Math.sin(a.swing), 0, -Math.cos(a.swing));
   const fore = vec(Math.sin(a.swing + k), 0, -Math.cos(a.swing + k));
@@ -315,7 +314,7 @@ export function over(a: RigPose, o: RigPose, u: number, moving: number): RigPose
 }
 
 /** A weighted sum of poses (the weights summing to one): a blend, or a spline through keys. Elbows stay between straight and folded. */
-export function sum(terms: readonly (readonly [RigPose, number])[]): RigPose {
+function sum(terms: readonly (readonly [RigPose, number])[]): RigPose {
   const p = zeroPose();
   for (const [q, w] of terms) if (w !== 0) addPose(p, q, w);
   p.leftArm.bend = clamp(p.leftArm.bend, 0, Rig.fold);

@@ -656,7 +656,7 @@ export class OddsFeed {
  * the move), not a diagonal across it; after a stretch nobody saw (a `GAP`),
  * the new line just starts, moved or not. Null: nothing to add. (OddsFeed.publish)
  */
-export function publish(points: readonly PricePoint[], price: number, t: number): PricePoint[] | null {
+function publish(points: readonly PricePoint[], price: number, t: number): PricePoint[] | null {
   const last = points.at(-1);
   const out = [...points];
   if (last) {
@@ -682,7 +682,7 @@ export function latestTick(snapshot: OddsSnapshot, until: number | null = null):
 }
 
 /** The snapshot's ticks past `p`, oldest first. */
-export function ticksAfter(snapshot: OddsSnapshot, p: number, limit = 240): number[] {
+function ticksAfter(snapshot: OddsSnapshot, p: number, limit = 240): number[] {
   const out = new Set<number>();
   for (const points of Object.values(snapshot.series)) {
     if (!points) continue;
@@ -699,7 +699,7 @@ export function ticksAfter(snapshot: OddsSnapshot, p: number, limit = 240): numb
 }
 
 /** The history to ask for: before a game, the last day; else from half an hour before the earlier of the market's and the game's start, to now (a final: six hours from the start at most). */
-export function historyRange(game: OddsGame, market: Pick<Market, "start">, now: number): { from: number; to: number } {
+function historyRange(game: OddsGame, market: Pick<Market, "start">, now: number): { from: number; to: number } {
   if (game.state === "scheduled") return { from: now - 86_400_000, to: now };
   const from = Math.min(market.start ?? game.start, game.start) - 30 * MINUTE;
   const to = game.state === "final" ? Math.min(now, game.start + 6 * 3_600_000) : now;

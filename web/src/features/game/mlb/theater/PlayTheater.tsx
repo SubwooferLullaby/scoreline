@@ -142,7 +142,7 @@ const subscribeReduce = (listener: () => void) => {
 };
 
 /** The system's Reduce Motion, live. */
-export function usePrefersReducedMotion(): boolean {
+function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribeReduce, () => reduceQuery?.matches ?? false, () => false);
 }
 

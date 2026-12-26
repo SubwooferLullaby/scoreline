@@ -117,7 +117,7 @@ function lerpRect(a: Rect, b: Rect, s: number): Rect {
 }
 
 export const midX = (r: Rect) => r.x + r.width / 2;
-export const midY = (r: Rect) => r.y + r.height / 2;
+const midY = (r: Rect) => r.y + r.height / 2;
 export const maxX = (r: Rect) => r.x + r.width;
 export const maxY = (r: Rect) => r.y + r.height;
 

@@ -23,7 +23,7 @@ export interface BaseballFielders {
 export const NO_FIELDERS: BaseballFielders = { positions: {}, pitchers: {}, pitching: {}, men: {} };
 
 /** A place in the field by its abbreviation, and back. */
-export const PLACES: Readonly<Record<string, number>> = { P: 1, C: 2, "1B": 3, "2B": 4, "3B": 5, SS: 6, LF: 7, CF: 8, RF: 9 };
+const PLACES: Readonly<Record<string, number>> = { P: 1, C: 2, "1B": 3, "2B": 4, "3B": 5, SS: 6, LF: 7, CF: 8, RF: 9 };
 export const PLACE_NAMES: Readonly<Record<number, string>> = { 1: "P", 2: "C", 3: "1B", 4: "2B", 5: "3B", 6: "SS", 7: "LF", 8: "CF", 9: "RF" };
 
 export function baseballFielders(summary: JSONValue, side: (teamID: string | undefined) => Side | null): BaseballFielders {

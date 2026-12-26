@@ -56,7 +56,7 @@ type AnyQuery = Query<any, any, any, any>; // eslint-disable-line @typescript-es
  * less than 1 while the latest outcome is a failure, even for a query first
  * seen mid-streak.
  */
-export function failureStreak<T>(query: AnyQuery, failed?: (data: T) => boolean): number {
+function failureStreak<T>(query: AnyQuery, failed?: (data: T) => boolean): number {
   const s = query.state;
   const badData = s.data !== undefined && failed?.(s.data as T) === true;
   const latestFailed = s.status === "error" || s.errorUpdatedAt > s.dataUpdatedAt || badData;

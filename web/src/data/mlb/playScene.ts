@@ -69,7 +69,7 @@ export type Kind =
   | { readonly type: "strikeout"; readonly looking: boolean }
   | { readonly type: "walk"; readonly intentional: boolean };
 
-export const kindOf = (type: SimpleKind): Kind => ({ type });
+const kindOf = (type: SimpleKind): Kind => ({ type });
 
 /** The pitch that decided it. */
 export interface ScenePitch {
@@ -735,7 +735,7 @@ const typeOf = (entry: unknown) => str(at(entry, "type", "type"));
 // MARK: - Parsing
 
 /** The newest play on the field in a run of plays (lineup changes and the inning's bookkeeping aren't plays). */
-export function latest(plays: readonly unknown[], side: SideOf, names: Readonly<Record<string, string>> = {}): PlayScene | null {
+function latest(plays: readonly unknown[], side: SideOf, names: Readonly<Record<string, string>> = {}): PlayScene | null {
   for (let index = plays.length - 1; index >= 0; index--) {
     if (typeOf(plays[index]) !== "play-result") continue;
     const scene = parse(plays, index, side, names);
@@ -899,7 +899,7 @@ export function parse(plays: readonly unknown[], index: number, side: SideOf, na
  * (from the box score's names, else the text's opening words), and how many
  * trips he'd already made in that half. Null for a runner's play: nobody batted.
  */
-export function appearance(
+function appearance(
   plays: readonly unknown[],
   index: number,
   text: string,
@@ -937,7 +937,7 @@ export function appearance(
  * during (its batter from the at-bat's pitches, his name from the box
  * score's), and which of the at-bat's runner's plays it is.
  */
-export function during(plays: readonly unknown[], index: number, earlier: readonly unknown[], names: Readonly<Record<string, string>>): Appearance | null {
+function during(plays: readonly unknown[], index: number, earlier: readonly unknown[], names: Readonly<Record<string, string>>): Appearance | null {
   let batter: string | null = null;
   for (const e of earlier) {
     batter = participant(e, "batter");
@@ -992,7 +992,7 @@ export function isPlay(entry: unknown): boolean {
 }
 
 /** The result's kind, from ESPN's structured type; null for a play that isn't one on the field (a substitution). */
-export function kind(type: string, text: string, doublePlay: boolean, triplePlay: boolean): Kind | null {
+function kind(type: string, text: string, doublePlay: boolean, triplePlay: boolean): Kind | null {
   const t = type.toLowerCase();
   if (t === "" || ["lineup", "substitut", "pitching-change", "defensive-switch", "start-", "end-"].some((s) => t.includes(s))) return null;
   if (triplePlay || t.includes("triple-play")) return kindOf("triplePlay");
@@ -1028,7 +1028,7 @@ export function kind(type: string, text: string, doublePlay: boolean, triplePlay
 }
 
 /** Outs a play of this kind makes, when the play before isn't at hand. */
-export function expectedOuts(k: Kind): number {
+function expectedOuts(k: Kind): number {
   switch (k.type) {
     case "groundOut":
     case "flyOut":
@@ -1052,7 +1052,7 @@ export function expectedOuts(k: Kind): number {
 }
 
 /** Scorer's numbers by the scorer's names for the positions. */
-export const POSITIONS: readonly (readonly [string, number])[] = [
+const POSITIONS: readonly (readonly [string, number])[] = [
   ["pitcher", 1],
   ["catcher", 2],
   ["first baseman", 3],
@@ -1074,7 +1074,7 @@ export interface FielderChain {
  * A deflection isn't a fielding credit; the fielder named for an error is
  * the error, not the chain.
  */
-export function fieldersFromScorer(text: string): FielderChain {
+function fieldersFromScorer(text: string): FielderChain {
   const found: { at: number; number: number }[] = [];
   for (const [name, number] of POSITIONS) {
     let from = 0;
@@ -1117,7 +1117,7 @@ const WORDS: Readonly<Record<string, number>> = {
  * The short text's positions: "Turang grounded out to shortstop." → [6]; a
  * relay clause, "…, second to shortstop to first, …" → [4, 6, 3].
  */
-export function fieldersFromText(text: string): FielderChain {
+function fieldersFromText(text: string): FielderChain {
   const parts = clauses(text);
   let error: number | null = null;
   const m = /error by (pitcher|catcher|first baseman|second baseman|third baseman|shortstop|left fielder|center fielder|right fielder)/.exec(text);
@@ -1135,7 +1135,7 @@ export function fieldersFromText(text: string): FielderChain {
 }
 
 /** A play's text in clauses: at commas, and at sentence ends (not after "Jr." mid-sentence). */
-export function clauses(text: string): string[] {
+function clauses(text: string): string[] {
   return text
     .split(/,\s*|\.(?=\s+[A-Z]|\s*$)/)
     .map((s) => s.trim())
@@ -1174,7 +1174,7 @@ export function participant(entry: unknown, role: string): string | null {
  * The home team takes the lead in the bottom of the 9th or later: the game
  * is over. A scoring result's score fields are the score after it.
  */
-export function walkOff(entry: unknown): boolean {
+function walkOff(entry: unknown): boolean {
   if (str(at(entry, "period", "type"))?.toLowerCase().startsWith("bot") !== true) return false;
   const inning = iv(at(entry, "period", "number"));
   const home = iv(at(entry, "homeScore"));
@@ -1209,7 +1209,7 @@ export function surname(name: string): string {
  * When it can't, the batter makes his own out, runs go to the lead runners
  * and outs to the trailing (forced) ones.
  */
-export function movements(
+function movements(
   k: Kind,
   air: boolean,
   before: ReadonlyMap<number, string>,

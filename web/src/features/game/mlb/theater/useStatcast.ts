@@ -34,7 +34,7 @@ const RETRY_MS = 5_000;
 /** A play this recent is still worth asking for (Statcast posts a few seconds after ESPN; ESPN 15–45 s after the play). */
 const RECENT_MS = 120_000;
 /** LiveFeeds.swift `BaseballFeed.measureHold`: how long a new play waits for MLB's account before it replays. */
-export const MEASURE_HOLD_MS = 3_000;
+const MEASURE_HOLD_MS = 3_000;
 
 function isMLB(event: ScoreEvent): boolean {
   return event.ref?.kind === "espn" && event.ref.sport === "baseball" && event.ref.path.endsWith("/mlb");
@@ -107,7 +107,7 @@ export function useMeasuredTheater(event: ScoreEvent, state: TheaterState): Thea
 const NO_NUMBERS: Readonly<Record<string, string>> = {};
 
 /** Statcast.swift `StatcastStore.liveInterval`: MLB's at-bat under way, no more often than this. */
-export const LIVE_POLL_MS = 4_500;
+const LIVE_POLL_MS = 4_500;
 
 /**
  * MLB's at-bats for the theater's timeline (LiveFeeds.swift `BaseballFeed`'s

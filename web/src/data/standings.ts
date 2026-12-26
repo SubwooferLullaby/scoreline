@@ -15,10 +15,9 @@ import type { Fetcher } from "./http";
 import { espnPath } from "./leagues";
 import { enDash, ordinal, spokenRecord } from "./format";
 import { isKnockout, type League, type ScoreEvent } from "./models";
-import { rankingsPath, standingsPath } from "./schedule";
 import { espnTeamID } from "./teams";
 
-export const ESPN_STANDINGS = "https://site.api.espn.com/apis/v2/sports";
+const ESPN_STANDINGS = "https://site.api.espn.com/apis/v2/sports";
 const NBA_PATH = "basketball/nba";
 
 // MARK: - Rows
@@ -268,7 +267,7 @@ export interface LiveResult {
   readonly score: string;
 }
 
-export function liveResult(scored: number, conceded: number): LiveResult {
+function liveResult(scored: number, conceded: number): LiveResult {
   return {
     points: scored > conceded ? 3 : scored === conceded ? 1 : 0,
     won: scored > conceded ? 1 : 0,
@@ -446,7 +445,7 @@ export const atLeast = (w: WidthClass, min: WidthClass) => WIDTH_ORDER[w] >= WID
 
 export type TableColumn = "played" | "won" | "drawn" | "lost" | "goalsFor" | "goalsAgainst" | "goalDifference" | "points";
 
-export const TABLE_COLUMNS: readonly TableColumn[] = ["played", "won", "drawn", "lost", "goalsFor", "goalsAgainst", "goalDifference", "points"];
+const TABLE_COLUMNS: readonly TableColumn[] = ["played", "won", "drawn", "lost", "goalsFor", "goalsAgainst", "goalDifference", "points"];
 
 export const COLUMN_TITLE: Readonly<Record<TableColumn, string>> = {
   played: "P",
@@ -584,7 +583,7 @@ export function liveScores(events: readonly ScoreEvent[]): Record<string, string
 }
 
 /** "W5" in words. */
-export function spokenStreak(streak: string): string {
+function spokenStreak(streak: string): string {
   const first = streak[0];
   const n = Number.parseInt(streak.slice(1), 10);
   if (!first || !Number.isFinite(n)) return `streak ${streak}`;

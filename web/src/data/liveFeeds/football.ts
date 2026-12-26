@@ -28,7 +28,7 @@ import { FeedLooks, liveScore, playIDFromRef, teamIDFromRef, type LiveScore } fr
 // MARK: - Geometry (FootballGeometry: shared with the tiles, so the two never disagree)
 
 /** ESPN counts yard lines from the home goal line; x runs from the top team's (0…100). */
-export const fieldX = (yardLine: number, topIsHome: boolean): number => (topIsHome ? yardLine : 100 - yardLine);
+const fieldX = (yardLine: number, topIsHome: boolean): number => (topIsHome ? yardLine : 100 - yardLine);
 
 /** Whether the line to gain is at or past the goal line ("1st & Goal"). */
 export function goalToGo(yardLine: number, distance: number, homeHasBall: boolean): boolean {
@@ -75,7 +75,7 @@ export interface DrivePlay {
 }
 
 /** A gain this long is a big play (LMD §1.3). */
-export const BIG_PLAY_YARDS = 20;
+const BIG_PLAY_YARDS = 20;
 
 /** A pass or rush of 20+ yards (and not a penalty). */
 export const bigPlay = (play: DrivePlay): boolean => play.yards >= BIG_PLAY_YARDS && play.kind !== "penalty";
@@ -212,7 +212,7 @@ export const teamSide = (teams: FootballTeams, id: string | null | undefined): S
 const NOT_PLAYS = new Set(["Official Timeout", "Timeout", "End Period", "End of Half", "End of Game", "Two-minute warning", "Coin Toss", "End of Regulation"]);
 
 /** "…/drives/4018730161?lang=en" → "4018730161". */
-export function driveIDFromRef(ref: string | null | undefined): string | null {
+function driveIDFromRef(ref: string | null | undefined): string | null {
   if (!ref) return null;
   const i = ref.indexOf("/drives/");
   if (i < 0) return null;
@@ -351,7 +351,7 @@ export function footballSeason(date: number): number {
  * ESPN sent it; the theater reads it (`FootballDepthChart.from`), so the
  * lane never loads the theater's parser.
  */
-export function holdsSlots(json: JSONValue): boolean {
+function holdsSlots(json: JSONValue): boolean {
   return arr(at(json, "items")).some((group) => {
     const positions = at(group, "positions");
     return positions != null && typeof positions === "object" && !Array.isArray(positions) && Object.keys(positions).length > 0;

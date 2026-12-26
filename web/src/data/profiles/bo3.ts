@@ -60,7 +60,7 @@ export function mapName(raw: string | null): string {
   return known[raw] ?? raw.replaceAll("de_", "").replace(/\S+/g, (w) => w.slice(0, 1).toUpperCase() + w.slice(1).toLowerCase());
 }
 
-export function ageFrom(birth: number | null, now = Date.now()): number | null {
+function ageFrom(birth: number | null, now = Date.now()): number | null {
   if (birth == null) return null;
   const a = new Date(birth);
   const n = new Date(now);

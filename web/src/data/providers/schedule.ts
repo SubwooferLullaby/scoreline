@@ -22,7 +22,7 @@ import { abbreviate, TIER } from "./counterStrike";
 import { EASTERN, isAwarded, parseESPNResult, settle, shortSeriesSummary } from "../results";
 import { scheduleItem, scheduleTeam, type CalendarWeek, type ScheduleCalendar, type ScheduleItem, type ScheduleStatus, type ScheduleTeam, type StartTime } from "../schedule";
 
-export const ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports";
+const ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports";
 const DAY = 86_400_000;
 
 /** What a scoreboard request covers. There's deliberately no range. */
@@ -36,8 +36,8 @@ export const windowKey = (w: BoardWindow): string =>
   w.kind === "day" ? `d:${compactDay(w.day)}` : w.kind === "month" ? `m:${w.year}-${w.month}` : w.kind === "week" ? `w:${w.seasonType}-${w.number}` : "u";
 
 /** Soccer leagues whose far-off kickoffs are placeholders until the TV picks. */
-export const PROVISIONAL_LEAGUES = new Set(["eng.1", "eng.2"]);
-export const PROVISIONAL_HORIZON = 42 * DAY;
+const PROVISIONAL_LEAGUES = new Set(["eng.1", "eng.2"]);
+const PROVISIONAL_HORIZON = 42 * DAY;
 
 export function scoreboardURL(path: string, window: BoardWindow): string {
   const items: string[] = [];
@@ -150,11 +150,6 @@ export function weekAfter(c: ScheduleCalendar | null, week: CalendarWeek): Calen
   return i >= 0 && i + 1 < weeks.length ? weeks[i + 1]! : null;
 }
 
-export function weekBefore(c: ScheduleCalendar | null, week: CalendarWeek): CalendarWeek | null {
-  const weeks = c?.weeks ?? [];
-  const i = weeks.findIndex((w) => w.number === week.number && w.seasonType === week.seasonType);
-  return i > 0 ? weeks[i - 1]! : null;
-}
 
 // MARK: - Parsing
 
@@ -343,7 +338,7 @@ export function scheduleEvent(e: JSONValue, path: string, league: string, sport:
 }
 
 /** National networks first (up to three), from either response shape. */
-export function networks(c: JSONValue): string[] {
+function networks(c: JSONValue): string[] {
   const national: string[] = [];
   const other: string[] = [];
   for (const b of arr(at(c, "broadcasts"))) {
@@ -428,7 +423,7 @@ export function groupLeague(item: ScheduleItem): string {
 export const BO3_API = "https://api.bo3.gg/api/v1";
 
 /** Rounds an instant down to the hour, so a time-windowed query is cacheable (ARCHITECTURE.md § the allowlist). */
-export function hourFloor(ms: number): number {
+function hourFloor(ms: number): number {
   return Math.floor(ms / 3_600_000) * 3_600_000;
 }
 

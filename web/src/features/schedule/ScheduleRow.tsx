@@ -19,7 +19,7 @@ import { Link } from "react-router";
 import { gameHref } from "../../data/gameHref";
 import { Icon, LiveStatus } from "../../design/components";
 import { clockTime, countdown, enDash, isDelayed, spokenEventStatus, spokenResult } from "../../data/format";
-import { competitorKey, stepsBack, type Competitor, type ScoreEvent } from "../../data/models";
+import { stepsBack, type Competitor, type ScoreEvent } from "../../data/models";
 import { RED_CARD, resultSecondLine } from "../../data/results";
 import { isField, startDate, type ScheduleItem } from "../../data/schedule";
 import { useNow } from "../../state/clock";
@@ -258,7 +258,7 @@ function Caption({ text, tags }: { text: string; tags?: readonly string[] }) {
  * result, its knockout context, else (Show Details) its scorers, decisions
  * or performers; otherwise competition and notes.
  */
-export function captionLine(item: ScheduleItem, event: ScoreEvent, showsCompetition: boolean, details: boolean): string | null {
+function captionLine(item: ScheduleItem, event: ScoreEvent, showsCompetition: boolean, details: boolean): string | null {
   if (event.state === "live" && event.liveLine) return event.liveLine;
   const competition = showsCompetition ? item.competition : null;
   if (item.result && event.state === "final") {
@@ -328,7 +328,7 @@ function StatusColumn({ item, event, networks }: { item: ScheduleItem; event: Sc
   return <ScheduledStatus item={item} event={event} networks={networks} />;
 }
 
-export function finalText(item: ScheduleItem, event: ScoreEvent): string {
+function finalText(item: ScheduleItem, event: ScoreEvent): string {
   if (item.result?.label) return item.result.label;
   if (item.status === "postponed") return "Postponed";
   if (item.status === "canceled") return "Canceled";
@@ -410,7 +410,7 @@ export function resultShort(item: ScheduleItem): string | null {
 const spokenDay = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
 
 /** What a screen reader says for a row (ScheduleSpeech.row). */
-export function spokenRow(item: ScheduleItem, event: ScoreEvent, showsCompetition = true): string {
+function spokenRow(item: ScheduleItem, event: ScoreEvent, showsCompetition = true): string {
   const parts: string[] = [];
   if (item.top && item.bottom) parts.push(`${item.top.name} ${item.sport === "soccer" || item.sport === "esports" ? "versus" : "at"} ${item.bottom.name}`);
   else if (item.title) {
@@ -485,16 +485,5 @@ export function tooltip(item: ScheduleItem): string {
   return lines.filter(Boolean).join("\n");
 }
 
-/** Copy: "AVL 2–1 MNC · FT · Jackson 6', 60' · Haaland 52'". */
-export function copyText(item: ScheduleItem): string {
-  const r = item.result;
-  const parts = [resultShort(item)];
-  if (r) {
-    parts.push([r.label, resultSecondLine(r)].filter(Boolean).join(" "));
-    if (r.context) parts.push(r.context);
-    if (r.details) parts.push(r.details.replaceAll(`${RED_CARD} `, "Red card "));
-  }
-  return parts.filter(Boolean).join(" · ");
-}
 
-export { competitorKey };
+;

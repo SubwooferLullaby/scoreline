@@ -45,7 +45,7 @@ export function bo3Photo(url: string | null, size: PhotoSize): string | null {
 }
 
 /** The hero's size of a bo3.gg photo, from the original or a list's thumbnail. */
-export function bo3HeroPhoto(url: string | null): string | null {
+function bo3HeroPhoto(url: string | null): string | null {
   if (!url || host(url) !== "image-proxy.bo3.gg") return bo3Photo(url, "hero");
   return `https://image-proxy.bo3.gg${path(url)}?w=240&h=240`;
 }
@@ -59,8 +59,6 @@ export function isFotMobPhoto(url: string | null | undefined): boolean {
   return host(url)?.includes("fotmob") === true;
 }
 
-/** The hero's photo, 76pt across. */
-export const HERO_PHOTO_SIZE = 76;
 
 export type PhotoCrop = "cutout" | "portrait";
 

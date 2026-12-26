@@ -47,7 +47,7 @@ import type { SoccerFeed } from "../../../../data/liveFeeds/soccer";
 import { dress, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { SoccerAddedTime } from "../../../../data/soccer";
 import { addedShowing, eventBeat, PitchFacing, sameSoccerIdle, soccerEvents, soccerIdle, soccerIdleScript, SoccerStatus, turnedScene, type SoccerIdle, type SoccerNames, type SoccerStatusTag } from "../../../../data/theater/soccerIdle";
-import { goalOf, lineupsOn, scored, type SoccerScene, type SoccerTheaterState } from "../../../../data/theater/soccerScene";
+import { goalOf, lineupsOn, scored, type SoccerTheaterState } from "../../../../data/theater/soccerScene";
 import { SoccerScript } from "../../../../data/theater/soccerScript";
 import { GoalCelebration, idleKeyMan, PitchProjection, sentences, soccerBridge, soccerCast, soccerKey, soccerShown, SoccerTheaterWatch } from "../../../../data/theater/soccerTheater";
 import type { Side } from "../../../../data/models";

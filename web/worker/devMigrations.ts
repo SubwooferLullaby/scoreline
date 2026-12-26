@@ -10,7 +10,7 @@
 const FILES = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
 
 /** A migration file's statements: comment lines dropped, split at each `;` that ends a line. */
-export function statements(sql: string): string[] {
+function statements(sql: string): string[] {
   return sql
     .split("\n")
     .filter((line) => !line.trimStart().startsWith("--"))

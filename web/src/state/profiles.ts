@@ -327,7 +327,7 @@ export interface PlayerView {
 }
 
 /** The bio while it loads: what the link knew. */
-export function linkBio(ref: PlayerRef): Bio {
+function linkBio(ref: PlayerRef): Bio {
   return { ...emptyBio(ref.name), photo: ref.photo, team: ref.team, jersey: ref.jersey, positionAbbreviation: ref.position, country: ref.country };
 }
 
@@ -545,7 +545,7 @@ export function prefetchPlayer(ref: PlayerRef): void {
   if (photo && !frugal()) preloadPhoto(photo);
 }
 
-export { isPhotoLoaded, isPhotoMissing, markPhoto, preloadPhoto } from "./profilePhotos";
+;
 
 // MARK: - Page session (ProfileStore.swift `PageSession`)
 

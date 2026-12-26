@@ -95,56 +95,6 @@
   color: var(--label-secondary);
 }
 
-/* MARK: Rows (ListRowStyle: a quiet gray under the pointer, the accent from the keys) */
-
-.row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: calc(10 * var(--pt));
-  width: calc(100% - 12 * var(--pt));
-  margin: 0 calc(6 * var(--pt));
-  padding: calc(7 * var(--pt)) calc(8 * var(--pt));
-  border-radius: var(--radius-row);
-  text-align: left;
-  color: var(--label);
-  scroll-margin-block: calc(140 * var(--pt)) calc(12 * var(--pt));
-}
-
-.row[data-lit="pointer"],
-.row[data-selected="true"] {
-  background: var(--fill-hover);
-}
-
-.row:active {
-  background: var(--fill-press);
-}
-
-.row[data-lit="keyboard"] {
-  background: var(--accent-fill);
-  box-shadow: inset 0 0 0 1px var(--accent-ring);
-}
-
-.row:focus-visible {
-  outline-offset: calc(-2 * var(--pt));
-}
-
-.rowChevron {
-  flex: none;
-  color: var(--label-tertiary);
-  transition: transform var(--dur-quick) var(--ease-out);
-}
-
-.row[aria-expanded="true"] .rowChevron {
-  transform: rotate(90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rowChevron {
-    transition: none;
-  }
-}
-
 /* MARK: Skeleton (static: placeholders never shimmer) */
 
 .skeleton {

@@ -137,16 +137,6 @@
   transition: transform var(--dur-standard) var(--ease-out);
 }
 
-/* MARK: Wall (climbing) */
-
-.wall {
-  display: flex;
-  align-items: center;
-  gap: calc(6 * var(--pt));
-  font-size: var(--text-caption);
-  color: var(--label-secondary);
-}
-
 /* MARK: Moments (each a layer that exists only while it plays; opacity and transform only) */
 
 /* A touchdown lights the end zone it went into: in on the fade, hold, a slow decay (TileFlash). */

@@ -40,7 +40,6 @@ import {
   playerLine,
   playLabel,
   playPoint,
-  positioned,
   rim,
   scoreLine,
   shooting,
@@ -561,5 +560,3 @@ function PinnedLine({ name, player, numbers, when, streak, onClear }: { name: st
   );
 }
 
-/** Whether a court play can be drawn (the trail's), re-exported for the page's tests. */
-export const drawable = positioned;

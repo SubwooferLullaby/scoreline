@@ -22,7 +22,7 @@ import { SwissLadder } from "./SwissLadder";
 import styles from "./Brackets.module.css";
 
 /** The source a bracket path names (`bracketPath` in data/schedule.ts), or null. */
-export function parseBracketSource(league: string | undefined, id: string | undefined, search: URLSearchParams): BracketSource | null {
+function parseBracketSource(league: string | undefined, id: string | undefined, search: URLSearchParams): BracketSource | null {
   if (!league || !id) return null;
   if (league === "cs2") return { kind: "csTournament", slug: id, name: search.get("name") ?? "Tournament" };
   const year = Number(id);

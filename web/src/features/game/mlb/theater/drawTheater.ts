@@ -609,7 +609,7 @@ export function drawFrame(ctx: Ctx, f: FieldProjection, input: FrameInputs): voi
 }
 
 /** Each figure's spot on screen at t, through the camera, no posing: what the pointer hits. */
-export function playFigures(f: FieldProjection, script: PlayScript, t: number): HitFigure[] {
+function playFigures(f: FieldProjection, script: PlayScript, t: number): HitFigure[] {
   return script.actors.flatMap((actor, index) => {
     if (!(actor.opacity(t) > 0.01)) return [];
     const lens = RigLens.field(f, actor.position(t));
@@ -629,7 +629,7 @@ export function worldFigures(f: FieldProjection, world: PlayWorld): HitFigure[] 
 }
 
 /** Each figure's spot on screen at t and the ball's, through the camera, no posing (PlayFrame.spots): what a tag keeps clear of. */
-export function playSpots(script: PlayScript, t: number, size: Size): TheaterSpots {
+function playSpots(script: PlayScript, t: number, size: Size): TheaterSpots {
   const f = new FieldProjection(size, script.camera.frame(t));
   const ball = script.ballOpacity(t) > 0.01 ? script.ball(t) : null;
   return { figures: playFigures(f, script, t), ball: ball ? f.at(ball) : null };
@@ -1006,7 +1006,7 @@ const UMPIRES = { light: umpire("light"), dark: umpire("dark") } as const;
  * the finish): a full swing; a check swing, started and held up short of the
  * zone; a practice swing, easy, halfway and back. Null: none.
  */
-export function swingPhase(a: Actor, t: number): number | null {
+function swingPhase(a: Actor, t: number): number | null {
   const bump = (start: number, rise: number, hold: number, fall: number) => Rig.smooth((t - start) / rise) * (1 - Rig.smooth((t - start - rise - hold) / fall));
   if (a.swing != null) return Math.min(Math.max((t - (a.swing - 0.09)) / 0.24, 0), 1);
   if (a.check != null && t > a.check - 0.1) return 0.3 * bump(a.check - 0.1, 0.11, 0.06, 0.35);
@@ -1015,20 +1015,20 @@ export function swingPhase(a: Actor, t: number): number | null {
 }
 
 /** Back into his stance after a swing he missed or fouled (one he ran on, he dropped the bat). */
-export function recovery(a: Actor, t: number): number {
+function recovery(a: Actor, t: number): number {
   if (a.swing == null || a.dropsBat != null) return 0;
   return Rig.smooth((t - a.swing - 0.75) / 0.5);
 }
 
 /** In any of these windows at t, eased in and out over `ramp`. */
-export function within(windows: readonly { readonly lower: number; readonly upper: number }[], t: number, ramp: number): number {
+function within(windows: readonly { readonly lower: number; readonly upper: number }[], t: number, ramp: number): number {
   let best = 0;
   for (const w of windows) best = Math.max(best, Rig.smooth((t - w.lower) / ramp) * (1 - Rig.smooth((t - w.upper) / ramp)));
   return best;
 }
 
 /** An umpire's call as a pose, and how long he holds it: the punch-out and safe longest. */
-export function callPose(kind: Signal["kind"]): [RigPose, number] {
+function callPose(kind: Signal["kind"]): [RigPose, number] {
   switch (kind) {
     case "strike":
       return [BaseballPoses.strikeCall, 0.35];
@@ -1412,7 +1412,7 @@ function drawFlashes(ctx: Ctx, f: FieldProjection, { script, t, teams, ink }: Fr
 const land = (x: number) => (x >= 1 ? 1 : Math.min(criticalSpring(0.32, x), 1));
 
 /** The banner's point under the headline, where its confetti comes off. */
-export function bannerAnchor(size: Size, pt: number): Point {
+function bannerAnchor(size: Size, pt: number): Point {
   return { x: size.width / 2, y: Math.max(size.height * 0.055, 9 * pt) * 0.7 + Math.min(Math.max(Math.max(size.height, 120) * 0.13, 17 * pt), 40 * pt) * 0.6 };
 }
 

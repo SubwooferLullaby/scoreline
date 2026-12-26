@@ -330,8 +330,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cell:active,
-  .mark:active {
+  .cell:active {
     transform: none;
   }
 }

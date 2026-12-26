@@ -32,7 +32,7 @@ export function theaterPerson(name: string, last: string | null = null, number: 
  * Jones Garcia, a two-word surname the full name can't tell), else the full
  * name's.
  */
-export function athletePerson(a: JSONValue, number: string | null = null, position: string | null = null): TheaterPerson | null {
+function athletePerson(a: JSONValue, number: string | null = null, position: string | null = null): TheaterPerson | null {
   const name = str(at(a, "displayName")) ?? str(at(a, "fullName"));
   if (!name) return null;
   const short = str(at(a, "shortName"));

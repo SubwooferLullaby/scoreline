@@ -397,7 +397,7 @@ function Crosshair({ x, split, layout, lines }: { x: number; split: OddsSplit | 
 }
 
 /** "Held, 7:42 PM. GSW, 62 percent. MIN, 38 percent." (OddsScrubAccessibility.reading) */
-export function scrubReading(data: OddsChartData, lines: readonly OddsLine[], moment: number | null, pinned: boolean, active: boolean): string {
+function scrubReading(data: OddsChartData, lines: readonly OddsLine[], moment: number | null, pinned: boolean, active: boolean): string {
   const at = moment ?? data.now ?? data.domain.to;
   const state = pinned ? "Held" : active ? "" : "Latest";
   const lead = [state, wallTime.format(at)].filter((x) => x !== "").join(", ");

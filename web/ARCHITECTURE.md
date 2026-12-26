@@ -592,7 +592,7 @@ All three reuse the baseball theater's parts as the Mac does (`data/mlb`: `Field
 
 | Swift | Web |
 | --- | --- |
-| TheaterEngine.swift | `data/theater/theaterEngine.ts` (ActorID, PlayAnchor, TheaterTiming, MotionLimits by role, MotionKey, Cue, WorldState, TheaterCurve, TheaterHash) |
+| TheaterEngine.swift | `data/theater/theaterEngine.ts` (ActorID, PlayAnchor, TheaterTiming, MotionLimits by role, MotionKey, Cue, WorldState, TheaterCurve) |
 | TheaterAnchors.swift | `data/theater/theaterAnchors.ts` (AnchorSolver: running-clock stretches, a stoppage's plays placed back from the restart, the sport's gaps, weighted isotonic regression by pool-adjacent-violators, the frozen prefix) |
 | TheaterMotion.swift | `data/theater/theaterMotion.ts` (Quintic, MotionPath, travel, brake, steer, shortestTravel, violations, collisions) |
 | TheaterCamera.swift | `data/theater/theaterCamera.ts` (CameraOperator, YawRule; basketball's rule is `basketballYaw` in basketballClips.ts, so the core loads no court) |

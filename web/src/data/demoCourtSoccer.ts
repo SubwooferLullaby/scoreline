@@ -35,8 +35,8 @@ type Entry = Record<string, unknown>;
 const get = (v: unknown, ...keys: (string | number)[]): unknown => keys.reduce<unknown>((x, k) => (x as Record<string | number, unknown> | undefined)?.[k], v);
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v) || 0);
 
-export const NBA_GAME = "401909869";
-export const SOCCER_GAME = "401879256";
+const NBA_GAME = "401909869";
+const SOCCER_GAME = "401879256";
 
 /** Starting offsets from the URL (`&nba=`, `&soccer=`), kept for the tab like `?demo`; `&broadcast` with `?demo`. */
 export function rememberOffsets(params: URLSearchParams): void {

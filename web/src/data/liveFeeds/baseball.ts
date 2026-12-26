@@ -58,7 +58,7 @@ export interface BaseballUpdate {
 const PAGE_SIZE = 25;
 const WINDOW_SIZE = 80;
 /** A quiet game's plays are read again this often, for ESPN's rewrites. */
-export const REREAD_MS = 20_000;
+const REREAD_MS = 20_000;
 /** A play this fresh when the page opens still replays (ESPN publishes plays 15–45 s after they happen). */
 export const RECENT_MS = 60_000;
 

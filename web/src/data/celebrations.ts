@@ -25,8 +25,6 @@ import { decisive, Tier, type LiveMoment } from "./moments";
 /** How much a live page celebrates (Settings, Live Games). */
 export type CelebrationLevel = "full" | "subtle" | "off";
 
-/** Between particle bursts (confetti, fireworks), per page. */
-export const COOLDOWN_MS = 10_000;
 /** The most particles one burst draws in a frame. */
 export const PARTICLE_CAP = 36;
 
@@ -76,9 +74,9 @@ export const houseCurve = bezier(0.23, 1, 0.32, 1);
 /** A band moving across a surface (Motion.sweep's curve). */
 export const sweepCurve = bezier(0.77, 0, 0.175, 1);
 /** SwiftUI's `.easeInOut` (Motion.settle). */
-export const settleCurve = bezier(0.42, 0, 0.58, 1);
+const settleCurve = bezier(0.42, 0, 0.58, 1);
 /** SwiftUI's `.easeOut`. */
-export const easeOutCurve = bezier(0, 0, 0.58, 1);
+const easeOutCurve = bezier(0, 0, 0.58, 1);
 
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
 const curve = (x: number) => houseCurve(clamp01(x));
@@ -122,7 +120,7 @@ export type Effect =
 export const sparks = (rays: number, length: number, base = 3): Effect => ({ kind: "sparks", rays, length, base });
 
 /** Confetti and fireworks: the effects the 10 s cooldown governs. */
-export const isBurst = (e: Effect): boolean => e.kind === "confetti" || e.kind === "fireworks";
+const isBurst = (e: Effect): boolean => e.kind === "confetti" || e.kind === "fireworks";
 
 /** What the stage draws for a moment: pure data, decided once per moment. */
 export interface CelebrationCue {
@@ -142,7 +140,7 @@ export interface CelebrationCue {
 export const cueBursts = (cue: CelebrationCue): boolean => cue.effects.some(isBurst);
 
 /** When effect `index` starts, after `delay`: anything following a swish or rim pulse waits for the ball to reach the rim. */
-export function effectStart(cue: CelebrationCue, index: number): number {
+function effectStart(cue: CelebrationCue, index: number): number {
   for (const earlier of cue.effects.slice(0, index)) {
     if (earlier.kind === "swish") return cue.effects[index]?.kind === "sparks" ? 0.42 : 0.4;
     if (earlier.kind === "rimPulse") return 0.12;
@@ -151,7 +149,7 @@ export function effectStart(cue: CelebrationCue, index: number): number {
 }
 
 /** How long one effect plays (seconds). */
-export function effectLength(cue: CelebrationCue, effect: Effect): number {
+function effectLength(cue: CelebrationCue, effect: Effect): number {
   switch (effect.kind) {
     case "confetti":
       return 0.06 + 1.24 + (cue.gold ? 0.18 : 0);

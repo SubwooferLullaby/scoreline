@@ -205,12 +205,12 @@ export interface PitchContext {
 }
 
 /** The context of a timeline's plays. */
-export function pitchContext(json: readonly JSONValue[]): PitchContext {
+function pitchContext(json: readonly JSONValue[]): PitchContext {
   return { keepers: keepers(json), scale: pitchScale(json) ?? "percent" };
 }
 
 /** Two contexts are the same (Swift's `Equatable` on `[String: SoccerScene.Person]`). */
-export function samePitchContext(a: PitchContext, b: PitchContext): boolean {
+function samePitchContext(a: PitchContext, b: PitchContext): boolean {
   if (a.scale !== b.scale) return false;
   const ka = Object.keys(a.keepers);
   if (ka.length !== Object.keys(b.keepers).length) return false;

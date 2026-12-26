@@ -166,5 +166,5 @@ export interface BroadcastTheaterSource {
 }
 
 /** The page's broadcast is a source the director reads (a compile-time check: it fails to build if they drift). */
-export type PageSourceFits = PageSource extends BroadcastTheaterSource ? true : never;
-export const PAGE_SOURCE_FITS: PageSourceFits = true;
+export type PageSourceFits = Holds<PageSource extends BroadcastTheaterSource ? true : false>;
+type Holds<T extends true> = T;

@@ -66,7 +66,7 @@ const names = (...list: readonly (string | null | undefined)[]) => [...new Set(l
 // MARK: - Competitions and sports
 
 /** A competition's page: a soccer competition's season, any other's. */
-export const competitionTarget = (league: League): string => (league.sport === "soccer" ? competitionPath(league.id) : competitionHref(league.id));
+const competitionTarget = (league: League): string => (league.sport === "soccer" ? competitionPath(league.id) : competitionHref(league.id));
 
 /** The big leagues come first among equals. */
 const LEAGUE_WEIGHT: Readonly<Record<string, number>> = { nfl: 40, nba: 38, "eng.1": 38, mlb: 34, "uefa.champions": 34, "college-football": 32, "esp.1": 28, cs2: 26 };
@@ -219,7 +219,7 @@ export function followedDocs(followed: readonly FollowedTeam[], leagueOf: (teamI
 // MARK: - Games
 
 /** "Chiefs @ Bills" (soccer: "Arsenal v Man City"), from the scoreboard's event. */
-export function gameTitle(event: ScoreEvent, sport: Sport | null): string {
+function gameTitle(event: ScoreEvent, sport: Sport | null): string {
   if (event.content.kind !== "match") return event.content.title;
   const { top, bottom } = event.content;
   return `${top.name} ${sport === "soccer" ? "v" : "@"} ${bottom.name}`;

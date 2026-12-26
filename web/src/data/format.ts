@@ -9,8 +9,6 @@
 import type { ScoreEvent, Sport } from "./models";
 import { competitors } from "./models";
 
-const MINUTE = 60_000;
-const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
 // MARK: - Numbers and words
@@ -42,7 +40,7 @@ export function enDash(record: string): string {
 // MARK: - Periods (Models.swift `Period`)
 
 /** Regulation periods, after which each one is an overtime: four quarters in football and basketball. */
-export function regulationPeriods(sport: Sport): number | null {
+function regulationPeriods(sport: Sport): number | null {
   return sport === "football" || sport === "basketball" ? 4 : null;
 }
 
@@ -321,4 +319,3 @@ export function spokenRecord(record: string, soccer: boolean): string {
   return spoken.join(", ");
 }
 
-export const TIME = { MINUTE, HOUR, DAY } as const;

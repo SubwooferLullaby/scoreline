@@ -9,7 +9,7 @@ import { gunzipSync } from "node:zlib";
 import { at, type JSONValue } from "../../src/data/json";
 import { basketballArrivals, type Arrival } from "../../src/data/theater/replayTimeline";
 
-export { basketballArrivals };
+;
 
 /** A recording's looks in order, with when each arrived (seconds). */
 export function recording(dir: string, event: string): { at: number; json: JSONValue }[] {

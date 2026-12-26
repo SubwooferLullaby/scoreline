@@ -45,7 +45,6 @@ const nbaHistory = fixture("odds/pm-nba-gsw-min-history.json") as { histories: R
 const eplSummary = fixture("odds/espn-epl-ast-mac-summary.json");
 const eplListing = fixture("odds/pm-epl-ast-mac-listing.json") as { events: unknown[] };
 const eplEvent = fixture("odds/pm-epl-ast-mac-event.json");
-const eplHistory = fixture("odds/pm-epl-ast-mac-history.json") as { histories: Record<string, unknown> };
 const socket = fixture("odds/pm-socket-messages.json") as { messages: string[]; tokens: { top: string; bottom: string } };
 
 const WARRIORS = "41424811810090436635418852622590712864128153307552382181298046819630366692836";

@@ -170,7 +170,7 @@ export function useGroupFlag(store: OutlineStore, id: string): GroupFlag {
 }
 
 /** Whether any group's show is playing (the groups below glide while it does). */
-export function useOutlineAnimating(store: OutlineStore): boolean {
+function useOutlineAnimating(store: OutlineStore): boolean {
   return useSyncExternalStore(
     (l) => store.subscribeAll(l),
     () => store.animating,

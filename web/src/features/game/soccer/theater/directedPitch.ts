@@ -21,7 +21,7 @@ import type { Size } from "../../core/theater/theaterKit";
 import { actorPose, type SoccerWorld, type SoccerWorldExtra, type SoccerWorldFigure } from "./drawSoccer";
 
 /** The placement in charge at p: the latest clip that has begun (its trail, impacts, banners and stamp show). */
-export function charge(plan: Plan<PitchClip>, p: number): number | null {
+function charge(plan: Plan<PitchClip>, p: number): number | null {
   for (let i = plan.placements.length - 1; i >= 0; i--) {
     const q = plan.placements[i]!;
     if (q.offset <= p && q.start <= p) return i;

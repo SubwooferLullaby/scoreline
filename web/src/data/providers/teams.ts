@@ -32,7 +32,7 @@ export interface TeamOption {
 }
 
 /** The Power Four, in the order they're usually listed (ESPN's short names). */
-export const POWER_FOUR = ["SEC", "Big Ten", "ACC", "Big 12"] as const;
+const POWER_FOUR = ["SEC", "Big Ten", "ACC", "Big 12"] as const;
 
 export async function teamOptions(league: League, fetcher: Fetcher, signal?: AbortSignal): Promise<TeamOption[]> {
   switch (league.source.kind) {

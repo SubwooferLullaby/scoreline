@@ -247,10 +247,10 @@ function Trophy({ bounces }: { bounces: number }) {
  * both names step down together and a long ranked name keeps its star beside
  * it rather than breaking mid-word. The web's 13 first, then the Mac's steps.
  */
-export const HERO_NAME_SIZES = [13, 12, 11.5, 11, 10.5] as const;
+const HERO_NAME_SIZES = [13, 12, 11.5, 11, 10.5] as const;
 
 /** The largest size whose longest word fits `room` points (the smallest if none does). (pure) */
-export function heroNameSize(longestWords: readonly number[], room: number): number {
+function heroNameSize(longestWords: readonly number[], room: number): number {
   for (let i = 0; i < longestWords.length; i++) if (longestWords[i]! <= room) return HERO_NAME_SIZES[i]!;
   return HERO_NAME_SIZES[HERO_NAME_SIZES.length - 1]!;
 }
@@ -329,7 +329,7 @@ function TeamColumn({ event, c, size, columnRef, color, hasBall, inAir = false, 
 }
 
 /** When a finished game was played: "Today", "Yesterday", "Sat, Oct 24" within ten months, else "May 19, 2024" (DetailView.playedOn). */
-export function playedOn(start: number, now = Date.now()): string {
+function playedOn(start: number, now = Date.now()): string {
   const days = Math.round((dayStart(now) - dayStart(start)) / 86_400_000);
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";

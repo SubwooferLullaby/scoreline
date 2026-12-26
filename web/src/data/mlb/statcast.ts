@@ -213,7 +213,7 @@ export interface Review {
 
 export const isPitchReview = (r: Review): boolean => r.type === "MJ";
 
-export function review(j: unknown): Review | null {
+function review(j: unknown): Review | null {
   const overturned = bool(at(j, "isOverturned"));
   if (overturned == null) return null;
   const team = num(at(j, "challengeTeamId"));
@@ -350,7 +350,7 @@ export function statcastAtBats(feed: unknown): StatcastAtBat[] {
 }
 
 /** One of MLB's plays (an at-bat, everything in it). */
-export function atBatOf(play: unknown): StatcastAtBat | null {
+function atBatOf(play: unknown): StatcastAtBat | null {
   {
     const about = at(play, "about");
     const index = num(at(about, "atBatIndex"));
@@ -446,7 +446,7 @@ export function atBatOf(play: unknown): StatcastAtBat | null {
 }
 
 /** One `playEvents` entry: by its structured type and code, the description kept only for names. */
-export function playEvent(e: unknown, i: number, flight: StatcastPitch | null): PlayEvent | null {
+function playEvent(e: unknown, i: number, flight: StatcastPitch | null): PlayEvent | null {
   const details = at(e, "details");
   const count = at(e, "count");
   let kind: PlayEventKind;
@@ -529,7 +529,7 @@ function base(s: string | undefined): number | null {
 }
 
 /** A runner's leg from MLB's `runners`: the batter starts from nowhere (the plate). */
-export function movement(entry: unknown): Movement | null {
+function movement(entry: unknown): Movement | null {
   const m = at(entry, "movement");
   const details = at(entry, "details");
   const id = num(at(details, "runner", "id"));

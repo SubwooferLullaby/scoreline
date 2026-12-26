@@ -14,33 +14,31 @@
 import type { EventState } from "../models";
 import { chroma, hue, oklabFromHex, toHex, type Scheme } from "../teamColors";
 import { playAtOrBefore, type OddsBasis, type OddsPeriod, type WinPoint } from "./espn";
-import { effectiveWindow, historyDomain, historyNow, shownUntil, windowPeriod, GAME, type Domain, type MatchHistory, type OddsWindow } from "./history";
+import { historyDomain, historyNow, shownUntil, windowPeriod, GAME, type Domain, type MatchHistory, type OddsWindow } from "./history";
 import { GAP, lastAtOrBefore, percent, share, stacked, type Market, type OddsSplit, type OddsSplitPoint, type Outcome, type PricePoint } from "./polymarket";
 import { momentHeadline, shortClock, type TimelineMark } from "./marks";
 
 // MARK: - Style (OddsStyle)
 
 /** The 0/50/100 labels' column at the left. */
-export const GUTTER = 30;
+const GUTTER = 30;
 /** Room above 100% and below 0%, so the end dots stay whole. */
-export const INSET = 10;
+const INSET = 10;
 /** The period names under the plot. */
 export const AXIS = 15;
-export const DOT = 8;
+const DOT = 8;
 /** A final's ends: smaller, as nothing more is coming. */
-export const FINAL_DOT = 6;
+const FINAL_DOT = 6;
 export const LINE = 2;
 /** A new value glides in over this long (ms). */
 export const GLIDE_MS = 500;
-/** The pulse: from the dot to this, every `PULSE_PERIOD_MS`. */
-export const PULSE = 22;
 export const PULSE_PERIOD_MS = 1600;
 /** From an end dot's center to its label: the dot, then room for a leader. */
-export const LABEL_GAP = 13;
+const LABEL_GAP = 13;
 /** One label's line: dodged labels keep their centers this far apart. */
 export const LABEL_HEIGHT = 13;
 /** Team lines keep at least this much OKLCH chroma. */
-export const CHROMA = 0.1;
+const CHROMA = 0.1;
 
 /** The plot's height by the section's width (points): large and up, 150. */
 export const plotHeight = (width: number): number => (width >= 460 ? 150 : 124);
@@ -93,7 +91,7 @@ export function drawnOrder(lines: readonly OddsLine[]): OddsLine[] {
 }
 
 /** The outcomes a split splits, in the legend's order. */
-export const outcomesOf = (split: OddsSplit): Outcome[] => (split.draw == null ? ["top", "bottom"] : ["top", "draw", "bottom"]);
+const outcomesOf = (split: OddsSplit): Outcome[] => (split.draw == null ? ["top", "bottom"] : ["top", "draw", "bottom"]);
 
 /**
  * Each outcome's whole percent, always summing to 100: largest remainder,
@@ -209,7 +207,7 @@ export function pregameDomain(first: number | null, last: number | null, now: nu
 }
 
 /** The market as it stood at `until` (each tick at its own time): what the page shows while it broadcasts. (pure; tested) */
-export function shownPoints<T extends { readonly t: number }>(points: readonly T[], until: number | null): readonly T[] {
+function shownPoints<T extends { readonly t: number }>(points: readonly T[], until: number | null): readonly T[] {
   if (until == null) return points;
   const index = points.findIndex((p) => p.t > until);
   return index < 0 ? points : points.slice(0, index);
@@ -286,7 +284,7 @@ export function finalPoints(points: readonly OddsSplitPoint[], lastPlay: number)
 }
 
 /** The window as it applies (OddsWindow.effective), re-exported for the section. */
-export { effectiveWindow };
+;
 
 // MARK: - Geometry (OddsLayout)
 
@@ -298,8 +296,7 @@ export interface Rect {
 }
 
 export const maxX = (r: Rect) => r.x + r.width;
-export const maxY = (r: Rect) => r.y + r.height;
-export const midY = (r: Rect) => r.y + r.height / 2;
+const maxY = (r: Rect) => r.y + r.height;
 
 /** One end's label: where its line ends, and its center after dodging (OddsEndLabel). */
 export interface OddsEndLabel {

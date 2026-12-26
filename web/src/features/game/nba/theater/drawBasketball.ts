@@ -128,7 +128,7 @@ export interface HoopsInk {
 
 const hoopsInks = new WeakMap<TheaterInk, HoopsInk>();
 
-export function hoopsInk(ink: TheaterInk): HoopsInk {
+function hoopsInk(ink: TheaterInk): HoopsInk {
   const cached = hoopsInks.get(ink);
   if (cached) return cached;
   const dark = ink.dark;
@@ -392,7 +392,7 @@ export function basketRoom(h: HoopProjection, end: number): Rect {
  * (HoopsCourtLayer.basket): its back (the stanchion, the backboard, the far
  * half of the rim) or its front (the near half of the rim and the net).
  */
-export function drawBasket(ctx: Ctx, h: HoopProjection, ink: TheaterInk, end: number, front: boolean, motion: BasketMotion): void {
+function drawBasket(ctx: Ctx, h: HoopProjection, ink: TheaterInk, end: number, front: boolean, motion: BasketMotion): void {
   const hi = hoopsInk(ink);
   const L = Hoops.length;
   const W = Hoops.width;

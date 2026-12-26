@@ -23,7 +23,7 @@ const GENERIC = (): Promise<UseSportPage> => Promise.resolve(useGenericPage);
  * Each page kind's hook, behind a dynamic import (its own chunk). A new
  * sport adds a line: `kind: () => import("./x/XPage").then((m) => m.useXPage)`.
  */
-export const SPORT_PAGES: Readonly<Record<PageKind, () => Promise<UseSportPage>>> = {
+const SPORT_PAGES: Readonly<Record<PageKind, () => Promise<UseSportPage>>> = {
   baseball: () => import("./mlb/BaseballPage").then((m) => m.useBaseballPage),
   football: () => import("./football/FootballPage").then((m) => m.useFootballPage),
   soccer: () => import("./soccer/SoccerPage").then((m) => m.useSoccerPage),

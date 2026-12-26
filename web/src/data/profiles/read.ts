@@ -10,7 +10,7 @@
  */
 import { at, type JSONValue } from "../json";
 
-export { at, arr, has, type JSONValue } from "../json";
+export { at, arr,  type JSONValue } from "../json";
 
 /** `.string`: a string, or a number as text. */
 export function s(value: JSONValue): string | null {

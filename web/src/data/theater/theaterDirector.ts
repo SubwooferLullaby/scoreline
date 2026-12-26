@@ -536,7 +536,7 @@ export class TheaterSession<Clip extends TheaterClip, Play, Facts, Context = num
 // MARK: - The director
 
 /** Plans in flight across every director, and the most there ever were at once (a gate: one). */
-export const TheaterDebug = { planning: 0, most: 0 };
+const TheaterDebug = { planning: 0, most: 0 };
 
 /**
  * The page's planning queue: one plan at a time across every director (the
@@ -548,7 +548,7 @@ export const TheaterDebug = { planning: 0, most: 0 };
 const bakery: { busy: boolean; queue: (() => boolean)[] } = { busy: false, queue: [] };
 
 /** How long one slice of planning may run (ms): well inside a frame. */
-export const PLAN_SLICE_MS = 6;
+const PLAN_SLICE_MS = 6;
 
 /** The next task, without setTimeout's clamping (a message to ourselves), where there's a MessageChannel. */
 const nextTask: (run: () => void) => void = (() => {

@@ -34,9 +34,6 @@ export function FormSection({ title, icon, children, caption }: { readonly title
   );
 }
 
-export function Row({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
-  return <div className={[styles.row, className].filter(Boolean).join(" ")}>{children}</div>;
-}
 
 export interface ToggleProps {
   readonly checked: boolean;

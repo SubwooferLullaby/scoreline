@@ -29,7 +29,7 @@ export const ESPN_SITE = "https://site.api.espn.com/apis/site/v2/sports";
 export const NBA_PATH = "basketball/nba";
 
 /** "20261025" in the viewer's day (ESPN's `dates=`). */
-export function espnDay(ms: number): string {
+function espnDay(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -438,7 +438,7 @@ function soccerMark(d: JSONValue, homeID: string | null, awayID: string | null, 
 // MARK: - Football geometry (LiveSnapshot.swift `FootballGeometry`)
 
 /** ESPN counts yard lines from the home goal line; x runs from the top team's. */
-export function footballX(yardLine: number, topIsHome: boolean): number {
+function footballX(yardLine: number, topIsHome: boolean): number {
   return topIsHome ? yardLine : 100 - yardLine;
 }
 

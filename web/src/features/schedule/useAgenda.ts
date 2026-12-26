@@ -15,7 +15,6 @@ import { leagueWithID } from "../../data/leagues";
 import type { League } from "../../data/models";
 import { buildAgenda, climbingItems, filterItems, splitDays, type AgendaDay } from "../../data/agenda";
 import { nextGameDay, weekAt } from "../../data/providers/schedule";
-import { sortItems } from "../../data/results";
 import { EMPTY_CALENDAR, scopeKey, scopeNavigator, weekID, type CalendarWeek, type ScheduleCalendar, type ScheduleItem, type ScheduleScope, type SeasonEvent } from "../../data/schedule";
 import {
   CALENDAR_STALE,
@@ -31,7 +30,6 @@ import {
   loadLeagueResults,
   loadTeamSeason,
   loadYourTeamsResults,
-  scheduleSession,
   useScheduleSession,
   filterResults,
   type LeagueFetch,
@@ -363,5 +361,5 @@ export function useResults(scope: ScheduleScope): ResultsData {
 }
 
 export { roundSections, stripStart, weekStep } from "../../data/results";
-export { scheduleSession, sortItems };
+;
 export type { SeasonEvent };

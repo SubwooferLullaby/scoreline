@@ -36,7 +36,7 @@ export function movement(e: PollEntry): number | null {
   return e.previous != null ? e.previous - e.rank : null;
 }
 
-export function rankingsURL(path: string): string {
+function rankingsURL(path: string): string {
   return `https://site.api.espn.com/apis/site/v2/sports/${path}/rankings`;
 }
 

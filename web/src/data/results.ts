@@ -59,7 +59,7 @@ export interface ResultSide {
 }
 
 /** "7-0-1" → 8; null unless every part is a number. */
-export function gamesPlayedIn(record: string): number | null {
+function gamesPlayedIn(record: string): number | null {
   const parts = record.split(/[-–]/);
   if (parts.length === 0 || !parts.every((p) => /^\d+$/.test(p))) return null;
   return parts.reduce((sum, p) => sum + Number(p), 0);
@@ -70,7 +70,7 @@ function scoreText(comp: JSONValue): string | null {
   return str(at(comp, "score")) ?? str(at(comp, "score", "displayValue")) ?? null;
 }
 
-export function resultSide(comp: JSONValue): ResultSide {
+function resultSide(comp: JSONValue): ResultSide {
   const t = at(comp, "team");
   const name = str(at(t, "shortDisplayName")) ?? str(at(t, "displayName")) ?? "TBD";
   const fullName = str(at(t, "displayName")) ?? name;
@@ -273,7 +273,7 @@ export function counterStrikeResult(item: ScheduleItem): ScheduleItem {
 }
 
 /** "Egypt advance 4-2 on penalties" → [4, 2]. */
-export function penaltyNote(headlines: readonly string[]): [number, number] | null {
+function penaltyNote(headlines: readonly string[]): [number, number] | null {
   for (const h of headlines) {
     const m = /(\d+)-(\d+) on penalties/.exec(h);
     if (m) return [Number(m[1]), Number(m[2])];
@@ -292,7 +292,7 @@ function seriesAggregate(series: JSONValue, id: string | null): number | null {
 }
 
 /** Goals (not shootout kicks; own goals under the side they counted for) and red cards, in match order. */
-export function parseScorers(c: JSONValue, top: ResultSide, _bottom: ResultSide): Scorer[] {
+function parseScorers(c: JSONValue, top: ResultSide, _bottom: ResultSide): Scorer[] {
   return arr(at(c, "details")).flatMap((d): Scorer[] => {
     const red = bool(at(d, "redCard")) === true;
     const goal = bool(at(d, "scoringPlay")) === true && bool(at(d, "shootout")) !== true;
@@ -307,7 +307,7 @@ export function parseScorers(c: JSONValue, top: ResultSide, _bottom: ResultSide)
 }
 
 /** The game's passing, rushing and receiving leaders (finals only: before kickoff the same key holds season leaders). */
-export function footballLeaders(c: JSONValue, top: ResultSide): Performer[] {
+function footballLeaders(c: JSONValue, top: ResultSide): Performer[] {
   return arr(at(c, "leaders")).flatMap((category): Performer[] => {
     const key = str(at(category, "name"));
     if (!key || !["passingYards", "rushingYards", "receivingYards"].includes(key)) return [];
@@ -321,7 +321,7 @@ export function footballLeaders(c: JSONValue, top: ResultSide): Performer[] {
 }
 
 /** A side's points and overall (rating) leaders. */
-export function basketballLeaders(comp: JSONValue, top: boolean): Performer[] {
+function basketballLeaders(comp: JSONValue, top: boolean): Performer[] {
   return arr(at(comp, "leaders")).flatMap((category): Performer[] => {
     const key = str(at(category, "name"));
     if (key !== "points" && key !== "rating") return [];
@@ -334,7 +334,7 @@ export function basketballLeaders(comp: JSONValue, top: boolean): Performer[] {
 }
 
 /** MLB: winning, losing and saving pitchers (`competitions[0].status.featuredAthletes`). */
-export function parseDecisions(status: JSONValue): Decisions | null {
+function parseDecisions(status: JSONValue): Decisions | null {
   let win: Decisions["win"] = null;
   let loss: Decisions["loss"] = null;
   let save: Decisions["save"] = null;
@@ -366,7 +366,7 @@ export const RED_CARD = "▮";
 const SHORTHAND: Readonly<Record<string, string>> = { YDS: "yds", CAR: "car", REC: "rec", PTS: "pts", REB: "reb", AST: "ast" };
 
 /** ESPN's stat shorthand in the app's voice. */
-export function rewriteStats(text: string): string {
+function rewriteStats(text: string): string {
   return text
     .split(" ")
     .map((word) => {
@@ -378,7 +378,7 @@ export function rewriteStats(text: string): string {
 }
 
 /** "N. Jackson" → "Jackson"; "J.J. McCarthy" → "McCarthy"; "M. van de Ven" → "van de Ven". */
-export function surname(short: string): string {
+function surname(short: string): string {
   const tokens = short.split(" ").filter(Boolean);
   const first = tokens[0];
   if (tokens.length <= 1 || !first || !first.endsWith(".") || first.length > 4 || !/^[\p{L}.]+$/u.test(first)) return short;
@@ -386,7 +386,7 @@ export function surname(short: string): string {
 }
 
 /** Surnames, except where two people in one game share one: they keep their initials ("N. Jackson · B. Jackson"). */
-export class CallNames {
+class CallNames {
   private people = new Map<string, Set<string>>();
   constructor(entries: readonly { short: string; id: string | null }[]) {
     for (const e of entries) {
@@ -403,7 +403,7 @@ export class CallNames {
 }
 
 /** Fills `details`, `sides`, `context` and `spoken` of a final. */
-export function fillResultLines(r: ResultDetail, sport: Sport, top: ResultSide, bottom: ResultSide, notes: readonly string[], shootoutVerb: string): ResultDetail {
+function fillResultLines(r: ResultDetail, sport: Sport, top: ResultSide, bottom: ResultSide, notes: readonly string[], shootoutVerb: string): ResultDetail {
   const pitchers = [r.decisions?.win, r.decisions?.loss, r.decisions?.save].filter((p): p is NonNullable<typeof p> => p != null);
   const names = new CallNames([...r.scorers.map((s) => ({ short: s.name, id: s.athleteID })), ...r.performers.map((p) => ({ short: p.name, id: p.athleteID })), ...pitchers.map((p) => ({ short: p.name, id: p.athleteID }))]);
   const topWon = resultWinner(r, top, bottom);
@@ -470,7 +470,7 @@ export function fillResultLines(r: ResultDetail, sport: Sport, top: ResultSide, 
 }
 
 /** The side that won the match (score rule), or the shootout or ESPN's pick when level; null for none. */
-export function resultWinner(r: ResultDetail, top: ResultSide, bottom: ResultSide): boolean | null {
+function resultWinner(r: ResultDetail, top: ResultSide, bottom: ResultSide): boolean | null {
   if (r.kind === "abandoned" || r.kind === "suspended") return null;
   if (r.kind !== "forfeit" && top.score != null && bottom.score != null && top.score !== bottom.score) return top.score > bottom.score;
   if (top.espnWinner !== bottom.espnWinner) return top.espnWinner;
@@ -478,7 +478,7 @@ export function resultWinner(r: ResultDetail, top: ResultSide, bottom: ResultSid
 }
 
 /** One side's goals by player ("(P)" and "(OG)" after a minute; an own goal under the side it counted for), then its red cards: "Jackson 6', 60' · ▮ Konsa 80'". */
-export function soccerSide(scorers: readonly Scorer[], names: CallNames, side: boolean): string | null {
+function soccerSide(scorers: readonly Scorer[], names: CallNames, side: boolean): string | null {
   const order: string[] = [];
   const minutes = new Map<string, string[]>();
   const shown = new Map<string, string>();
@@ -495,7 +495,7 @@ export function soccerSide(scorers: readonly Scorer[], names: CallNames, side: b
 }
 
 /** "W Uribe (1–0) · L Wells (0–2) · S Ashby (3)" */
-export function decisionsLine(d: Decisions, names: CallNames): string | null {
+function decisionsLine(d: Decisions, names: CallNames): string | null {
   const parts = (
     [
       ["W", d.win],
@@ -526,7 +526,7 @@ const FOOTBALL_ORDER = ["passingYards", "rushingYards", "receivingYards"];
  * One side's game leaders, passing first. Wide: each in full ("McCarthy 20/28, 252 yds · Nabers 7 rec, 111 yds").
  * Compact: of the game's passer and the bigger of its rushing and receiving leaders, this side's, briefly ("McCarthy 252 yds").
  */
-export function footballSide(performers: readonly Performer[], names: CallNames, side: boolean, wide: boolean): string | null {
+function footballSide(performers: readonly Performer[], names: CallNames, side: boolean, wide: boolean): string | null {
   const text = (p: Performer) => {
     const s = statLine(p.line);
     switch (p.category) {
@@ -552,7 +552,7 @@ export function footballSide(performers: readonly Performer[], names: CallNames,
 // MARK: Spoken
 
 /** The row's spoken sentence for a result: score, status, outcome, then the context and details in words. */
-export function spokenResultLine(
+function spokenResultLine(
   r: ResultDetail,
   sport: Sport,
   top: ResultSide,
@@ -665,7 +665,7 @@ export function spokenResultLine(
 }
 
 /** "Jackson, 6th and 60th minute; Haaland, 52nd minute" */
-export function spokenGoals(goals: readonly Scorer[], names: CallNames): string {
+function spokenGoals(goals: readonly Scorer[], names: CallNames): string {
   const order: string[] = [];
   const byKey = new Map<string, Scorer[]>();
   for (const g of [...goals.filter((g) => g.top), ...goals.filter((g) => !g.top)]) {
@@ -691,7 +691,7 @@ export function spokenGoals(goals: readonly Scorer[], names: CallNames): string 
 }
 
 /** ["6'", "60'"] → "6th and 60th minute"; ["90'+5'"] → "90th minute plus 5". */
-export function spokenMinutes(list: readonly string[]): string {
+function spokenMinutes(list: readonly string[]): string {
   const said = list.map((m) => spokenStatus(m));
   if (said.length > 1 && said.every((s) => s.endsWith(" minute"))) {
     const ordinals = said.map((s) => s.slice(0, -" minute".length));
@@ -701,7 +701,7 @@ export function spokenMinutes(list: readonly string[]): string {
 }
 
 /** Shorthand read aloud: "·" pauses, "–" reads "to", "pts" reads "points". */
-export function say(text: string): string {
+function say(text: string): string {
   return text.replaceAll(" · ", ", ").replaceAll("–", " to ").replaceAll(" pts", " points").replaceAll(" reb", " rebounds").replaceAll(" ast", " assists");
 }
 
@@ -718,14 +718,14 @@ function sayNotes(text: string, top: ResultSide, bottom: ResultSide): string {
 // MARK: Stages
 
 /** Cup stages a tie is decided in ("round-of-16", "quarterfinals", "final"). */
-export function isKnockoutSlug(slug: string | null | undefined): boolean {
+function isKnockoutSlug(slug: string | null | undefined): boolean {
   const s = slug?.toLowerCase();
   if (!s) return false;
   return s.includes("knockout") || s.includes("playoff") || s.startsWith("round-of") || s.includes("final");
 }
 
 /** "round-of-16" → "Round of 16"; "quarterfinals" → "Quarterfinals". */
-export function stageTitle(slug: string): string | null {
+function stageTitle(slug: string): string | null {
   const words = slug.split("-").filter(Boolean);
   if (words.length === 0) return null;
   return words.map((w, i) => (i > 0 && (w === "of" || w === "and") ? w : w.slice(0, 1).toUpperCase() + w.slice(1))).join(" ");
@@ -739,10 +739,6 @@ export function resultSecondLine(r: ResultDetail | null): string | null {
   return null;
 }
 
-/** "Attendance 60,123" */
-export function attendanceLine(r: ResultDetail | null): string | null {
-  return r?.attendance ? `Attendance ${r.attendance.toLocaleString()}` : null;
-}
 
 // MARK: - Rounds
 
@@ -880,7 +876,7 @@ function blockRounds(block: readonly DayKey[], members: ScheduleItem[], stage: s
 }
 
 /** Calendar stage labels as shown: "Rd of 16" → "Round of 16", "Group" → "Group Stage". */
-export function stageName(label: string): string {
+function stageName(label: string): string {
   switch (label) {
     case "Rd of 16":
       return "Round of 16";
@@ -893,13 +889,13 @@ export function stageName(label: string): string {
   }
 }
 
-export function isKnockoutStage(name: string): boolean {
+function isKnockoutStage(name: string): boolean {
   const s = name.toLowerCase();
   return !(s.includes("league") || s.includes("group"));
 }
 
 /** "2026–27" for a European league's round; "2026" for MLS. */
-export function seasonOf(day: DayKey, league: League): string {
+function seasonOf(day: DayKey, league: League): string {
   if (league.id === "usa.1") return String(day.year);
   return seasonLabel(day.month >= 7 ? day.year : day.year - 1, "soccer", league.id);
 }
@@ -1080,7 +1076,7 @@ export function summarizeSeason(items: readonly ScheduleItem[], team: ScheduleTe
 }
 
 /** "2nd in English Premier League" → "2nd in Premier League". */
-export function standingText(text: string): string {
+function standingText(text: string): string {
   return text.replaceAll("English Premier League", "Premier League");
 }
 

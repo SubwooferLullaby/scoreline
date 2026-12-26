@@ -38,15 +38,6 @@ export function remember(doc: RecentDoc): void {
   listeners.forEach((l) => l());
 }
 
-export function forgetRecents(): void {
-  recents = [];
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Nothing kept to clear.
-  }
-  listeners.forEach((l) => l());
-}
 
 export function useRecents(): readonly RecentDoc[] {
   return useSyncExternalStore(

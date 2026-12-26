@@ -25,7 +25,7 @@ import { pollingIDs } from "../data/following";
 import { QueryClient, useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { applyBroadcast } from "../data/climbingBroadcast";
-import { leagueResolving, leagueWithID } from "../data/leagues";
+import { leagueResolving } from "../data/leagues";
 import { getJSON } from "../data/http";
 import type { League, LeagueResult, ScoreEvent } from "../data/models";
 import { fetchLeagueEvents } from "../data/providers";

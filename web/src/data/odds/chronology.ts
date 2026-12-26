@@ -10,7 +10,7 @@
  */
 import type { Sport } from "../models";
 import { parseDate } from "../providers/espn";
-import { arr, at, i, s, type JSONValue } from "../profiles/read";
+import { arr, at, s, type JSONValue } from "../profiles/read";
 
 type Dict = Record<string, unknown>;
 
@@ -23,7 +23,7 @@ export interface PlacedPlay {
 }
 
 /** DateParser.parse: ISO 8601 with or without seconds and fraction; null when it isn't a date. */
-export function wallclock(play: JSONValue): number | null {
+function wallclock(play: JSONValue): number | null {
   const t = parseDate(s(at(play, "wallclock")) ?? undefined);
   return t != null && Number.isFinite(t) ? t : null;
 }
@@ -100,7 +100,7 @@ export function inOrder(stamps: readonly number[]): boolean[] {
  * ID with key-event fields (team, goal/card type). Supplemental events
  * without commentary keep their actual timestamp.
  */
-export function rawPlays(summary: JSONValue, sport: Sport): JSONValue[] {
+function rawPlays(summary: JSONValue, sport: Sport): JSONValue[] {
   let main: readonly JSONValue[];
   switch (sport) {
     case "football": {
@@ -187,5 +187,3 @@ export function identity(p: JSONValue, sport: Sport): string {
   return `history:${fields.join("|")}`;
 }
 
-/** `p["period"]["number"].int`. */
-export const periodNumber = (p: JSONValue): number | null => i(at(p, "period", "number"));

@@ -57,7 +57,6 @@ export function PlayerPage() {
 }
 
 function NotAvailable({ retry, retrying = false }: { readonly retry?: () => void; readonly retrying?: boolean }) {
-  const split = useSplit();
   useDocumentTitle("Player");
   return (
     <div className={styles.page}>

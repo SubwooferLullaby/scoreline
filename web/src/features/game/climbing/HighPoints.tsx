@@ -37,7 +37,7 @@ const BASELINE = 148;
 const HEIGHT = 182;
 
 /** More of the field as the wall widens; bars stay 12 wide, lanes gain air. */
-export function maxLanes(width: number): number {
+function maxLanes(width: number): number {
   return width >= WIDTH.xlarge ? 12 : width >= WIDTH.large ? 10 : width >= WIDTH.medium ? 9 : 8;
 }
 

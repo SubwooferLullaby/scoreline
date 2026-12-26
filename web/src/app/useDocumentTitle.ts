@@ -7,7 +7,7 @@
  */
 import { useEffect } from "react";
 
-export const APP_TITLE = "Scoreline";
+const APP_TITLE = "Scoreline";
 
 /** The live score the tab leads with: the full text, and the score line pages start their titles with. */
 export interface TitleScore {

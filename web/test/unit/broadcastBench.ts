@@ -17,12 +17,12 @@
 import { isInterval as statusIsInterval, policy as sportPolicy } from "../../src/data/broadcast/lanes";
 import type { ClockEvent } from "../../src/data/broadcast/presentationClock";
 import { isInterval, presentedStatus } from "../../src/data/broadcast/presentedGame";
-import { horizonFor, quantile, scoreKey, type BroadcastPolicy, type GameTimeline, type Knowledge, type PTime, type RawPlay, type ScoreLine } from "../../src/data/broadcast/timeline";
+import { horizonFor, quantile, scoreKey, type BroadcastPolicy, type GameTimeline, type Knowledge, type PTime, type ScoreLine } from "../../src/data/broadcast/timeline";
 import { at, num, str } from "../../src/data/json";
 import { appCadence, RECORDER_CADENCE, Recording, RecordingReplay } from "./broadcastReplay";
 
 /** How a live-ball play's arrival met its binding horizon (late binding, CHOREOGRAPHY §4.6). */
-export const BINDINGS = ["beforeBind", "compressed", "microCatchUp", "beyond", "correction"] as const;
+const BINDINGS = ["beforeBind", "compressed", "microCatchUp", "beyond", "correction"] as const;
 export type Binding = (typeof BINDINGS)[number];
 
 export interface Report {
@@ -79,7 +79,7 @@ export interface Report {
   outageStalls: number;
 }
 
-export function emptyReport(label = ""): Report {
+function emptyReport(label = ""): Report {
   return {
     label,
     snapshots: 0,
@@ -128,7 +128,7 @@ const bump = (map: Record<string, number>, key: string, by = 1) => {
 };
 
 /** Whether a play raises the score over the play before it (a goal, a basket, a run). */
-export function changesScore<P>(timeline: GameTimeline<P>, id: string): boolean {
+function changesScore<P>(timeline: GameTimeline<P>, id: string): boolean {
   const k = timeline.records.findIndex((r) => r.entry.id === id);
   const score = k >= 0 ? timeline.records[k]!.entry.score : null;
   if (!score) return false;
@@ -336,7 +336,7 @@ export function run(recording: Recording, options: { recorder?: boolean; trace?:
   return report;
 }
 
-export function describe(event: ClockEvent, start: PTime): string {
+function describe(event: ClockEvent, start: PTime): string {
   const f = (x: PTime) => `${x - start >= 0 ? "+" : ""}${(x - start).toFixed(1)}`;
   switch (event.kind) {
     case "start":
@@ -407,14 +407,14 @@ export function combined(reports: readonly Report[], label: string): Report {
   return r;
 }
 
-export function summary(values: readonly number[]): string {
+function summary(values: readonly number[]): string {
   if (values.length === 0) return "none";
   const q = (p: number) => quantile(values, p).toFixed(1);
   return `n=${values.length} p50=${q(0.5)} p90=${q(0.9)} p95=${q(0.95)} max=${Math.max(...values).toFixed(1)}`;
 }
 
 /** Binding counts (BINDINGS order): every live-ball kind, or decisive and flow apart. */
-export function bindingSplit(r: Report): [string, number[]][] {
+function bindingSplit(r: Report): [string, number[]][] {
   const counts = (keep: (label: string) => boolean) => BINDINGS.map((b) => Object.entries(r.binding).reduce((sum, [label, cell]) => sum + (keep(label) ? (cell[b] ?? 0) : 0), 0));
   const decisive = r.decisive;
   if (!decisive) return [["live-ball plays", counts(() => true)]];

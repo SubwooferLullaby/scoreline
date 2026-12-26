@@ -97,31 +97,10 @@ const call = (kind: Exclude<CallKind, "other">): Call => ({ kind }) as Call;
 export const sameCall = (a: Call | null, b: Call | null): boolean =>
   a === b || (a != null && b != null && a.kind === b.kind && (a.kind !== "other" || (b.kind === "other" && a.words === b.words)));
 
-const CALL_WORDS: Readonly<Record<Exclude<CallKind, "other">, string>> = {
-  shooting: "SHOOTING FOUL",
-  personal: "FOUL",
-  looseBall: "LOOSE BALL FOUL",
-  take: "TAKE FOUL",
-  flagrant: "FLAGRANT FOUL",
-  technical: "TECHNICAL",
-  offensive: "OFFENSIVE FOUL",
-  charge: "CHARGE",
-  badPass: "BAD PASS",
-  lostBall: "LOST BALL",
-  outOfBounds: "OUT OF BOUNDS",
-  traveling: "TRAVELING",
-  shotClock: "SHOT CLOCK",
-  offensiveGoaltending: "OFFENSIVE GOALTENDING",
-  kickedBall: "KICKED BALL",
-  goaltending: "GOALTENDING",
-  delay: "DELAY OF GAME",
-};
 
-/** The call as a broadcast tag says it. */
-export const callWords = (c: Call): string => (c.kind === "other" ? c.words : CALL_WORDS[c.kind]);
 
 /** A foul by the team without the ball: the other team keeps it (and may shoot). */
-export const isDefensiveCall = (c: Call): boolean => ["shooting", "personal", "looseBall", "take", "flagrant", "kickedBall", "goaltending"].includes(c.kind);
+const isDefensiveCall = (c: Call): boolean => ["shooting", "personal", "looseBall", "take", "flagrant", "kickedBall", "goaltending"].includes(c.kind);
 
 /** How a player plays, from ESPN's position: who stands on the arc, who on the block (a guard rebounds long, a big under the rim). */
 export type Role = "guard" | "wing" | "big";
@@ -326,8 +305,6 @@ export const defense = (s: BasketballScene): Side | null => (s.offense === "top"
 
 const opponent = (side: Side | null): Side | null => (side === "top" ? "bottom" : side === "bottom" ? "top" : null);
 
-/** A field goal attempt or a free throw. */
-export const isShot = (s: BasketballScene) => s.shot != null;
 
 /**
  * The team the play happens to with the ball (its frame: the basket it
@@ -496,20 +473,12 @@ const scoring = (play: JSONValue) => truth(at(play, "scoringPlay")) === true;
 /** Substitutions, timeouts, reviews and challenges: nothing moves on the court. */
 export const ADMIN: ReadonlySet<number> = new Set([584, 16, 17, 10, 18, 213, 214, 215, 216, 277, 278, 279, 280, 281]);
 /** Tips and putbacks of every kind. */
-export const PUTBACK_TYPES: ReadonlySet<number> = new Set([94, 125, 138, 150]);
+const PUTBACK_TYPES: ReadonlySet<number> = new Set([94, 125, 138, 150]);
 /** Layups of every kind, alley-oops' too. */
-export const LAYUP_TYPES: ReadonlySet<number> = new Set([95, 109, 110, 111, 112, 126, 127, 128, 129, 141, 142]);
+const LAYUP_TYPES: ReadonlySet<number> = new Set([95, 109, 110, 111, 112, 126, 127, 128, 129, 141, 142]);
 /** Reverse finishes. */
-export const REVERSE_TYPES: ReadonlySet<number> = new Set([112, 117, 126, 127]);
+const REVERSE_TYPES: ReadonlySet<number> = new Set([112, 117, 126, 127]);
 
-/** The newest play worth replaying among the last `reach` of `plays` (only the newest are ever looked at). */
-export function basketballNewest(plays: readonly JSONValue[], teams: Teams, reach = 12): BasketballScene | null {
-  for (let index = plays.length - 1; index >= 0 && index >= plays.length - reach; index--) {
-    const s = parseScene(plays, index, teams);
-    if (s && replays(s)) return s;
-  }
-  return null;
-}
 
 /** The newest `count` plays of `plays` as scenes, every kind the theater tells, in ESPN's order. */
 export function basketballRecent(plays: readonly JSONValue[], teams: Teams, count = 40): BasketballScene[] {
@@ -764,7 +733,7 @@ export function parseScene(plays: readonly JSONValue[], index: number, teams: Te
 }
 
 /** The kind and the move of a field-goal attempt, from ESPN's type (its words where the number is one it doesn't list, a live placeholder's distance last). */
-export function form(type: number | null, typeText: string, assisted: boolean, distance: number | null): { kind: BasketballKind; move: BasketballMove } {
+function form(type: number | null, typeText: string, assisted: boolean, distance: number | null): { kind: BasketballKind; move: BasketballMove } {
   const words = typeText.toLowerCase();
   const f = (kind: BasketballKind, move: BasketballMove) => ({ kind, move });
   switch (type) {
@@ -831,7 +800,7 @@ export function form(type: number | null, typeText: string, assisted: boolean, d
 }
 
 /** Each participant's part ("shooter", "assister", "blocker", "defender", "rebounder", "fouler") and position, in ESPN's order. */
-export function roles(play: JSONValue): { readonly id: string | null; readonly role: string | null; readonly position: string | null }[] {
+function roles(play: JSONValue): { readonly id: string | null; readonly role: string | null; readonly position: string | null }[] {
   return arr(at(play, "participants")).map((p) => ({ id: string(at(p, "athlete", "id")), role: string(at(p, "type")), position: string(at(p, "position", "id")) }));
 }
 
@@ -840,7 +809,7 @@ export function roles(play: JSONValue): { readonly id: string | null; readonly r
  * and guard on the arc; the forwards on the wing; the power forward, the
  * forward-center and the center inside.
  */
-export function roleOf(position: string): Role | null {
+function roleOf(position: string): Role | null {
   switch (position) {
     case "1":
     case "2":
@@ -860,13 +829,13 @@ export function roleOf(position: string): Role | null {
 }
 
 /** ESPN's distance ("23-foot") as feet. */
-export function distance(play: JSONValue): number | null {
+function distance(play: JSONValue): number | null {
   const m = /(\d+)-foot/.exec(string(at(play, "text")) ?? "");
   return m ? Number(m[1]) : null;
 }
 
 /** The names the text gives each part (full names: "Mikel Brown Jr."). */
-export function names(full: string): {
+function names(full: string): {
   shooter: string | null;
   assister: string | null;
   blocker: string | null;
@@ -920,7 +889,7 @@ function elapsedOf(play: JSONValue): number | null {
 const CLOSE: ReadonlySet<BasketballKind> = new Set(["layup", "dunk", "alleyOop", "putback"]);
 
 /** The miss a make came off: the offensive rebound right before it by the shooter's team, and the miss before that, within six seconds. */
-export function missBefore(index: number, plays: readonly JSONValue[], shooter: Person | null, kind: BasketballKind): Miss | null {
+function missBefore(index: number, plays: readonly JSONValue[], shooter: Person | null, kind: BasketballKind): Miss | null {
   const back = courtIndices(index, plays, 2);
   if (back.length !== 2) return null;
   const play = plays[index];
@@ -969,7 +938,7 @@ export function missBefore(index: number, plays: readonly JSONValue[], shooter: 
 }
 
 /** The steal a basket came from: the play right before it, a turnover the scoring team took, within nine seconds. */
-export function stealBefore(index: number, plays: readonly JSONValue[], teams: Teams): Steal | null {
+function stealBefore(index: number, plays: readonly JSONValue[], teams: Teams): Steal | null {
   const j = courtIndices(index, plays, 1)[0];
   if (j == null) return null;
   const s = parseScene(plays, j, teams);
@@ -983,7 +952,7 @@ export function stealBefore(index: number, plays: readonly JSONValue[], teams: T
 }
 
 /** The defender on a made basket's and-one: the shooting foul at its clock. */
-export function andOneFouler(index: number, plays: readonly JSONValue[]): Person | null {
+function andOneFouler(index: number, plays: readonly JSONValue[]): Person | null {
   const play = plays[index];
   for (const next of plays.slice(index + 1, index + 9)) {
     if (periodOf(next) !== periodOf(play) || clockOf(next) !== clockOf(play)) break;
@@ -998,7 +967,7 @@ export function andOneFouler(index: number, plays: readonly JSONValue[]): Person
 }
 
 /** Who got a miss: the first rebound among the next plays, unless the ball went another way first. */
-export function reboundAfter(index: number, plays: readonly JSONValue[]): Rebound | null {
+function reboundAfter(index: number, plays: readonly JSONValue[]): Rebound | null {
   let j = index + 1;
   let looked = 0;
   while (j < plays.length && looked < 4) {
@@ -1027,7 +996,7 @@ export function reboundAfter(index: number, plays: readonly JSONValue[]): Reboun
 // MARK: - The lighter beats
 
 /** A turnover's kind, from ESPN's type (its words for the rest). */
-export function lossCall(type: number, words: string): Call {
+function lossCall(type: number, words: string): Call {
   switch (type) {
     case 62:
       return call("badPass");
@@ -1050,7 +1019,7 @@ export function lossCall(type: number, words: string): Call {
 }
 
 /** A foul's kind, from its type (its words for one it doesn't list); null for a play that isn't a foul. */
-export function foulCall(type: number | null, words: string): Call | null {
+function foulCall(type: number | null, words: string): Call | null {
   switch (type) {
     case 44:
       return call("shooting");
@@ -1086,7 +1055,7 @@ export function foulCall(type: number | null, words: string): Call | null {
 }
 
 /** A violation the ball stays with the offense on (a kicked ball, goaltending, a delay); null for a play that isn't one. */
-export function violationCall(type: number | null, words: string): Call | null {
+function violationCall(type: number | null, words: string): Call | null {
   switch (type) {
     case 12:
       return call("kickedBall");
@@ -1111,14 +1080,14 @@ export function typeCallWords(typeText: string): string {
 }
 
 /** A coach's challenge or a referees' review: types 213–216 and 277–281, the words for any other. */
-export function isReview(type: number | null, text: string): boolean {
+function isReview(type: number | null, text: string): boolean {
   if (type != null && ((type >= 213 && type <= 216) || (type >= 277 && type <= 281))) return true;
   const w = text.toUpperCase();
   return w.includes("CHALLENGE") || w.includes("REVIEW");
 }
 
 /** The name a play's text leads with: its words up to the first in lower case ("De'Aaron Fox traveling turnover" → "De'Aaron Fox"); null when it leads with none ("shot clock turnover"). */
-export function leadingName(text: string): string | null {
+function leadingName(text: string): string | null {
   const words: string[] = [];
   for (const word of text.replaceAll("\n", " ").split(" ").filter((w) => w.length > 0)) {
     const first = word[0]!;
@@ -1130,7 +1099,7 @@ export function leadingName(text: string): string | null {
 }
 
 /** The shot a rebound came off: the newest attempt before it (a field goal or a free throw; a foul between them aside), where ESPN put it. */
-export function shotBefore(index: number, plays: readonly JSONValue[]): Miss | null {
+function shotBefore(index: number, plays: readonly JSONValue[]): Miss | null {
   for (const j of courtIndices(index, plays, 3)) {
     const shot = plays[j];
     if (!shooting(shot)) {
@@ -1161,7 +1130,7 @@ export function shotBefore(index: number, plays: readonly JSONValue[]): Miss | n
 }
 
 /** The free throws a whistle gave, at its clock, by the other team: who shot them, and how many the trip is. */
-export function freeThrows(index: number, plays: readonly JSONValue[]): { shooter: Person | null; attempts: number | null } {
+function freeThrows(index: number, plays: readonly JSONValue[]): { shooter: Person | null; attempts: number | null } {
   const play = plays[index];
   for (const next of plays.slice(index + 1, index + 13)) {
     if (periodOf(next) !== periodOf(play) || clockOf(next) !== clockOf(play)) break;
@@ -1175,7 +1144,7 @@ export function freeThrows(index: number, plays: readonly JSONValue[]): { shoote
 }
 
 /** The first play after `index` at its period and clock (within `limit`) that `match`es: its ID. */
-export function sameClock(index: number, plays: readonly JSONValue[], limit: number, match: (play: JSONValue) => boolean): string | null {
+function sameClock(index: number, plays: readonly JSONValue[], limit: number, match: (play: JSONValue) => boolean): string | null {
   const play = plays[index];
   for (const next of plays.slice(index + 1, index + 1 + limit)) {
     if (periodOf(next) !== periodOf(play) || clockOf(next) !== clockOf(play)) break;
@@ -1185,7 +1154,7 @@ export function sameClock(index: number, plays: readonly JSONValue[], limit: num
 }
 
 /** A free throw's place in its trip: by its type (98 is 1 of 2), else its words ("flagrant 1 of 2"); a technical stands alone. */
-export function tripOf(type: number | null, text: string): [number | null, number | null] {
+function tripOf(type: number | null, text: string): [number | null, number | null] {
   switch (type) {
     case 97:
       return [1, 1];

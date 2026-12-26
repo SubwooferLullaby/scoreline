@@ -29,7 +29,7 @@ export interface SearchContext {
   readonly sport: Sport | null;
 }
 
-export const NO_CONTEXT: SearchContext = { followed: new Set(), recent: [], sport: null };
+const NO_CONTEXT: SearchContext = { followed: new Set(), recent: [], sport: null };
 
 export type Scope = "all" | SearchKind;
 
@@ -121,7 +121,7 @@ const KIND_PRIOR: Readonly<Record<SearchKind, number>> = { competition: 34, game
 /** Never more than this from boosts: a boosted prefix can pass a plain prefix, never an exact name. */
 const MAX_BOOST = 95;
 
-export function boost(doc: SearchDoc, ctx: SearchContext): number {
+function boost(doc: SearchDoc, ctx: SearchContext): number {
   let b = KIND_PRIOR[doc.kind] + doc.weight * 0.6;
   if (ctx.followed.has(doc.key)) b += 40;
   const r = ctx.recent.indexOf(doc.key);
@@ -298,4 +298,4 @@ export function rankActions(actions: readonly SubAction[], raw: string): SubActi
     .map((x) => x.a);
 }
 
-export { KIND_TITLE };
+;

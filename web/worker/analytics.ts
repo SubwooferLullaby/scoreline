@@ -90,7 +90,7 @@ export function deviceClass(headers: Headers): Device {
 }
 
 /** Global Privacy Control or Do Not Track: counted, never identified. */
-export function optedOut(headers: Headers): boolean {
+function optedOut(headers: Headers): boolean {
   return headers.get("Sec-GPC") === "1" || headers.get("DNT") === "1";
 }
 

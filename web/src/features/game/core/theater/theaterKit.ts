@@ -31,15 +31,6 @@ export const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui
 export const ASCENT = 0.952;
 export const LINE = 1.19;
 
-export function polyline(ctx: Ctx, points: readonly Point[], close = false): void {
-  ctx.beginPath();
-  for (let i = 0; i < points.length; i++) {
-    const p = points[i]!;
-    if (i === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
-  }
-  if (close) ctx.closePath();
-}
 
 export function ellipse(ctx: Ctx, cx: number, cy: number, rx: number, ry: number): void {
   ctx.beginPath();
@@ -49,7 +40,7 @@ export function ellipse(ctx: Ctx, cx: number, cy: number, rx: number, ry: number
 // MARK: - Inks
 
 /** The theater's chalk alpha (TheaterInk.chalk: white at 0.55 in the dark, 0.95 in the light). */
-export const chalkAlpha = (ink: TheaterInk) => (ink.dark ? 0.55 : 0.95);
+const chalkAlpha = (ink: TheaterInk) => (ink.dark ? 0.55 : 0.95);
 
 /** `ink.chalk.opacity(a)`. */
 export const chalk = (ink: TheaterInk, a = 1) => rgba([255, 255, 255], chalkAlpha(ink) * a);
@@ -79,7 +70,7 @@ export const accentOf = (u: Uniform, ink: TheaterInk) => u.accent ?? primary(ink
 // MARK: - Figures and ball
 
 // The pictogram and its inks (FigureInks, TheaterDraw.figure) are rigFigure.ts, shared with the baseball theater.
-export { drawFigure, figureInks, type FigureInks } from "./rigFigure";
+export {   type FigureInks } from "./rigFigure";
 
 /** A soft oval under a figure or the ball. */
 export function drawShadow(ctx: Ctx, p: Point, r: number, color: string): void {
@@ -144,7 +135,7 @@ export interface Block {
 }
 
 const HAS_LETTER_SPACING = typeof CanvasRenderingContext2D !== "undefined" && "letterSpacing" in CanvasRenderingContext2D.prototype;
-export const HAS_FONT_STRETCH = typeof CanvasRenderingContext2D !== "undefined" && "fontStretch" in CanvasRenderingContext2D.prototype;
+const HAS_FONT_STRETCH = typeof CanvasRenderingContext2D !== "undefined" && "fontStretch" in CanvasRenderingContext2D.prototype;
 
 /** Letter-spaced text: the context's `letterSpacing` where the browser has it, else character by character. */
 export function fillTracked(ctx: Ctx, text: string, x: number, y: number, tracking: number): void {

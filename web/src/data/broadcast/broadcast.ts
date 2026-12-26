@@ -45,7 +45,7 @@ import { behindFromClock, type BehindLive } from "./behindLive";
 import { BroadcastEngine, EMPTY_SNAPSHOT, type TimelineSnapshot } from "./engine";
 import { broadcastSport, plateTimes, policy as sportPolicy, readingFromEvent, readingFromStatus, timed, entries as laneEntries, type BroadcastSport } from "./lanes";
 import { PresentationClock } from "./presentationClock";
-import { clockless, isFinal, NOTHING_PRESENTED, presentedStatus, remaining, samePhase, samePresented, type PresentedClock, type PresentedGame } from "./presentedGame";
+import { clockless, isFinal, NOTHING_PRESENTED, presentedStatus, remaining, samePhase, type PresentedClock, type PresentedGame } from "./presentedGame";
 import type { BroadcastTheaterSource } from "./theaterSource";
 import { broadcastAvailable } from "./switch";
 import type { StatcastAtBat } from "../mlb/statcast";
@@ -56,7 +56,7 @@ export interface BroadcastTime {
   now(): PTime;
 }
 
-export const LIVE_TIME: BroadcastTime = { now: () => Date.now() / 1000 };
+const LIVE_TIME: BroadcastTime = { now: () => Date.now() / 1000 };
 
 /** What the page's model asks of the world around it, so tests and the page set it apart. */
 export interface BroadcastHost {
@@ -916,7 +916,7 @@ export class Broadcast implements BroadcastTheaterSource {
 }
 
 /** The odds chart's ESPN side up to p (seconds): its model's points and the plays, by event time; the periods clipped there (`MatchHistory.clipped`). */
-export function presentedOdds(basis: OddsBasis, p: PTime): OddsBasis {
+function presentedOdds(basis: OddsBasis, p: PTime): OddsBasis {
   const until = p * 1000;
   const plays = basis.plays.filter((x) => x.t <= until);
   return {
@@ -935,4 +935,4 @@ function toInt(text: string | null): number | null {
 }
 
 /** The presented-state equality the page's selectors use. */
-export { samePresented };
+;

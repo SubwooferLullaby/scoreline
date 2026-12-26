@@ -207,7 +207,7 @@ export interface Overlap {
 const SCRATCH: Kinematics = { vx: 0, vy: 0, ax: 0, ay: 0 };
 
 /** A pair of paths allowed to touch (a screen, a box-out): `"i,j"` with i < j. */
-export const contactPair = (i: number, j: number) => `${i},${j}`;
+const contactPair = (i: number, j: number) => `${i},${j}`;
 
 export const TheaterMotion = {
   // MARK: Closed forms

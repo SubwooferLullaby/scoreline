@@ -39,7 +39,7 @@ import { keepers as keepersIn, parse as parseMoment, playID as soccerPlayID, typ
  * the play's own), the next batter (`bats`); after a third out, the sides
  * changed. (PlayTheater.rest(after:); pure)
  */
-export function replayRest(play: PlayScene, bases: readonly boolean[] | null, bats: Rest["bats"], batting: Side | null): Rest {
+function replayRest(play: PlayScene, bases: readonly boolean[] | null, bats: Rest["bats"], batting: Side | null): Rest {
   const swapped = play.endsInning;
   const side: Side = swapped ? (play.batting === "bottom" ? "top" : "bottom") : (play.batting ?? batting ?? "top");
   return { bases: swapped ? [false, false, false] : (bases ?? play.basesAfter), bats, swapped, fieldingHome: side === "top" };
@@ -72,12 +72,12 @@ export function baseballReplays(plays: readonly JSONValue[], ids: ReadonlySet<st
 }
 
 /** The plays a baseball page's rows are about: its scoring plays and its plays list (GameDetail.swift's `replays`). */
-export function baseballRows(detail: GameDetail): Set<string> {
+function baseballRows(detail: GameDetail): Set<string> {
   return new Set([...detail.moments.map((m) => m.id), ...detail.recentPlays.flatMap((p) => (p.id == null ? [] : [p.id]))]);
 }
 
 /** Each baseball replay with MLB's account of its play joined, where MLB has it (ReplayBuilder.baseball). */
-export function measured(plays: Replayable, atBats: readonly StatcastAtBat[]): Record<string, PlayReplay> {
+function measured(plays: Replayable, atBats: readonly StatcastAtBat[]): Record<string, PlayReplay> {
   const next: Record<string, PlayReplay> = { ...plays };
   for (const [key, replay] of Object.entries(next)) {
     const scene = replay.scene;
@@ -272,7 +272,7 @@ export function footballReplays(items: readonly JSONValue[], ids: ReadonlySet<st
  * (BasketballClips.swift `HoopsSport.sceneStart`; kept here so this module
  * never loads the theater engine.)
  */
-export function sceneStart(first: number, json: readonly JSONValue[]): number {
+function sceneStart(first: number, json: readonly JSONValue[]): number {
   // reboundAfter reads four court plays, skipping any number of substitutions/timeouts.
   // A raw-row bound alone can leave a miss cached without its newly arrived rebound.
   let from = Math.max(first - 20, 0);
@@ -348,7 +348,7 @@ export function basketballReplays(items: readonly JSONValue[], ids: ReadonlySet<
 // MARK: - Soccer
 
 /** Soccer, from ESPN's core plays: the moment at `index` (a shot, a goal) with its build-up and what followed, as the theater parses it. (Replays.soccer) */
-export function soccerReplay(plays: readonly JSONValue[], index: number, homeTeamID: string | null, keepers: Readonly<Record<string, Person>>, scale: PitchScale = "percent"): PlayReplay | null {
+function soccerReplay(plays: readonly JSONValue[], index: number, homeTeamID: string | null, keepers: Readonly<Record<string, Person>>, scale: PitchScale = "percent"): PlayReplay | null {
   const scene = parseMoment(plays, index, homeTeamID, keepers, scale);
   if (!scene) return null;
   const action = pitchAction(plays[index], 0, homeTeamID, scale);
@@ -577,7 +577,7 @@ async function statcastOf(event: ScoreEvent, fetcher: Fetcher, cache: SharedCach
 }
 
 /** An event's football teams: ESPN team IDs, codes and names, home from the summary (FootballFeed.Teams(event:)). */
-export function footballTeams(event: ScoreEvent, homeIsTop: boolean): FootballTeams {
+function footballTeams(event: ScoreEvent, homeIsTop: boolean): FootballTeams {
   const [topID, bottomID] = espnTeamIDs(event);
   const top = event.content.kind === "match" ? event.content.top : null;
   const bottom = event.content.kind === "match" ? event.content.bottom : null;
@@ -593,7 +593,7 @@ export function footballTeams(event: ScoreEvent, homeIsTop: boolean): FootballTe
 }
 
 /** An event's basketball teams, by ESPN team ID and code (BasketballFeed.Teams(event:)). */
-export function hoopsTeams(event: ScoreEvent, topIsHome: boolean): HoopsTeams {
+function hoopsTeams(event: ScoreEvent, topIsHome: boolean): HoopsTeams {
   const [topID, bottomID] = espnTeamIDs(event);
   const top = event.content.kind === "match" ? event.content.top : null;
   const bottom = event.content.kind === "match" ? event.content.bottom : null;

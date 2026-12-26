@@ -34,7 +34,7 @@ const KICKS = new Set(["52", "53", "59", "60", "18", "12", "17"]);
 export const FOOTBALL_AHEAD = 16;
 
 /** A football play's kind (BroadcastLanes.football): every snap (rush, pass, sack, kick, penalty) is live; stoppages and admin dead. */
-export function footballKind(play: JSONValue): PlayKind {
+function footballKind(play: JSONValue): PlayKind {
   const typeText = String(at(play, "type", "text") ?? "");
   const typeID = String(at(play, "type", "id") ?? "");
   if (stoppageType(typeText) || typeText === "Coin Toss" || typeText.startsWith("End ")) {

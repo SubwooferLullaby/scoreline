@@ -7,7 +7,7 @@
  * The page logic that works on these (Agenda, ResultsNavigation, rounds,
  * windows) lives in `agenda.ts` and `results.ts`; parsers in `providers/`.
  */
-import { compareDays, startOfDay, type DayKey } from "./days";
+import { startOfDay, type DayKey } from "./days";
 import { leagueWithID } from "./leagues";
 import type { Competitor, EventRef, EventState, League, ScoreEvent, Sport } from "./models";
 
@@ -196,7 +196,6 @@ export function itemEvent(item: ScheduleItem): ScoreEvent {
 /** Which way a schedule page faces in time. */
 export type ScheduleMode = "upcoming" | "results";
 
-export const MODE_TITLE: Readonly<Record<ScheduleMode, string>> = { upcoming: "Upcoming", results: "Results" };
 
 export type ResultKind = "regulation" | "overtime" | "extraTime" | "penalties" | "forfeit" | "abandoned" | "suspended";
 
@@ -385,9 +384,6 @@ export interface ClimbingRound {
   readonly status: string;
 }
 
-export const climbingRoundID = (r: ClimbingRound) => `${r.discipline}|${r.name}`;
-/** "Lead semi-final" */
-export const climbingRoundLabel = (r: ClimbingRound) => `${r.discipline} ${r.name.toLowerCase()}`;
 
 /** A category's round, as the event detail lists it. */
 export interface RoundLink {
@@ -470,9 +466,6 @@ export function dayCount(e: SeasonEvent): number {
   return Math.round((Date.UTC(e.endDay.year, e.endDay.month - 1, e.endDay.day) - Date.UTC(e.startDay.year, e.startDay.month - 1, e.startDay.day)) / 86_400_000) + 1;
 }
 
-export function seasonContains(e: SeasonEvent, day: DayKey): boolean {
-  return compareDays(e.startDay, day) <= 0 && compareDays(day, e.endDay) <= 0;
-}
 
 // MARK: - Calendars
 

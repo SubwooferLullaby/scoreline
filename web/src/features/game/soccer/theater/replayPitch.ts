@@ -33,7 +33,7 @@ export interface SoccerTake {
 
 /** The squads, read once per roster pair: the theater's lineups. */
 const read = new WeakMap<object, Lineups>();
-export function replayLineups(rosters: Readonly<Partial<Record<Side, JSONValue>>>): Lineups {
+function replayLineups(rosters: Readonly<Partial<Record<Side, JSONValue>>>): Lineups {
   let lineups = read.get(rosters);
   if (!lineups) {
     lineups = readLineups(rosters);

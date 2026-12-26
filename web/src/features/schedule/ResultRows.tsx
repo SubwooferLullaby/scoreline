@@ -12,7 +12,7 @@ import { compareDays, shortDayLabel } from "../../data/days";
 import { enDash } from "../../data/format";
 import type { Sport } from "../../data/models";
 import { RED_CARD, spokenTeamResult, teamResult } from "../../data/results";
-import { itemTeams, type FormMark, type ResultRound, type ScheduleItem, type ScheduleTeam, type TeamSeason } from "../../data/schedule";
+import { itemTeams, type FormMark, type ResultRound, type ScheduleItem, type TeamSeason } from "../../data/schedule";
 import { gameHref } from "../../data/gameHref";
 import { tooltip } from "./ScheduleRow";
 

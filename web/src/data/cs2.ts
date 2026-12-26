@@ -83,10 +83,10 @@ export interface CSDetailPart {
 
 // MARK: - URLs
 
-export const matchURL = (slug: string) => `${BO3}/matches/${slug}?with=games,streams`;
-export const gameURL = (id: number) => `${BO3}/games/${id}`;
+const matchURL = (slug: string) => `${BO3}/matches/${slug}?with=games,streams`;
+const gameURL = (id: number) => `${BO3}/games/${id}`;
 /** The same URL the team page reads (data/profiles/bo3.ts `teamURL`), so the edge serves both. */
-export const rosterURL = (slug: string) => `${BO3}/teams/${slug}?with=players.country`;
+const rosterURL = (slug: string) => `${BO3}/teams/${slug}?with=players.country`;
 /** One match by its numeric ID, for a page opened off the scoreboards (`/game/cs-132237`). */
 export function matchByIDURL(id: number): string {
   const url = new URL(`${BO3}/matches`);
@@ -214,7 +214,7 @@ export function parseStreams(json: JSONValue): Stream[] {
 }
 
 /** Official broadcasts first, then English, then most watched. */
-export function orderStreams(streams: readonly Stream[]): Stream[] {
+function orderStreams(streams: readonly Stream[]): Stream[] {
   return [...streams].sort((a, b) => {
     if (a.official !== b.official) return a.official ? -1 : 1;
     const ae = a.language === "en";
@@ -278,7 +278,7 @@ export function parseRoster(team: JSONValue): Roster {
 // MARK: - Rounds
 
 /** The maps that have started (their round lists exist): finished ones never change. */
-export function startedGames(games: readonly JSONValue[]): { id: number; number: number; finished: boolean }[] {
+function startedGames(games: readonly JSONValue[]): { id: number; number: number; finished: boolean }[] {
   return games.flatMap((g) => {
     const id = int(at(g, "id"));
     const number = int(at(g, "number"));

@@ -35,7 +35,7 @@ export function fold(text: string): string {
     .trim();
 }
 
-export function words(text: string): string[] {
+function words(text: string): string[] {
   const f = fold(text);
   return f ? f.split(" ") : [];
 }
@@ -66,7 +66,7 @@ export function query(text: string): Query {
 }
 
 /** Typing slips forgiven for a word this long: none under 4 letters, one to 7, two from 8. */
-export function slipsAllowed(length: number): number {
+function slipsAllowed(length: number): number {
   return length < 4 ? 0 : length < 8 ? 1 : 2;
 }
 

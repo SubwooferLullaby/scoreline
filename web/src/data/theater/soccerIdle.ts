@@ -93,7 +93,7 @@ const dateOf = (item: JSONValue): number | null => {
 };
 
 /** VAR's decision in a few words: "Penalty Valencia", "No Goal", "Card upgraded". (SoccerEvent.decision; pure; tested) */
-export function decision(text: string): string | null {
+function decision(text: string): string | null {
   const i = text.indexOf("VAR Decision: ");
   if (i < 0) return null;
   const words = text.slice(i + "VAR Decision: ".length).replace(/^[. ]+|[. ]+$/g, "");
@@ -244,7 +244,7 @@ export function parseEvent(plays: readonly JSONValue[], index: number, homeTeamI
 }
 
 /** The man as the tag names him: his surname. */
-export const eventSurname = (e: SoccerEvent): string | null => (e.player != null ? surname(e.player) : null);
+const eventSurname = (e: SoccerEvent): string | null => (e.player != null ? surname(e.player) : null);
 
 /** The last thing that happened on the ball: whose it is now, and where (SoccerTouch). */
 export interface SoccerTouch {

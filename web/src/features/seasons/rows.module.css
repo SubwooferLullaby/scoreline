@@ -332,8 +332,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  a.athleteName:hover,
-  a.teamName:hover {
+  a.athleteName:hover {
     text-decoration: underline;
     text-decoration-color: var(--label-tertiary);
     text-underline-offset: 2px;

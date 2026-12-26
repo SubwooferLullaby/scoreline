@@ -120,7 +120,7 @@ export const DEFAULTS: Settings = {
 // Keep the storage key stable: the before-paint theme reader and older releases use it.
 // schemaVersion migrates the payload without resetting appearance or scoped picks.
 const VERSION = 1;
-export const STORAGE_KEY = `scoreline.settings.v${VERSION}`;
+const STORAGE_KEY = `scoreline.settings.v${VERSION}`;
 
 // MARK: - Reading storage (never trusted)
 
@@ -274,7 +274,7 @@ export function getSettings(): Settings {
   return current;
 }
 
-export function subscribeSettings(listener: Listener): () => void {
+function subscribeSettings(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

@@ -66,7 +66,7 @@ function solid(color: string, scheme: Scheme): string {
   return color === NEUTRAL || !color.startsWith("#") ? (scheme === "dark" ? "#b8b8b8" : "#808080") : color;
 }
 
-export const hoopsFacts = (teams: Teams, flipped: boolean): HoopsFacts => ({
+const hoopsFacts = (teams: Teams, flipped: boolean): HoopsFacts => ({
   topIsHome: teams.topIsHome,
   flipped,
   topID: teams.topID,

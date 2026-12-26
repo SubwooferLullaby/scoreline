@@ -102,10 +102,10 @@ export interface PostseasonGame {
   readonly date: string;
 }
 
-export const POSTSEASON_TYPE = (year: number) => `https://sports.core.api.espn.com/v2/sports/baseball/leagues/mlb/seasons/${year}/types/3`;
+const POSTSEASON_TYPE = (year: number) => `https://sports.core.api.espn.com/v2/sports/baseball/leagues/mlb/seasons/${year}/types/3`;
 
 /** "20261024" in New York (ESPN's days). */
-export function easternDay(ms: number): string {
+function easternDay(ms: number): string {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(ms);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${get("year")}${get("month")}${get("day")}`;
@@ -161,7 +161,7 @@ export async function loadPostseason(path: string, year: number, fetcher: Fetche
   return { title: `${year} Postseason`, swiss: null, bracket: postseasonBracket(all) };
 }
 
-export function postseasonGame(e: JSONValue, day: string): PostseasonGame | null {
+function postseasonGame(e: JSONValue, day: string): PostseasonGame | null {
   const c = at(e, "competitions", 0);
   const headline = str(at(c, "notes", 0, "headline"));
   if (!headline) return null;
@@ -295,7 +295,7 @@ export async function loadTournament(slug: string, fetcher: Fetcher, now = Date.
 }
 
 /** Every match of a tournament, a page of 100 at a time (a 32-team Major passes 100). */
-export async function matchList(id: number, fetcher: Fetcher, signal?: AbortSignal): Promise<JSONValue[]> {
+async function matchList(id: number, fetcher: Fetcher, signal?: AbortSignal): Promise<JSONValue[]> {
   const all: JSONValue[] = [];
   for (let offset = 0; offset < 1000; ) {
     const page = await fetcher(tournamentMatchesURL(id, offset), { signal });

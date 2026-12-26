@@ -56,21 +56,21 @@ export interface GameData {
 }
 
 /** The game page's URL (data/gameHref.ts: light enough for the shell to import). */
-export { gameHref } from "../../../data/gameHref";
+;
 
 /** Live sports whose fast lane keeps the moving parts current (DetailView.hasFastLane). */
-export function hasFastLane(event: ScoreEvent): boolean {
+function hasFastLane(event: ScoreEvent): boolean {
   const kind = pageKind(event.ref);
   return kind === "baseball" || kind === "soccer" || kind === "nba" || kind === "football" || kind === "counterStrike" || kind === "climbing";
 }
 
 /** A final that started more than six hours ago: loaded once, never refreshed (DetailView.isHistory). */
-export function isHistory(event: ScoreEvent, now = Date.now()): boolean {
+function isHistory(event: ScoreEvent, now = Date.now()): boolean {
   return event.state === "final" && event.start < now - 6 * 3_600_000;
 }
 
 /** The detail's refresh interval (ms) after a load (DetailView.poll). */
-export function detailInterval(event: ScoreEvent, loaded: boolean): number | false {
+function detailInterval(event: ScoreEvent, loaded: boolean): number | false {
   if (!loaded) return 5000;
   if (isHistory(event)) return false;
   if (event.state === "live") return hasFastLane(event) ? 30_000 : 15_000;

@@ -19,7 +19,6 @@ export interface FieldPoint {
   readonly z: number;
 }
 
-export const point = (x: number, y: number): Point => ({ x, y });
 export const fieldPoint = (p: Point, z = 0): FieldPoint => ({ x: p.x, y: p.y, z });
 export const ground = (p: FieldPoint): Point => ({ x: p.x, y: p.y });
 export const ORIGIN: Point = { x: 0, y: 0 };

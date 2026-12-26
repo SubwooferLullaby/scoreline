@@ -114,14 +114,14 @@ export interface RigLimb {
 }
 
 /** Steps of shade for a limb behind the body. */
-export const SHADES = 5;
+const SHADES = 5;
 
 /**
  * How far in front of the head's middle a limb must pass to cross its face,
  * in body units (about half the head's radius): an arm raised beside it
  * stays behind it.
  */
-export const FACE = 0.06;
+const FACE = 0.06;
 
 /** How far a point is from a segment, and how far along it the nearest point is (0 at `a`, 1 at `b`). */
 export function nearest(p: Point, a: Point, b: Point): [gap: number, along: number] {

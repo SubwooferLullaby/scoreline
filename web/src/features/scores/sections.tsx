@@ -226,7 +226,7 @@ export function SectionHeader({ id, title, icon, events, collapsed, toggling, on
 }
 
 /** One line under a collapsed header: the teams inside, then what's happening (live, or when the next game starts). */
-export function CollapsedPreview({
+function CollapsedPreview({
   sectionID,
   events,
   maxLogos,
@@ -277,7 +277,7 @@ function PreviewSummary({ events, className }: { events: readonly ScoreEvent[]; 
 }
 
 /** "Starts in 2h 9m", "Tomorrow 7:00 AM", or "3 results" (CollapsedPreview.status). */
-export function previewStatus(events: readonly ScoreEvent[], now: number): string {
+function previewStatus(events: readonly ScoreEvent[], now: number): string {
   const next = events.filter((e) => e.state === "scheduled" && e.start > now).sort((a, b) => a.start - b.start)[0];
   if (next) {
     if (next.start - now < 3 * 3_600_000) {
@@ -291,7 +291,7 @@ export function previewStatus(events: readonly ScoreEvent[], now: number): strin
 }
 
 /** What a collapsed section holds, in words. */
-export function spokenPreview(events: readonly ScoreEvent[], now: number): string {
+function spokenPreview(events: readonly ScoreEvent[], now: number): string {
   const live = events.filter((e) => e.state === "live").length;
   if (live > 0) return `${plural(live, "game")} in progress`;
   const next = events.filter((e) => e.state === "scheduled" && e.start > now).sort((a, b) => a.start - b.start)[0];

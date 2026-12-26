@@ -20,7 +20,7 @@ const SIX_HOURS = 6 * 3_600_000;
 /** Enough to step past a game that just ended or two; the window is three weeks. */
 const KEEP = 4;
 
-export const nextGamesKey = (teamID: string) => ["nextGames", teamID] as const;
+const nextGamesKey = (teamID: string) => ["nextGames", teamID] as const;
 
 async function load(team: FollowedTeam): Promise<NextGame[]> {
   const { fetchTeam } = await import("./schedule");

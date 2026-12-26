@@ -16,7 +16,6 @@ export interface TimelineMark {
   readonly t: number | null;
 }
 
-export const markID = (m: TimelineMark): string => m.moment.id;
 
 /** The marks for a game: its key moments placed on the history's wall clock, and football's turnovers. (pure; tested) */
 export function timelineMarks(detail: { readonly moments: readonly DetailMoment[]; readonly history: MatchHistory | null }): TimelineMark[] {

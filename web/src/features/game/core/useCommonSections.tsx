@@ -35,7 +35,7 @@ export interface CommonOptions {
 }
 
 /** The line score's chart, as its section draws it (null without one). */
-export function linescoreChart(game: GameContext): ReactNode {
+function linescoreChart(game: GameContext): ReactNode {
   const { detail, names, spoken, palette } = game;
   if (!detail.linescore) return null;
   const baseball = pageKind(game.event.ref) === "baseball";

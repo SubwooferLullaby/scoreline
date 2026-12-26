@@ -126,7 +126,7 @@ export function drawMarkings(ctx: CanvasRenderingContext2D, width: number, heigh
 }
 
 /** A shot: filled when made, a ring when missed (CourtInk.shot). */
-export function drawShotMark(ctx: CanvasRenderingContext2D, made: boolean, c: Pt, color: string, pt: number, grow = 1): void {
+function drawShotMark(ctx: CanvasRenderingContext2D, made: boolean, c: Pt, color: string, pt: number, grow = 1): void {
   ctx.beginPath();
   if (made) {
     ctx.arc(c.x, c.y, 2.75 * grow * pt, 0, 2 * Math.PI);
@@ -141,7 +141,7 @@ export function drawShotMark(ctx: CanvasRenderingContext2D, made: boolean, c: Pt
 }
 
 /** A trail play's way to the rim (a shot's path, in its team's color). */
-export function drawTrailLine(ctx: CanvasRenderingContext2D, a: Pt, b: Pt, color: string, alpha: number, pt: number): void {
+function drawTrailLine(ctx: CanvasRenderingContext2D, a: Pt, b: Pt, color: string, alpha: number, pt: number): void {
   ctx.save();
   ctx.globalAlpha *= 0.6 * alpha;
   ctx.beginPath();
@@ -155,7 +155,7 @@ export function drawTrailLine(ctx: CanvasRenderingContext2D, a: Pt, b: Pt, color
 }
 
 /** The ball in flight: a team-color disc with a 1pt edge. */
-export function drawFlightBall(ctx: CanvasRenderingContext2D, c: Pt, color: string, edge: string, pt: number, opacity = 1, radius = 2.5): void {
+function drawFlightBall(ctx: CanvasRenderingContext2D, c: Pt, color: string, edge: string, pt: number, opacity = 1, radius = 2.5): void {
   ctx.save();
   ctx.globalAlpha *= opacity;
   ctx.beginPath();
@@ -180,7 +180,7 @@ function ring(ctx: CanvasRenderingContext2D, c: Pt, r: number, color: string, pt
 }
 
 /** A trail play's mark: shots as the chart draws them, free throws smaller, a turnover as a cross, a foul as a small square, a rebound or jump ball as a dot. */
-export function drawPlayMark(ctx: CanvasRenderingContext2D, play: CourtPlay, c: Pt, color: string, alpha: number, pt: number, grow = 1): void {
+function drawPlayMark(ctx: CanvasRenderingContext2D, play: CourtPlay, c: Pt, color: string, alpha: number, pt: number, grow = 1): void {
   ctx.save();
   ctx.globalAlpha *= alpha;
   const k = play.kind;

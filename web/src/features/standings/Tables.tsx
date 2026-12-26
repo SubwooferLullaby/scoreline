@@ -48,7 +48,7 @@ const pt = (n: number): CSSProperties => ({ width: `calc(${n} * var(--pt))` });
 // MARK: - Shared pieces
 
 /** ▲2 / ▼1 against the official table or seeding; nothing when unchanged. */
-export function Movement({ value, against = "the official table", count = false }: { value: number | null; against?: string; count?: boolean }) {
+function Movement({ value, against = "the official table", count = false }: { value: number | null; against?: string; count?: boolean }) {
   if (!value) return null;
   const up = value > 0;
   return (
@@ -60,7 +60,7 @@ export function Movement({ value, against = "the official table", count = false 
 }
 
 /** "● 2–1": this team is playing now. */
-export function LiveScore({ score }: { score: string }) {
+function LiveScore({ score }: { score: string }) {
   return (
     <span className={styles.liveScore} title="Playing now">
       <LiveDot />

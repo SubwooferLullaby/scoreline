@@ -27,7 +27,7 @@ const DOMAIN_Y = [128, 226] as const;
 const ZONE = { x0: 91, y0: 148, x1: 141, y1: 192 };
 
 /** One step up from large: more room between pitches, the same 16pt marks. */
-export function plotSize(widthPt: number): { width: number; height: number } {
+function plotSize(widthPt: number): { width: number; height: number } {
   return widthPt >= 460 ? { width: 150, height: 188 } : { width: 120, height: 150 };
 }
 
@@ -35,7 +35,7 @@ export function plotSize(widthPt: number): { width: number; height: number } {
 const RESULT_WIDTH = Math.max(...["Swinging", "Foul tip", "In play"].map((w) => textWidth(w, 10)));
 
 /** The longest of a pitch's names that fits `room` (StrikeZoneView.name). */
-export function fittedName(names: readonly string[], room: number): string {
+function fittedName(names: readonly string[], room: number): string {
   return names.find((n) => textWidth(n, 11, 600) <= room) ?? names[names.length - 1]!;
 }
 

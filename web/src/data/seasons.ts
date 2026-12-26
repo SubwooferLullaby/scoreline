@@ -15,7 +15,7 @@
  * competition is within the week (`wantsStreams`; youtube.ts
  * `attachStreams`); until then climbing rounds are `tba`.
  */
-import { addingDays, compareDays, dayKeyFromISO, dayRangeLabel, daysBetween, shortDayLabel, startOfDay, weekdayLabel, type DayKey } from "./days";
+import { addingDays, compareDays, dayKeyFromISO, dayRangeLabel, daysBetween, shortDayLabel, startOfDay, type DayKey } from "./days";
 import { plural } from "./format";
 import { arr, at, bool, int, str, text, type JSONValue } from "./json";
 import { abbreviate, TIER } from "./providers/counterStrike";
@@ -304,7 +304,7 @@ export function tracked(events: readonly SeasonEvent[], disciplines: readonly st
 
 // MARK: - bo3.gg (CS2 tournaments and matches)
 
-export { BO3_API };
+;
 
 /** S-tier tournaments by status ("current", "upcoming"), soonest first. */
 export function tournamentsURL(status: string): string {
@@ -434,7 +434,7 @@ export interface SeasonSummary {
   readonly sublineLive: boolean;
 }
 
-export function summary(headline: string, subline: string | null = null, live = false, sublineLive = false): SeasonSummary {
+function summary(headline: string, subline: string | null = null, live = false, sublineLive = false): SeasonSummary {
   return { headline, subline, live, sublineLive };
 }
 
@@ -698,8 +698,6 @@ export function byMonth<T>(items: readonly T[], day: (item: T) => DayKey, newest
   return [...groups.values()].sort((a, b) => (newestFirst ? -1 : 1) * compareDays(a.month, b.month));
 }
 
-/** "Sun" → for the readout helpers that need a weekday. */
-export const weekdayShort = (d: DayKey) => weekdayLabel(d);
 
 /** IOC code → flag, for podium lines ("SLO Garnbret" → "🇸🇮 Garnbret"). */
 export function podiumEntry(entry: string): string {

@@ -61,7 +61,6 @@ export function TeamPage() {
 }
 
 function Unsupported() {
-  const split = useSplit();
   useDocumentTitle("Team");
   return (
     <div className={styles.page}>

@@ -35,7 +35,7 @@ import { credit, isGoal, playID, string, teamID, type Credit } from "./soccerEnt
 import type { SoccerEvent, SoccerTouch } from "./soccerIdle";
 import { seed64, SplitMix64 } from "./splitMix64";
 
-export { credit, isGoal, playID, teamID, type Credit } from "./soccerEntries";
+export { credit,  playID, teamID, type Credit } from "./soccerEntries";
 
 // MARK: - Swift JSON's coercions
 
@@ -605,7 +605,7 @@ export function aimFromWords(text: string): { readonly y: number; readonly z: nu
 }
 
 /** A keeper's entry as an action: a save, a punch (and where it landed), a claim, a smother, a rush off his line, a spill. */
-export function keeperAction(item: JSONValue, home: string | null, scale: PitchScale = "percent"): KeeperAction | null {
+function keeperAction(item: JSONValue, home: string | null, scale: PitchScale = "percent"): KeeperAction | null {
   let kind: KeeperActionKind;
   switch (typeOf(item)) {
     case "save":
@@ -637,7 +637,7 @@ export function keeperAction(item: JSONValue, home: string | null, scale: PitchS
 
 /** How far back a move reaches: seconds before the shot, the longest pause in it, its touches. */
 export const window = 20;
-export const lull = 8;
+const lull = 8;
 export const touchLimit = 8;
 
 /**
@@ -648,7 +648,7 @@ export const touchLimit = 8;
  * interception, a clearance), or a stoppage, ends it. A set piece
  * begins it.
  */
-export function buildUp(
+function buildUp(
   plays: readonly JSONValue[],
   index: number,
   team: string,
@@ -816,7 +816,7 @@ export function name(item: JSONValue): string | null {
 }
 
 /** "…is saved in the bottom left corner by Zion Suzuki (Aston Villa)." → "Zion Suzuki". */
-export function savedBy(text: string): string | null {
+function savedBy(text: string): string | null {
   return /saved [^.]*? by ([^(.]+?) \(/.exec(text)?.[1] ?? null;
 }
 
@@ -834,7 +834,7 @@ export function keeperSave(plays: readonly JSONValue[], index: number): boolean 
 }
 
 /** "Left Foot", "Right Foot", "Header". */
-export function contact(text: string | null): Contact | null {
+function contact(text: string | null): Contact | null {
   switch (text?.toLowerCase()) {
     case "left foot":
       return "leftFoot";
@@ -849,7 +849,7 @@ export function contact(text: string | null): Contact | null {
 }
 
 /** "Regular Play", "From Corner", "Set Piece", "Free Kick", "Throw-in Set Piece", "Fast Break", "Penalty", "Own Goal". */
-export function situation(text: string | null): Situation | null {
+function situation(text: string | null): Situation | null {
   if (text == null) return null;
   const t = text.toLowerCase();
   if (t.includes("corner")) return "corner";
@@ -863,7 +863,7 @@ export function situation(text: string | null): Situation | null {
   return null;
 }
 
-export function keeperOnly(type: string): boolean {
+function keeperOnly(type: string): boolean {
   return ["claim", "punch", "smother", "keeper-sweeper", "keeper-pick-up", "drop-of-ball"].includes(type);
 }
 

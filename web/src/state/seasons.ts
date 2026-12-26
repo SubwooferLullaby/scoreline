@@ -56,7 +56,6 @@ import {
   ifscEventURL,
   ifscRegistrationsURL,
   ifscSeasonURL,
-  isDrawn,
   nextEvent,
   parseRegistrations,
   parseSeasonEvents,
@@ -90,7 +89,7 @@ const DAY = 86_400_000;
 export type LoadStatus = "loading" | "ready" | "failed";
 
 /** Query keys: one per upstream URL, shared by every reader. */
-export const seasonKeys = {
+const seasonKeys = {
   ifscRoot: ["seasons", "ifsc", "root"] as const,
   ifscSeason: (id: number) => ["seasons", "ifsc", "season", id] as const,
   ifscEvent: (id: number) => ["seasons", "ifsc", "event", id] as const,
@@ -374,7 +373,7 @@ function dayDiff(today: ReturnType<typeof dayKeyOf>, e: SeasonEvent): number {
   return Math.round((Date.UTC(e.startDay.year, e.startDay.month - 1, e.startDay.day) - Date.UTC(today.year, today.month - 1, today.day)) / DAY);
 }
 
-export { isDrawn };
+;
 
 // MARK: - Climbing results (SeasonResultsStore.loadClimbing)
 

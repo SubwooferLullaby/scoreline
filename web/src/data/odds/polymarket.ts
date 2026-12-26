@@ -17,12 +17,12 @@
 import { arr, at, num, str, type JSONValue } from "../json";
 import { d, s } from "../profiles/read";
 
-export const GAMMA = "https://gamma-api.polymarket.com";
-export const CLOB = "https://clob.polymarket.com";
+const GAMMA = "https://gamma-api.polymarket.com";
+const CLOB = "https://clob.polymarket.com";
 export const SOCKET = "wss://ws-subscriptions-clob.polymarket.com/ws/market";
 
 /** Polymarket's series per ESPN league path (Gamma's `/sports`, verified 2026-10-28; eng.2 and the World Cup from `/sports` only). */
-export const SERIES: Readonly<Record<string, number>> = {
+const SERIES: Readonly<Record<string, number>> = {
   "basketball/nba": 10345,
   "basketball/wnba": 10105,
   "football/nfl": 12185,
@@ -150,7 +150,7 @@ export function tokens(name: string): string[] {
 }
 
 /** One word for another: equal, or a longer form of a 5+ letter word ("hamburg", "hamburger"). */
-export function sameWord(a: string, b: string): boolean {
+function sameWord(a: string, b: string): boolean {
   if (a === b) return true;
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   return short.length >= 5 && long.startsWith(short) && long.length - short.length <= 3;
@@ -189,7 +189,7 @@ export type Outcome = "top" | "bottom" | "draw";
  * crossed: both must fit (a score of 1 or more), and the better reading must
  * be strictly better. Null otherwise: never guess.
  */
-export function assignSides(first: string, second: string, key: Pick<GameKey, "top" | "bottom">): readonly ["top" | "bottom", "top" | "bottom"] | null {
+function assignSides(first: string, second: string, key: Pick<GameKey, "top" | "bottom">): readonly ["top" | "bottom", "top" | "bottom"] | null {
   const straight = [nameScore(first, key.top), nameScore(second, key.bottom)] as const;
   const crossed = [nameScore(first, key.bottom), nameScore(second, key.top)] as const;
   const s = Math.min(...straight) >= 1;
@@ -201,7 +201,7 @@ export function assignSides(first: string, second: string, key: Pick<GameKey, "t
 }
 
 /** One name's side, when it clearly fits one and not the other (soccer's per-team markets). */
-export function sideOf(name: string, key: Pick<GameKey, "top" | "bottom">): "top" | "bottom" | null {
+function sideOf(name: string, key: Pick<GameKey, "top" | "bottom">): "top" | "bottom" | null {
   const top = nameScore(name, key.top);
   const bottom = nameScore(name, key.bottom);
   return top === bottom ? null : top > bottom ? "top" : "bottom";
@@ -265,7 +265,6 @@ export interface Market {
   readonly start?: number | null;
 }
 
-export const isThreeWayMarket = (market: Pick<Market, "kind"> | null | undefined): boolean => market?.kind === "three-way";
 
 const list = (v: JSONValue): string[] => {
   if (Array.isArray(v)) return v.filter((x): x is string => typeof x === "string");
@@ -545,13 +544,7 @@ export interface OddsSplit {
 
 export const share = (split: OddsSplit, outcome: Outcome): number => (outcome === "top" ? split.top : outcome === "draw" ? (split.draw ?? 0) : split.bottom);
 
-/** The likeliest outcome. */
-export function leader(split: OddsSplit): Outcome {
-  if (split.draw != null && split.draw > split.top && split.draw > split.bottom) return "draw";
-  return split.top >= split.bottom ? "top" : "bottom";
-}
 
-export const sameSplit = (a: OddsSplit | null, b: OddsSplit | null): boolean => a === b || (a != null && b != null && a.top === b.top && a.draw === b.draw && a.bottom === b.bottom);
 
 /** Soccer's three prices scaled to sum to 1 (they list at 0.99–1.01). */
 export function normalized(top: number, draw: number, bottom: number): OddsSplit {

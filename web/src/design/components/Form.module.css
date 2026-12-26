@@ -25,14 +25,6 @@
   pointer-events: none;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--pt));
-  min-height: calc(30 * var(--pt));
-  padding: calc(7 * var(--pt)) calc(12 * var(--pt));
-}
-
 .rowText {
   display: flex;
   flex-direction: column;

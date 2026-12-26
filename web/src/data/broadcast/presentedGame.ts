@@ -52,7 +52,7 @@ export interface PresentedClock {
 /** Seconds left, for a countdown. */
 export const remaining = (c: PresentedClock): number => Math.max(c.length - c.elapsed, 0);
 
-export const samePresentedClock = (a: PresentedClock | null, b: PresentedClock | null): boolean =>
+const samePresentedClock = (a: PresentedClock | null, b: PresentedClock | null): boolean =>
   a == null || b == null ? a == b : a.period === b.period && a.elapsed === b.elapsed && a.running === b.running && a.countsDown === b.countsDown && a.length === b.length;
 
 export interface PresentedGame {
@@ -209,7 +209,7 @@ function ceiling(g0: number, countsDown: boolean, length: number, policy: Broadc
 }
 
 /** The fast lane's latest word on the clock at `p`, in this period. */
-export function latestHint(hints: readonly Hint[], p: PTime, period: number): Hint | null {
+function latestHint(hints: readonly Hint[], p: PTime, period: number): Hint | null {
   for (let i = hints.length - 1; i >= 0; i--) {
     const h = hints[i]!;
     if (h.period === period && h.seen <= p) return h;
@@ -324,7 +324,7 @@ export function intervalName(ended: number, sport: BroadcastSport, regulationPer
 }
 
 /** "3rd", "OT", "2OT". */
-export function periodName(period: number, regulation: number): string {
+function periodName(period: number, regulation: number): string {
   if (period <= regulation) return ordinal(period);
   const n = period - regulation;
   return n === 1 ? "OT" : `${n}OT`;
@@ -336,14 +336,14 @@ export function periodName(period: number, regulation: number): string {
  * stopped and "0:19" while running (the page's own tick), so the hero
  * flipped between the two under every two-minute drill.
  */
-export function countdown(seconds: number, tenths: boolean): string {
+function countdown(seconds: number, tenths: boolean): string {
   if (seconds < 60 && tenths) return (Math.floor(seconds * 10 + 1e-6) / 10).toFixed(1);
   const whole = Math.ceil(seconds);
   return `${Math.trunc(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 /** Soccer's minute: "67'", "45'+2'" in added time. */
-export function minuteText(clock: PresentedClock, period: number): string {
+function minuteText(clock: PresentedClock, period: number): string {
   const minute = Math.trunc(clock.elapsed / 60) + 1;
   const base = [45, 90, 105, 120][Math.min(Math.max(period, 1), 4) - 1]!;
   return minute > base ? `${base}'+${minute - base}'` : `${minute}'`;

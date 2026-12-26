@@ -264,7 +264,7 @@ export function nameTag(ctx: Ctx, who: TheaterWho, label: TagLabel, full: boolea
 }
 
 /** The status tag's room, laid out as it lays out its words (never drawn): what a name tag keeps clear of. */
-export function statusRoom(ctx: Ctx, tag: string, wellHeight: number): Size {
+function statusRoom(ctx: Ctx, tag: string, wellHeight: number): Size {
   const size = statusTagSize(wellHeight);
   ctx.save();
   const words = run(ctx, tag.toUpperCase(), 900, size, size * 0.06);
@@ -354,7 +354,7 @@ export function figureTop(f: RigFigure): number {
 }
 
 /** Where a tag under a figure's feet starts from. */
-export const figureFeet = (f: TagFigure) => f.figure.ground.y + Math.max(f.height * 0.1, 2);
+const figureFeet = (f: TagFigure) => f.figure.ground.y + Math.max(f.height * 0.1, 2);
 
 /** The outline's width round a figure `height` tall (TheaterDraw.halo). */
 const halo = (height: number) => Math.max(height * 0.045, 0.8);

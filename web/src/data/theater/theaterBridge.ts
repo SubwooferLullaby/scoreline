@@ -216,7 +216,7 @@ export function bridgeMix(a: Point, b: Point, w: number): Point {
 }
 
 /** A heading part way to another, the short way round. */
-export function bridgeTurn(a: number, b: number, w: number): number {
+function bridgeTurn(a: number, b: number, w: number): number {
   let d = (b - a) % (2 * Math.PI);
   if (d > Math.PI) d -= 2 * Math.PI;
   else if (d < -Math.PI) d += 2 * Math.PI;
@@ -282,7 +282,7 @@ export function bridgePose(from: readonly [RigPose, number], to: readonly [RigPo
  * move (a few men re-forming a set travel further; when the whole scene has
  * moved on, most of them do). `share`: another percentile.
  */
-export function bridgeMoved(pairs: ReadonlyMap<number, number>, idle: readonly BridgeFigure[], replay: readonly BridgeFigure[], share = 0.5): number {
+function bridgeMoved(pairs: ReadonlyMap<number, number>, idle: readonly BridgeFigure[], replay: readonly BridgeFigure[], share = 0.5): number {
   const moves = [...pairs].map(([r, i]) => Math.hypot(replay[r]!.at.x - idle[i]!.at.x, replay[r]!.at.y - idle[i]!.at.y)).sort((a, b) => a - b);
   if (moves.length === 0) return Infinity;
   return moves[Math.min(Math.max(Math.ceil(moves.length * share) - 1, 0), moves.length - 1)]!;

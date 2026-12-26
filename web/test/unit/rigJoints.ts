@@ -6,7 +6,7 @@
 import { dot, minus, norm, Rig, skeleton, type RigPose, type RigSkeleton, type RigVector } from "../../src/data/theater/rig";
 
 /** Knees and elbows only ever bend their own way, and no further than they fold, in a skeleton. */
-export function jointsHold(k: RigSkeleton): boolean {
+function jointsHold(k: RigSkeleton): boolean {
   const knee = (hip: RigVector, knee: RigVector, foot: RigVector, forward: RigVector) => {
     // The knee stands out from the line between hip and foot on its forward side: bent, never bent back.
     const reach = minus(foot, hip);

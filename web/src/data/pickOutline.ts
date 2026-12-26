@@ -16,10 +16,10 @@
 import { OUTLINE_THRESHOLD, type OutlineSection, type OutlineSectionKind } from "./outline";
 import type { TeamOption } from "./providers/teams";
 
-export const PICK_SELECTED = "selected";
-export const PICK_REST = "all";
-export const PICK_MATCHES = "matches";
-export const pickGroupID = (name: string) => `conf:${name}`;
+const PICK_SELECTED = "selected";
+const PICK_REST = "all";
+const PICK_MATCHES = "matches";
+const pickGroupID = (name: string) => `conf:${name}`;
 
 export interface PickSection {
   readonly id: string;

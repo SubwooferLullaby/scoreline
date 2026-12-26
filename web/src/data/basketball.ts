@@ -28,7 +28,7 @@ export const WNBA_PATH = "basketball/wnba";
 
 /** Seconds in a quarter: 12 minutes in the NBA, 10 in the WNBA (overtime is five minutes in both). */
 export const QUARTER = { nba: 720, wnba: 600 } as const;
-export const OVERTIME = 300;
+const OVERTIME = 300;
 
 export function quarterLength(path: string): number {
   return path === WNBA_PATH ? QUARTER.wnba : QUARTER.nba;
@@ -105,7 +105,6 @@ export interface BoxPlayer {
 }
 
 export const played = (p: BoxPlayer) => p.didNotPlay == null;
-export const points = (p: BoxPlayer) => Number(p.stats.PTS ?? "") || 0;
 
 export interface Injury {
   readonly id: string;
@@ -356,7 +355,7 @@ export function shot(play: JSONValue, side: SideOf, quarter: number = QUARTER.nb
 /** Dunks of every kind (alley-oop, putback, tip, reverse, driving…). */
 export const DUNK_TYPES: ReadonlySet<number> = new Set([96, 115, 116, 117, 118, 138, 149, 150, 151, 152, 153]);
 
-export const isDunk = (s: { typeID: number | null }) => s.typeID != null && DUNK_TYPES.has(s.typeID);
+const isDunk = (s: { typeID: number | null }) => s.typeID != null && DUNK_TYPES.has(s.typeID);
 
 export function participants(play: JSONValue): string[] {
   return arr(at(play, "participants")).flatMap((p) => str(at(p, "athlete", "id")) ?? []);
@@ -379,7 +378,7 @@ export function shotValue(play: JSONValue, x: number, y: number): number {
 
 // MARK: - Flow and key moments
 
-export function flow(plays: readonly JSONValue[], topIsHome: boolean, quarter: number = QUARTER.nba): FlowPoint[] {
+function flow(plays: readonly JSONValue[], topIsHome: boolean, quarter: number = QUARTER.nba): FlowPoint[] {
   const points: FlowPoint[] = [{ id: "tip", elapsed: 0, top: 0, bottom: 0, period: 1, clock: quarter === QUARTER.wnba ? "10:00" : "12:00", scorer: null }];
   for (const play of plays) {
     if (bool(at(play, "scoringPlay")) !== true) continue;
@@ -585,7 +584,7 @@ const LEADER_LABELS: Readonly<Record<string, string>> = {
   assistsPerGame: "AST",
 };
 
-export function leaders(teams: readonly JSONValue[], side: SideOf): LeaderLine[] {
+function leaders(teams: readonly JSONValue[], side: SideOf): LeaderLine[] {
   const byCategory = new Map<string, { top: Leader | null; bottom: Leader | null }>();
   const order: string[] = [];
   // Game stats live; season averages before tip-off.
@@ -653,14 +652,14 @@ function line(values: readonly JSONValue[], columns: readonly string[]): Record<
 }
 
 /** A team's totals line ("40-88" FG, 112 PTS), keyed like a player's. */
-export function boxTotals(team: JSONValue): Record<string, string> {
+function boxTotals(team: JSONValue): Record<string, string> {
   const group = arr(at(team, "statistics"))[0];
   if (group == null) return {};
   return line(arr(at(group, "totals")), boxColumns(group));
 }
 
 /** One team's box score: starters as ESPN lists them, then the bench by minutes, then whoever hasn't played. */
-export function box(team: JSONValue): BoxPlayer[] {
+function box(team: JSONValue): BoxPlayer[] {
   const group = arr(at(team, "statistics"))[0];
   if (group == null) return [];
   const columns = boxColumns(group);
@@ -697,7 +696,7 @@ export function box(team: JSONValue): BoxPlayer[] {
   return [...starters, ...bench, ...players.filter((p) => !played(p))];
 }
 
-export function injury(item: JSONValue, side: Side | null): Injury | null {
+function injury(item: JSONValue, side: Side | null): Injury | null {
   const athlete = at(item, "athlete");
   const name = str(at(athlete, "shortName")) ?? str(at(athlete, "displayName"));
   const raw = str(at(item, "status"));
@@ -823,7 +822,7 @@ export function isLastFreeThrow(play: JSONValue): boolean {
  * defensive rebound or foul belongs to the defense, but its spot is the
  * offense's end.
  */
-export function attacking(play: CourtPlay): Side | null {
+function attacking(play: CourtPlay): Side | null {
   switch (play.kind.kind) {
     case "shot":
     case "freeThrow":
@@ -919,7 +918,7 @@ export function playLabel(play: CourtPlay): string {
 }
 
 /** A shot play as a shot-chart mark. */
-export function shotOfPlay(play: CourtPlay): Shot | null {
+function shotOfPlay(play: CourtPlay): Shot | null {
   if (play.kind.kind !== "shot" || play.x == null || play.y == null) return null;
   return {
     id: play.id,
@@ -971,10 +970,6 @@ export function countThrough(plays: readonly CourtPlay[], t: number): number {
   return low;
 }
 
-/** Who has the ball after these plays (null: nobody can say, e.g. a shot in the air). */
-export function possession(plays: readonly CourtPlay[]): Side | null {
-  return plays.reduce<Side | null>((current, play) => possessionAfter(play, current), null);
-}
 
 /**
  * Who has the ball, for the possession arrow: the data spec's rule, plus
@@ -1229,7 +1224,7 @@ export interface CourtScene {
 }
 
 /** How many plays trail the ball. */
-export const TRAIL_LENGTH = 8;
+const TRAIL_LENGTH = 8;
 
 /** What the court shows at a moment. `time`: the replay's game second (null: the whole game, or live now). */
 export function courtScene(allShots: readonly Shot[], plays: readonly CourtPlay[], time: number | null, live: boolean, playing: boolean, pinned: string | null): CourtScene {
@@ -1272,7 +1267,7 @@ export function litShots(shots: readonly Shot[], focus: { play?: string; player?
 export const COURT = { length: 94, width: 50 } as const;
 
 /** ESPN's half-court feet (toward `attacking`'s basket) as court feet. The top team shoots at the right basket. */
-export function courtPoint(x: number, y: number, side: Side | null): { x: number; y: number } {
+function courtPoint(x: number, y: number, side: Side | null): { x: number; y: number } {
   const p = side === "bottom" ? { x: 4 + y, y: 50 - x } : { x: 90 - y, y: x };
   return { x: Math.min(Math.max(p.x, 0), COURT.length), y: Math.min(Math.max(p.y, 0), COURT.width) };
 }
@@ -1382,12 +1377,12 @@ export function quadPoint(a: { x: number; y: number }, c: { x: number; y: number
 }
 
 /** The effects a basket plays at the rim (CourtStory.basket): the swish or the rim, embers on fire. */
-export function basketEffects(accents: ReadonlySet<Accent>, dunk: boolean): ("swish" | "swishEcho" | "rimPulse" | "embers")[] {
+function basketEffects(accents: ReadonlySet<Accent>, dunk: boolean): ("swish" | "swishEcho" | "rimPulse" | "embers")[] {
   return [dunk ? "rimPulse" : accents.has("andOne") ? "swishEcho" : "swish", ...(accents.has("onFire") ? (["embers"] as const) : [])];
 }
 
 /** What a play edited into more plays at the rim, after its first story already did (CourtStory.upgrade). */
-export function upgradeEffects(a: LiveMoment, b: LiveMoment): ("rimPulse" | "echo" | "sparks")[] {
+function upgradeEffects(a: LiveMoment, b: LiveMoment): ("rimPulse" | "echo" | "sparks")[] {
   const out: ("rimPulse" | "echo" | "sparks")[] = [];
   if (b.accents.has("dunk") && !a.accents.has("dunk")) out.push("rimPulse");
   if (b.accents.has("andOne") && !a.accents.has("andOne")) out.push("echo");
@@ -1469,7 +1464,7 @@ export interface BoxColumn {
 }
 
 /** Every column in reading order; a layout shows those it's wide enough for, so a column never moves when others join. */
-export const BOX_COLUMNS: readonly BoxColumn[] = [
+const BOX_COLUMNS: readonly BoxColumn[] = [
   { label: "MIN", width: 28, help: "Minutes", from: "compact" },
   { label: "PTS", width: 26, help: "Points", from: "compact" },
   { label: "FG", width: 40, help: "Field goals made–attempted", from: "medium" },

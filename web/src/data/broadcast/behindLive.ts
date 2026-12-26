@@ -28,7 +28,6 @@ export function behindFromClock(delay: number, regime: Regime): BehindLive | nul
   return { seconds, note };
 }
 
-export const sameBehind = (a: BehindLive | null, b: BehindLive | null): boolean => (a == null || b == null ? a == b : a.seconds === b.seconds && a.note === b.note);
 
 /** "About 55 s behind live", "About 1 min 40 s behind live". */
 export const behindText = (b: BehindLive): string => `About ${duration(b.seconds, true)} behind live`;
@@ -36,7 +35,7 @@ export const behindText = (b: BehindLive): string => `About ${duration(b.seconds
 /** The screen reader's: the same, in words ("About 55 seconds behind live, catching up"). */
 export const behindSpoken = (b: BehindLive): string => `About ${duration(b.seconds, false)} behind live${b.note ? `, ${b.note.toLowerCase()}` : ""}`;
 
-export function duration(seconds: number, short: boolean): string {
+function duration(seconds: number, short: boolean): string {
   const m = Math.trunc(seconds / 60);
   const s = seconds % 60;
   const unit = (n: number, abbreviation: string, word: string) => (short ? `${n} ${abbreviation}` : `${n} ${word}${n === 1 ? "" : "s"}`);

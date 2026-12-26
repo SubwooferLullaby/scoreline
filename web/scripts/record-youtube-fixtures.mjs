@@ -37,7 +37,7 @@ async function page(url) {
 const header = (source, recorded, note) => `<!-- _source: ${source} · _recorded: ${recorded}${note ? ` · ${note}` : ""} -->\n`;
 
 /** The live page's few lines the parser reads. */
-export function trimLive(html) {
+function trimLive(html) {
   const keep = [
     /<link rel="canonical" href="[^"]+">?/,
     /<meta name="title" content="[^"]*">?/,
@@ -74,7 +74,7 @@ function prune(node) {
 }
 
 /** Every lockup, pruned, in a list the parser walks as it walks the page. */
-export function trimStreams(html) {
+function trimStreams(html) {
   const marker = "var ytInitialData = ";
   const start = html.indexOf(marker);
   const end = html.indexOf(";</script>", start);

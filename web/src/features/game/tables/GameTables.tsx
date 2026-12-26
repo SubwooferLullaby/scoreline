@@ -71,7 +71,7 @@ export function soccerTableWindow(rows: readonly StandingsRow[], live: readonly 
 }
 
 /** "Full Table ›": the link under a table window (DetailView.linkButton). */
-export function FullTableLink({ to, label }: { to: string; label: string }) {
+function FullTableLink({ to, label }: { to: string; label: string }) {
   return (
     <Link className={styles.more} to={to}>
       {label}

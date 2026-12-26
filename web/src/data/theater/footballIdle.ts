@@ -323,7 +323,7 @@ export function sameIdle(a: FootballIdle | null, b: FootballIdle | null): boolea
 }
 
 /** The snap the formation is laid out from: in the gun or under center, the set, its strength, its hash. */
-export function idleLineup(idle: FootballIdle): FootballScene {
+function idleLineup(idle: FootballIdle): FootballScene {
   const scene = new FootballScene("idle", { type: idle.formation === "heavy" && !idle.shotgun ? "rush" : "pass" }, idle.offense, idle.yard, idle.yard);
   scene.formation = idle.formation;
   scene.shotgun = idle.shotgun;
@@ -374,7 +374,7 @@ class IdleBuilder {
   }
 
   build(): void {
-    const { b, idle, random, script } = this;
+    const { b, idle, script } = this;
     const kickoff = idle.phase.kind === "kickoff";
     const line = b.line;
     script.legs = [{ from: 0, until: 0, hand: { kind: "spot", point: kickoff ? { x: b.ballX, y: line, z: 0.9 } : b.spot } }];
@@ -865,7 +865,7 @@ class IdleBuilder {
 }
 
 /** Windows sorted and joined where they touch. */
-export function merged(windows: readonly (readonly [number, number])[]): [number, number][] {
+function merged(windows: readonly (readonly [number, number])[]): [number, number][] {
   const out: [number, number][] = [];
   for (const w of [...windows].sort((a, b) => a[0] - b[0])) {
     if (!(w[1] > w[0])) continue;

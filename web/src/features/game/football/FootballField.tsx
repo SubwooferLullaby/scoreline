@@ -341,7 +341,7 @@ function Header({ situation, names, spoken, palette, side, twoMinuteDrill, width
  * (the field shows it), and the chips give way first ("2 MIN"). Measured from
  * the texts at the row's width, never per layout pass.
  */
-export function headerFit({ team, dd, redZone, drill, width }: { team: string | null; dd: string | null; redZone: boolean; drill: boolean; width: number }): { ball: boolean; spot: boolean; drill: boolean } {
+function headerFit({ team, dd, redZone, drill, width }: { team: string | null; dd: string | null; redZone: boolean; drill: boolean; width: number }): { ball: boolean; spot: boolean; drill: boolean } {
   const gap = 6;
   const chip = (text: string) => textWidth(text, 9, 700) + text.length * 0.5 + 12;
   // Two timeout groups (3 × 7 + 2 × 2 each) and the spacer's minimum.

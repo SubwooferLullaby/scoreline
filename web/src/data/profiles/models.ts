@@ -7,7 +7,6 @@
  * Plain, immutable, serializable data, like the scores' models: dates are
  * epoch milliseconds and absent values are `null`.
  */
-import { ordinal } from "../format";
 import type { EventState, Sport } from "../models";
 
 // MARK: - References
@@ -47,7 +46,7 @@ export type TeamSource =
   | { readonly kind: "counterStrike"; readonly id: number };
 
 /** Soccer rosters exist per domestic league only (`soccer/all/…/roster` is a 400). */
-export const DOMESTIC_SOCCER_LEAGUES: ReadonlySet<string> = new Set(["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "eng.2", "usa.1"]);
+const DOMESTIC_SOCCER_LEAGUES: ReadonlySet<string> = new Set(["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "eng.2", "usa.1"]);
 
 export function domesticSoccerPath(league: string | null | undefined): string | null {
   return league && DOMESTIC_SOCCER_LEAGUES.has(league) ? `soccer/${league}` : null;
@@ -82,10 +81,6 @@ export function teamSport(ref: Pick<TeamRef, "id" | "league">): Sport | null {
   return source == null ? null : source.kind === "espn" ? source.sport : "esports";
 }
 
-/** The page's name in the page-session memory. */
-export function teamMemoryKey(ref: Pick<TeamRef, "id">): string {
-  return `team:${ref.id}`;
-}
 
 /** Where a person's data lives. */
 export type PlayerSource =
@@ -434,13 +429,6 @@ export interface StatTable {
   readonly rows: readonly { readonly title: string; readonly values: readonly string[] }[];
 }
 
-/** Indices of the preferred keys that exist, in that order. */
-export function tableIndices(table: StatTable, preferred: readonly string[]): number[] {
-  return preferred.flatMap((k) => {
-    const i = table.keys.indexOf(k);
-    return i >= 0 ? [i] : [];
-  });
-}
 
 export interface GameLogColumn {
   readonly key: string;
@@ -621,5 +609,3 @@ export function lastName(name: string): string {
   return words.slice(1).join(" ");
 }
 
-/** Swift `Ordinal.string`. */
-export const ordinalString = ordinal;

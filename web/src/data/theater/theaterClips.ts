@@ -86,12 +86,12 @@ export interface TheaterClip {
 }
 
 /** A figure's velocity in a clip, by central difference (`TheaterClip.velocity`). */
-export function clipVelocity(clip: TheaterClip, figure: number, t: number): Point {
+function clipVelocity(clip: TheaterClip, figure: number, t: number): Point {
   const h = 1 / 240;
   return scale2(sub2(clip.position(figure, t + h), clip.position(figure, t - h)), 1 / (2 * h));
 }
 
-export function clipAcceleration(clip: TheaterClip, figure: number, t: number): Point {
+function clipAcceleration(clip: TheaterClip, figure: number, t: number): Point {
   const h = 1 / 120;
   const a = clip.position(figure, t + h);
   const b = clip.position(figure, t);
@@ -223,7 +223,7 @@ export interface MatchFigure {
   readonly at: Point;
 }
 
-export const CastMatch = {
+const CastMatch = {
   /**
    * Clip figure → world man: the same athlete first, then the nearest of his
    * group and kind, then the nearest of his group; a final pass swaps any two
@@ -307,7 +307,7 @@ export interface ActorIDs {
   next: number;
 }
 
-export function takeID(ids: ActorIDs): ActorID {
+function takeID(ids: ActorIDs): ActorID {
   const id = ids.next;
   ids.next = (ids.next + 1) & 0xffff;
   return id;

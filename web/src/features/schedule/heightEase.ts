@@ -20,7 +20,7 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 /** The content block a schedule page's mode replaces (`data-mode-content`). */
-export const MODE_CONTENT = "data-mode-content";
+const MODE_CONTENT = "data-mode-content";
 
 let pending: { height: number; at: number } | null = null;
 

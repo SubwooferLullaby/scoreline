@@ -434,9 +434,9 @@ export const passSpeed = 24;
 /** Through the air: slower, and it hangs. */
 export const loftSpeed = 19;
 /** The man on the ball. */
-export const carrySpeed = 8.5;
+const carrySpeed = 8.5;
 /** Off-the-ball runs never look faster than a sprint. */
-export const runSpeed = 9;
+const runSpeed = 9;
 /** The shape moves no faster than a jog. */
 export const jogSpeed = 6.5;
 /** The build-up runs no longer than this, if it can help it: a longer move plays its early passes faster. */
@@ -1673,7 +1673,7 @@ export class Basis {
 /** Which camera: the main one, high in the stand on the near side; or the one behind a goal, low over the net, looking out at the shot. */
 export type Angle = { readonly kind: "stand" } | { readonly kind: "behind"; readonly right: boolean };
 
-export const STAND: Angle = { kind: "stand" };
+const STAND: Angle = { kind: "stand" };
 
 /** What the soccer theater shows at an instant: a framing, through the main camera or the one behind a goal. */
 export class PitchFrame {

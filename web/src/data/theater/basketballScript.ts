@@ -578,8 +578,8 @@ export function rotate(v: Point, a: number): Point {
 }
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-export const negated = (p: Point): Point => ({ x: -p.x, y: -p.y });
-export const toward = (from: Point, to: Point): Point => unit({ x: to.x - from.x, y: to.y - from.y });
+const negated = (p: Point): Point => ({ x: -p.x, y: -p.y });
+const toward = (from: Point, to: Point): Point => unit({ x: to.x - from.x, y: to.y - from.y });
 
 export type PassStyle = "chest" | "bounce" | "lob" | "outlet";
 
@@ -1971,12 +1971,12 @@ export interface Shot {
   readonly carrier: boolean;
 }
 
-export function shot(from: number, options: Partial<Omit<Shot, "from">> = {}): Shot {
+function shot(from: number, options: Partial<Omit<Shot, "from">> = {}): Shot {
   return { from, flight: null, actors: [], points: [], closest: 48, cut: false, at: null, carrier: false, ...options };
 }
 
 /** What a shot keeps in frame at t: each figure's or ball's room. */
-export function shotRegion(s: Shot, script: BasketballScript, t: number): Rect[] {
+function shotRegion(s: Shot, script: BasketballScript, t: number): Rect[] {
   const items = s.points.map((p) => script.room(p, false));
   if (s.flight != null && s.flight < script.flights.length) {
     const f = script.flights[s.flight]!;

@@ -119,7 +119,7 @@ export function useSearchIndex(): SearchIndex {
 }
 
 /** The query ESPN is asked, settled: two letters or more, 120 ms after the last key. */
-export function useSettled(query: string, ms = 120): string {
+function useSettled(query: string, ms = 120): string {
   const [settled, setSettled] = useState(query);
   useEffect(() => {
     const t = window.setTimeout(() => setSettled(query), ms);

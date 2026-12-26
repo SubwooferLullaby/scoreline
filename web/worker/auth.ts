@@ -26,12 +26,12 @@ import { betterAuth } from "better-auth";
 import { getAuthenticatorName, passkey } from "@better-auth/passkey";
 
 /** Shown in Settings and to passkey managers. */
-export const ACCOUNT_NAME = "Scoreline user";
+const ACCOUNT_NAME = "Scoreline user";
 /** Better Auth requires a unique email; a passkey account's is this reserved, undeliverable placeholder. */
-export const PLACEHOLDER_EMAIL_DOMAIN = "passkey.invalid";
+const PLACEHOLDER_EMAIL_DOMAIN = "passkey.invalid";
 const PENDING = "pending:";
 /** `scoreline.session_token` (`__Secure-` over https). */
-export const COOKIE_PREFIX = "scoreline";
+const COOKIE_PREFIX = "scoreline";
 /** Used only by `pnpm dev` when `.dev.vars` has no BETTER_AUTH_SECRET. Never in a production bundle. */
 const DEV_SECRET = "scoreline-local-development-secret-do-not-deploy";
 
@@ -188,7 +188,7 @@ export function devSession(request: Request, dev = import.meta.env.DEV): SignedI
   };
 }
 
-export function readCookie(request: Request, name: string): string | null {
+function readCookie(request: Request, name: string): string | null {
   const header = request.headers.get("Cookie");
   if (!header) return null;
   for (const part of header.split(";")) {
@@ -199,7 +199,7 @@ export function readCookie(request: Request, name: string): string | null {
 }
 
 /** Whether the request carries a session cookie at all (no cookie: signed out, without starting Better Auth). */
-export function hasSessionCookie(request: Request): boolean {
+function hasSessionCookie(request: Request): boolean {
   const header = request.headers.get("Cookie") ?? "";
   return header.includes(`${COOKIE_PREFIX}.session_token=`);
 }

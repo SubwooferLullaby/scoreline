@@ -19,7 +19,7 @@ import type { Transition } from "motion/react";
 /** Emil Kowalski's strong ease-out (Motion.reveal, .exit, .fade, .press). */
 export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 /** On-screen changes of light (Motion.light). */
-export const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
+const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
 
 /** Critically damped springs. `visualDuration` is SwiftUI's `spring(duration:)`. */
 export const spring = {
@@ -47,7 +47,7 @@ export const tween = {
 } as const satisfies Record<string, Transition>;
 
 /** Gap between staggered rows (Motion.stagger), capped at four rows. */
-export const STAGGER = 0.04;
+const STAGGER = 0.04;
 
 /** A score flash: in on `fade`, hold, then a slow decay (TileFlash, EventRow.flash). */
 export const FLASH = { inMs: 150, holdMs: 1600, decayMs: 1200 } as const;

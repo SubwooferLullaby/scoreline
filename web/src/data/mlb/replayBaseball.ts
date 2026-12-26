@@ -13,7 +13,7 @@ import type { PTime } from "../theater/theaterEngine";
 import type { PlayKind, RawPlay, TimelinePlay } from "../theater/theaterSource";
 
 /** Entries that are bookkeeping around a plate appearance, not something on the field (BroadcastLanes.baseballAdmin). */
-export const BASEBALL_ADMIN: ReadonlySet<string> = new Set([
+const BASEBALL_ADMIN: ReadonlySet<string> = new Set([
   "start-inning",
   "start-batterpitcher",
   "end-batterpitcher",

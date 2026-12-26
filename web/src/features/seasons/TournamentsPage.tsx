@@ -295,7 +295,7 @@ function fieldLine(e: SeasonEvent, followed: ReadonlySet<string>): string | null
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-export const TournamentRow = memo(function TournamentRow({
+const TournamentRow = memo(function TournamentRow({
   event: e,
   followed,
   open,

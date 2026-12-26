@@ -379,7 +379,6 @@ export interface Rest {
 
 export type Standing = { readonly kind: "injury"; readonly hurt: Hurt } | { readonly kind: "tarp" };
 
-export const EMPTY_REST: Rest = { bases: [false, false, false], bats: null, swapped: false };
 
 /** Where fielder `n` waits for the pitch: his position, the first baseman holding a runner on at the bag. */
 export function restSpot(rest: Pick<Rest, "bases">, n: number): Point {

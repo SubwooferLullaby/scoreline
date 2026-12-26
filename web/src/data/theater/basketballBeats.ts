@@ -274,7 +274,7 @@ export function carom(miss: Miss): Carom {
 }
 
 /** The scene's shot as the miss a rebound comes off (the rebound beat's carom is this one's). */
-export function missOf(scene: BasketballScene): Miss {
+function missOf(scene: BasketballScene): Miss {
   const kind = scene.shot ?? scene.kind;
   return {
     spot: scene.spot ?? { x: 25, y: 15 },

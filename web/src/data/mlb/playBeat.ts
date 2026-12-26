@@ -332,7 +332,7 @@ function intOf(v: unknown): number | null {
  * in the window (MLB's feed has them all): the newest is his latest,
  * whatever the window has cut off before it.
  */
-export function occurrencesOf(window: readonly unknown[], names: Readonly<Record<string, string>>): Map<string, number> {
+function occurrencesOf(window: readonly unknown[], names: Readonly<Record<string, string>>): Map<string, number> {
   void names;
   const seen = new Map<string, number>();
   const out = new Map<string, number>();
@@ -358,7 +358,7 @@ const fold = (s: string) =>
     .trim();
 
 /** MLB's at-bat for ESPN's: the same half, the batter by surname, his nth trip counted back from his latest. */
-export function matchAtBat(e: unknown, names: Readonly<Record<string, string>>, occurrences: ReadonlyMap<string, number>, mlb: readonly StatcastAtBat[]): StatcastAtBat | null {
+function matchAtBat(e: unknown, names: Readonly<Record<string, string>>, occurrences: ReadonlyMap<string, number>, mlb: readonly StatcastAtBat[]): StatcastAtBat | null {
   const inning = intOf(at(e, "period", "number"));
   const batter = participant(e, "batter");
   const short = batter != null ? names[batter] : undefined;
@@ -377,7 +377,7 @@ export function matchAtBat(e: unknown, names: Readonly<Record<string, string>>, 
  * speed, the plate location, the measured flight, a challenge. Null for the
  * at-bat's last pitch (its play throws it). (pure; tested)
  */
-export function pitchOf(e: unknown, number: number, mlb: StatcastAtBat | null): BeatPitch | null {
+function pitchOf(e: unknown, number: number, mlb: StatcastAtBat | null): BeatPitch | null {
   const type = str(at(e, "type", "type")) ?? "";
   const m = mlb?.events?.find((x) => isPitchEvent(x) && x.pitchNumber === number) ?? null;
   const ESPN_CALLS: Readonly<Record<string, Call>> = {
@@ -526,7 +526,7 @@ export function mlbBeat(e: PlayEvent, m: StatcastAtBat): PlayBeat | null {
  * coach's or the catcher's (MLB doesn't say: one or the other, the same
  * every time).
  */
-export function visitByCoach(e: PlayEvent, m: StatcastAtBat): boolean {
+function visitByCoach(e: PlayEvent, m: StatcastAtBat): boolean {
   const events = m.events ?? [];
   const after = events.find((x) => x.index > e.index && !isAction(x, "batter_timeout"));
   if (after && isAction(after, "pitching_substitution")) return true;
@@ -537,7 +537,7 @@ export function visitByCoach(e: PlayEvent, m: StatcastAtBat): boolean {
 }
 
 /** A delay from MLB's advisory: an injury (the batter's, the pitcher's, someone else's), the field, the weather, and play resuming. */
-export function delayOf(description: string | null, player: number | null, m: StatcastAtBat): Delay | null {
+function delayOf(description: string | null, player: number | null, m: StatcastAtBat): Delay | null {
   const d = description;
   if (d == null) return null;
   if (d.startsWith("Injury Delay")) {
@@ -562,7 +562,7 @@ export function delayOf(description: string | null, player: number | null, m: St
  * Romero replaces Dustin May." → "JoJo Romero"; "Victor Mesa Jr. remains in
  * the game as the right fielder." → "Victor Mesa Jr.".
  */
-export function nameIn(description: string | null): string | null {
+function nameIn(description: string | null): string | null {
   if (description == null) return null;
   let d = description;
   // "Defensive switch from second base to shortstop for Ben Williamson."
@@ -581,7 +581,7 @@ export function nameIn(description: string | null): string | null {
 }
 
 /** A full name's surname for a tag: "JoJo Romero" → "Romero"; "Victor Mesa Jr." → "Mesa Jr."; a short name its surname. */
-export function tagName(name: string): string {
+function tagName(name: string): string {
   const parts = name.split(" ").filter((p) => p !== "");
   if (parts.length <= 1) return name;
   const suffixes = new Set(["Jr.", "Jr", "Sr.", "Sr", "II", "III", "IV"]);
@@ -591,12 +591,12 @@ export function tagName(name: string): string {
 }
 
 /** A position's abbreviation as a scorer's number ("RF" → 9). */
-export function positionOf(abbreviation: string): number | null {
+function positionOf(abbreviation: string): number | null {
   return ({ P: 1, C: 2, "1B": 3, "2B": 4, "3B": 5, SS: 6, LF: 7, CF: 8, RF: 9 } as Record<string, number>)[abbreviation] ?? null;
 }
 
 /** The base a replaced runner stood on: where his last leg in the at-bat ended. */
-export function baseOf(runner: number | null, m: StatcastAtBat): number | null {
+function baseOf(runner: number | null, m: StatcastAtBat): number | null {
   if (runner == null) return null;
   for (let i = m.runners.length - 1; i >= 0; i--) {
     const leg = m.runners[i]!;
@@ -629,7 +629,7 @@ export function catchUp(pending: readonly PlayBeat[]): readonly PlayBeat[] {
 // MARK: - What the tag says
 
 /** "TOP 7TH", "BOT 7TH". */
-export function halfTag(inning: number | null, top: boolean | null): string | null {
+function halfTag(inning: number | null, top: boolean | null): string | null {
   if (inning == null || top == null) return null;
   return `${top ? "TOP" : "BOT"} ${ordinal(inning).toUpperCase()}`;
 }

@@ -50,7 +50,6 @@ declare global {
   }
 }
 
-const FADE = 0.25;
 
 export class DirectedStage<Clip extends TheaterClip> {
   private readonly ctx: CanvasRenderingContext2D;
@@ -297,5 +296,3 @@ export class DirectedStage<Clip extends TheaterClip> {
   }
 }
 
-/** The fade between Reduce Motion's key states (seconds). */
-export const KEY_FADE = FADE;

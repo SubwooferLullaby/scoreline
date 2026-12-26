@@ -27,7 +27,7 @@ import { IFSC_BASE } from "./providers/ifsc";
 import { flagFromIOC } from "./teams";
 import { boulderCard, capitalized, climberShort, kindOf, upNext, wallRoute, type BoulderCard, type Climber, type Reach, type UpNext, type WallRoute } from "./wallState";
 
-export { boulderCard, upNext, wallCountry, wallDomain, wallRoute, wallStateFrom } from "./wallState";
+;
 
 // MARK: - Model
 
@@ -53,7 +53,7 @@ export interface ClimbingDetailPart {
 // MARK: - Parsing (ClimbingDetail)
 
 /** The round's ranking: "Janja Garnbret", rank, score. */
-export function parseRanking(results: JSONValue): Athlete[] {
+function parseRanking(results: JSONValue): Athlete[] {
   return arr(at(results, "ranking")).flatMap((a): Athlete[] => {
     const id = int(at(a, "athlete_id")) ?? int(at(a, "id"));
     if (id == null) return [];
@@ -66,7 +66,7 @@ export function parseRanking(results: JSONValue): Athlete[] {
 }
 
 /** Who climbs in a round with no results yet, in order (rank is the start position). */
-export function parseStartlist(results: JSONValue): Athlete[] {
+function parseStartlist(results: JSONValue): Athlete[] {
   return arr(at(results, "startlist"))
     .flatMap((a): Athlete[] => {
       const id = int(at(a, "athlete_id"));

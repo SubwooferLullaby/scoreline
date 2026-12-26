@@ -228,7 +228,7 @@ export const gridFacts = (teams: FootballTeams, flipped = false): GridFacts => (
 });
 
 /** The facts' teams, as the parsers read them (`GridFacts.teams`). */
-export const gridTeams = (f: GridFacts): FootballTeams => ({
+const gridTeams = (f: GridFacts): FootballTeams => ({
   topIsHome: f.topIsHome,
   topID: f.topID,
   bottomID: f.bottomID,
@@ -241,7 +241,6 @@ export const gridTeams = (f: GridFacts): FootballTeams => ({
 /** A football entry as the planner reads it: a snap (or kick), or a stoppage. */
 export type GridPlay = { readonly kind: "snap"; readonly scene: FootballScene } | { readonly kind: "stoppage"; readonly stoppage: FootballStoppage };
 
-export const gridPlayID = (p: GridPlay): string => (p.kind === "snap" ? p.scene.id : p.stoppage.id);
 
 export const GridPlanner = {
   /** The timeline's entries as snaps and stoppages, each snap spotted on its hash from the one before (FootballFeed's rule). */

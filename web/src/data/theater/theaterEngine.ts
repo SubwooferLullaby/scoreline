@@ -34,7 +34,7 @@ export interface Vec4 {
 }
 
 export const vec4 = (x: number, y: number, z: number, w: number): Vec4 => ({ x, y, z, w });
-export const ZERO4: Vec4 = vec4(0, 0, 0, 0);
+const ZERO4: Vec4 = vec4(0, 0, 0, 0);
 
 // MARK: - 2-D vector arithmetic (SIMD2)
 
@@ -45,7 +45,6 @@ export const sub2 = (a: Point, b: Point): Point => v2(a.x - b.x, a.y - b.y);
 export const scale2 = (a: Point, k: number): Point => v2(a.x * k, a.y * k);
 export const dot2 = (a: Point, b: Point): number => a.x * b.x + a.y * b.y;
 export const length2 = (a: Point): number => Math.sqrt(a.x * a.x + a.y * a.y);
-export const same2 = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
 /**
  * Where a play's decisive moment comes from: a play the feed logged, a rule
@@ -369,30 +368,7 @@ export const TheaterCurve = {
   },
 };
 
-const MASK64 = (1n << 64n) - 1n;
-const UTF8 = new TextEncoder();
 
-export const TheaterHash = {
-  /** FNV-1a of a string: stable across runs and platforms. */
-  of(text: string): bigint {
-    let hash = 0xcbf29ce484222325n;
-    for (const byte of UTF8.encode(text)) {
-      hash ^= BigInt(byte);
-      hash = (hash * 0x100000001b3n) & MASK64;
-    }
-    return hash;
-  },
-
-  /** Mixes a value's 64 bits into a running FNV-1a hash (the bench's determinism check). */
-  mix(hash: bigint, bits: bigint): bigint {
-    let h = hash;
-    for (let k = 0n; k < 8n; k++) {
-      h ^= (bits >> (8n * k)) & 0xffn;
-      h = (h * 0x100000001b3n) & MASK64;
-    }
-    return h;
-  },
-};
 
 /** IEEE 754 remainder (Swift's `remainder`), re-exported from the rig for the engine's angles. */
 export { remainder } from "./rig";

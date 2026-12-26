@@ -214,7 +214,7 @@ export function slidePeriod(m: LiveMoment): string | null {
  * "MIL 5–2" (the scorer's number first) and how it's said where the game
  * stands ("Brewers lead 5 to 2", "tied 1 to 1").
  */
-export function standing(side: Side | null, facts: ScoringFacts | undefined, c: SlideContext): { line: string | null; spoken: string | null } {
+function standing(side: Side | null, facts: ScoringFacts | undefined, c: SlideContext): { line: string | null; spoken: string | null } {
   const top = facts?.top;
   const bottom = facts?.bottom;
   if (!side || top == null || bottom == null) return { line: null, spoken: null };
@@ -606,7 +606,7 @@ export function readBaseballPlay(text: string): BaseballPlay {
 }
 
 /** A clause that's only a name, one of a list ("Jones", "J.D. Martinez", "De La Cruz"): a few capitalized words, no verb. */
-export function isName(clause: string): boolean {
+function isName(clause: string): boolean {
   const words = clause.split(" ").filter((w) => w.length > 0);
   return words.length > 0 && words.length <= 4 && words.every((w) => /^\p{Lu}/u.test(w) || ["de", "la", "del", "van", "von"].includes(w));
 }
@@ -623,7 +623,7 @@ export function scoredLine(names: readonly string[]): string | null {
  * The hit in a headline ("SINGLE", "SAC FLY"), from the play's own kind (or,
  * on a trimmed feed, its verb); null for a run scored any other way.
  */
-export function baseballHit(type: string | null, text: string): string | null {
+function baseballHit(type: string | null, text: string): string | null {
   switch (type) {
     case "single":
     case "bunt-single":
@@ -675,7 +675,7 @@ export interface FootballPlay {
   readonly attempt: FootballTry | null;
 }
 
-export function readFootballPlay(short: string): FootballPlay {
+function readFootballPlay(short: string): FootballPlay {
   let main = short.trim();
   let attempt: FootballTry | null = null;
   const open = main.lastIndexOf("(");
@@ -712,7 +712,7 @@ export function footballAttempt(text: string): FootballTry | null {
 }
 
 /** "D. Pierce 5-yd run", "C. Lamb 16-yd pass from D. Prescott", "B. Aubrey from 55 yards". */
-export function footballLine(play: FootballPlay): string | null {
+function footballLine(play: FootballPlay): string | null {
   const { who, yards, how } = play;
   if (who == null || yards == null || how == null) return null;
   const name = initialed(who);
@@ -737,20 +737,20 @@ export function footballLine(play: FootballPlay): string | null {
 }
 
 /** The try in the NFL's words: "PAT good", "PAT no good", "2-pt conversion good" (or no good); null until the try is in. */
-export function tryLine(attempt: FootballTry | null): string | null {
+function tryLine(attempt: FootballTry | null): string | null {
   if (!attempt) return null;
   if (attempt.kind === "kick") return attempt.good ? "PAT good" : "PAT no good";
   return attempt.good ? "2-pt conversion good" : "2-pt conversion no good";
 }
 
-export function trySpoken(attempt: FootballTry | null): string | null {
+function trySpoken(attempt: FootballTry | null): string | null {
   if (!attempt) return null;
   if (attempt.kind === "kick") return attempt.good ? "extra point good" : "extra point no good";
   return attempt.good ? `two-point conversion good, by ${attempt.pass ? "pass" : "run"}` : "two-point conversion no good";
 }
 
 /** What the play was worth when the feed doesn't say: a touchdown and its try, a field goal, a safety. */
-export function footballPoints(play: FootballPlay, kind: LiveMoment["kind"]): number {
+function footballPoints(play: FootballPlay, kind: LiveMoment["kind"]): number {
   if (kind === "touchdown") {
     const a = play.attempt;
     if (a?.kind === "kick" && a.good) return 7;
@@ -788,7 +788,7 @@ export interface SoccerGoal {
  * Erling Haaland (Manchester City) header from very close range … Assisted by
  * Iliman Ndiaye with a cross …".
  */
-export function readSoccerGoal(caption: string, text: string | null, type: string | null): SoccerGoal {
+function readSoccerGoal(caption: string, text: string | null, type: string | null): SoccerGoal {
   let scorer = caption.split(" (")[0] ?? caption;
   let team: string | null = null;
   let beneficiary: Side | null = null;
@@ -831,7 +831,7 @@ export function readSoccerGoal(caption: string, text: string | null, type: strin
 // MARK: Small words the slides share
 
 /** "Dameon Pierce" → "D. Pierce"; a single name stays as it is. */
-export function initialed(name: string): string {
+function initialed(name: string): string {
   const words = name.split(" ").filter((w) => w.length > 0);
   const first = [...(words[0] ?? "")][0];
   if (words.length <= 1 || first == null) return name;
@@ -901,7 +901,7 @@ export function teamPaint(hex: string | null, alternate: string | null, changed 
 }
 
 /** A climber's: the flag's two colors (white for a one-color flag's stripe). */
-export function flagPaint(ioc: string | null): SlidePaint {
+function flagPaint(ioc: string | null): SlidePaint {
   const pair = ioc ? FLAG_PALETTE[ioc] : undefined;
   const first = pair ? oklabFromHex(pair[0]) : null;
   const second = pair ? oklabFromHex(pair[1]) : null;
@@ -977,7 +977,7 @@ export const lifted = (lab: OKLab, by: number): OKLab => ({ l: Math.min(Math.max
 // MARK: - Timing
 
 /** The wipe starts this long before the theater's climax, so it lands with it (seconds). */
-export const CLIMAX_LEAD = 0.2;
+const CLIMAX_LEAD = 0.2;
 
 /** A baseball replay's climax: the ball clearing the fence, else the first runner home. */
 export function playClimax(script: { readonly fence: { readonly at: number } | null; readonly flashes: readonly { readonly beat: string; readonly at: number }[] }): number | null {
@@ -1203,7 +1203,7 @@ export interface SlideMetrics {
 
 const metrics = (kicker: number, slab: number, detail: number, headline: number): SlideMetrics => ({ kicker, slab, detail, headline, scale: slab / 54 });
 
-export const SLIDE_METRICS: Readonly<Record<"compact" | "medium" | "large" | "xlarge", SlideMetrics>> = {
+const SLIDE_METRICS: Readonly<Record<"compact" | "medium" | "large" | "xlarge", SlideMetrics>> = {
   compact: metrics(18, 48, 19, 36),
   medium: metrics(20, 54, 21, 42),
   large: metrics(21, 58, 22, 46),
@@ -1215,8 +1215,6 @@ export function slideMetrics(pageWidth: number): SlideMetrics {
   return pageWidth >= 560 ? SLIDE_METRICS.xlarge : pageWidth >= 460 ? SLIDE_METRICS.large : pageWidth >= 380 ? SLIDE_METRICS.medium : SLIDE_METRICS.compact;
 }
 
-/** The graphic's height: the kicker, the slab and the detail strip stacked. */
-export const slideHeight = (m: SlideMetrics) => m.kicker + m.slab + m.detail;
 
 /** The italic's lean (SF Pro Italic: 12°): every slanted edge and every reveal runs this far across per point of height. */
 export const SLIDE_LEAN = Math.tan((12 * Math.PI) / 180);

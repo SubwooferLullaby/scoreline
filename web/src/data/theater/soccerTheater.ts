@@ -7,7 +7,7 @@
  * the lane), and who's who for the names over the pitch (`soccerCast`). The
  * drawing is features/game/soccer/theater.
  */
-import { cueFor, presetFor, sparks, cueDuration, type CelebrationCue, type CelebrationLevel, type Effect } from "../celebrations";
+import { cueFor, presetFor, sparks, type CelebrationCue, type CelebrationLevel, type Effect } from "../celebrations";
 import { at, num, type JSONValue } from "../json";
 import type { Side } from "../models";
 import { pitchScale, REVIEW_MS, type PitchScale } from "../liveFeeds/soccer";
@@ -96,7 +96,6 @@ export interface Burst {
   readonly scale: number;
 }
 
-export const burstEnd = (b: Burst): number => b.at + cueDuration(b.cue);
 
 /**
  * One celebration per moment, and the theater owns the ones it replays when
@@ -189,7 +188,7 @@ export function soccerKey(scene: SoccerScene): string {
 }
 
 /** BaseballFeed.recent: a moment this fresh is news even on a page that only just opened (ESPN posts plays late). */
-export const RECENT_MS = 60_000;
+const RECENT_MS = 60_000;
 
 /**
  * The theater after a look at a moment (SoccerFeed.theater). It's news if it

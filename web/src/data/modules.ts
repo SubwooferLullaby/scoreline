@@ -465,7 +465,7 @@ export function flowGlance(points: readonly Pick<FlowPoint, "top" | "bottom">[],
 /** The line score: the latest period, then its score ("Q4", "GSW 27–21 MIN this quarter"). */
 export function linescoreGlance(line: Linescore, names: { readonly top: string; readonly bottom: string }, baseball: boolean, live: boolean): ModuleGlance | null {
   const totals = new Set(["T", "R", "H", "E"]);
-  const periods = line.headers.map((h, i) => i).filter((i) => !totals.has(line.headers[i]!) && i < line.top.length && i < line.bottom.length);
+  const periods = line.headers.map((_, i) => i).filter((i) => !totals.has(line.headers[i]!) && i < line.top.length && i < line.bottom.length);
   const i = [...periods].reverse().find((i) => (line.top[i] ?? "") !== "" || (line.bottom[i] ?? "") !== "");
   if (i === undefined) return null;
   const header = line.headers[i]!;
@@ -599,7 +599,7 @@ export function keyPlaysGlance(last: Pick<DetailMoment, "clock" | "text"> | null
  * until the game is decided, what that adds coming off the biggest
  * (OddsSplit.percents).
  */
-export function splitPercents(shares: readonly number[], final: boolean): number[] {
+function splitPercents(shares: readonly number[], final: boolean): number[] {
   const clean = shares.map((s) => Math.max(s, 0));
   const total = clean.reduce((a, b) => a + b, 0);
   const exact = clean.map((s) => (total > 0 ? (s / total) * 100 : 100 / clean.length));

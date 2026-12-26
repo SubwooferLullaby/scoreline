@@ -122,7 +122,7 @@ const ROSTER_WORDS: Readonly<Record<string, string>> = {
 };
 
 /** "1,474 yds · 9 TD" → "1,474 yards, 9 touchdowns". */
-export function spokenStatLine(line: string): string {
+function spokenStatLine(line: string): string {
   return line
     .replaceAll(" · ", ", ")
     .replaceAll(" yds", " yards")
@@ -304,12 +304,12 @@ export function profileShort(ms: number): string {
 }
 
 /** "Mar 12, 1999", in UTC (birth dates are days, not instants). */
-export function bornDate(ms: number): string {
+function bornDate(ms: number): string {
   return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 /** "$1.6M", "$457K". */
-export function money(value: number): string {
+function money(value: number): string {
   return value >= 1_000_000 ? `$${(value / 1_000_000).toFixed(1)}M` : `$${Math.round(value / 1000)}K`;
 }
 

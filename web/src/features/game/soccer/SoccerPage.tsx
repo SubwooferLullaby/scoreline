@@ -33,8 +33,6 @@ import type { Section } from "../../../data/sections";
 import { tieLine } from "../../../data/soccer";
 import { withLaneScore } from "../../../data/standings";
 import { espnPlayerRef } from "../../profiles/ProfileLinks";
-import { shortened } from "../../../data/moments";
-import { headline } from "../core/CommonSections";
 import { DetailSection } from "../core/DetailSection";
 import { LANE_INTERVAL, useFastLane, type GameContext, type SportPage } from "../core/sport";
 import { useCommonSections } from "../core/useCommonSections";

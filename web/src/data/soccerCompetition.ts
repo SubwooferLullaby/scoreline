@@ -191,13 +191,13 @@ export function competitionTitle(displayName: string): string {
 }
 
 /** "2026-27 English Carabao Cup" → "2026–27"; "2026 MLS" → "2026". */
-export function seasonLabel(displayName: string, year: number): string {
+function seasonLabel(displayName: string, year: number): string {
   const match = /^\d{4}-\d{2}\b/.exec(displayName);
   return match ? match[0].replace("-", "–") : String(year);
 }
 
 /** ESPN splits MLS's playoffs by conference, then by series: the same round for this page. */
-export function roundName(name: string): string {
+function roundName(name: string): string {
   const match = /^(?:Eastern|Western) Conference Playoffs - (.+)$/.exec(name);
   if (!match) return name;
   return match[1] === "Semifinals" ? "Conference Semifinals" : match[1] === "Final" ? "Conference Finals" : match[1]!;
@@ -308,7 +308,7 @@ function run(index: number, stages: readonly CompetitionStage[]): CompetitionSta
 }
 
 /** The season's tree: the latest final with something drawn in its run. */
-export function competitionTree(stages: readonly CompetitionStage[]): { bracket: Bracket | null; undrawnFrom: string | null } {
+function competitionTree(stages: readonly CompetitionStage[]): { bracket: Bracket | null; undrawnFrom: string | null } {
   const runs = stages.flatMap((s, i) => (s.isFinal && s.ties.length <= 1 ? [run(i, stages)] : [])).filter((r) => r.length > 1);
   const chosen = [...runs].reverse().find((r) => r.some((s) => s.ties.length > 0));
   if (!chosen) return { bracket: null, undrawnFrom: runs[0]?.[0]?.name ?? null };

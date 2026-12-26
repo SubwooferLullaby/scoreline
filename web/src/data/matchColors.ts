@@ -24,7 +24,7 @@ export interface TeamKit {
   readonly alternate: string | null;
 }
 
-export const NO_KIT: TeamKit = { color: null, alternate: null };
+const NO_KIT: TeamKit = { color: null, alternate: null };
 
 /**
  * ESPN's `uniform` (`{type, color, alternateColor}`). `type` names the kit
@@ -131,7 +131,7 @@ export function eventColors(event: ScoreEvent, topIsHome: boolean | null = null)
  * Whether two colors can be told apart in both schemes, as marks on a chart
  * and as men on a field. (pure; tested)
  */
-export function readApart(a: string, b: string): boolean {
+function readApart(a: string, b: string): boolean {
   const x = oklabFromHex(a);
   const y = oklabFromHex(b);
   if (!x || !y) return true;

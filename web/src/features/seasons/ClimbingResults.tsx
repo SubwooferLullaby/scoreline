@@ -198,7 +198,7 @@ export function ClimbingResultsPage({ scope, mode, onMode, switched, crossfade }
 // MARK: - A finished competition, open
 
 /** An open competition, finished: each category's podium, your countries' best, its rounds (each opens the match page). */
-export function ClimbingResultsDetail({ event: e, countries, showsHeader = false, inline = false, wide = false }: { event: SeasonEvent; countries: readonly string[]; showsHeader?: boolean; inline?: boolean; wide?: boolean }) {
+function ClimbingResultsDetail({ event: e, countries, showsHeader = false, inline = false, wide = false }: { event: SeasonEvent; countries: readonly string[]; showsHeader?: boolean; inline?: boolean; wide?: boolean }) {
   const yours = useYours(e.detailed ? e : null, countries);
   const mine = useMemo(() => new Set(countries), [countries]);
   return (

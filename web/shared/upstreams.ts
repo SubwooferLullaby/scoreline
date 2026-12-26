@@ -26,7 +26,7 @@ export interface CachePolicy {
 /** Live data (scoreboards, play-by-play, live rounds): the poll is 30s, so 15s at the edge halves upstream load at worst. */
 export const LIVE: CachePolicy = { edge: 15, browser: 5 };
 /** Lists that move a little (CS2 match lists, event pages): a minute. */
-export const SHORT: CachePolicy = { edge: 60, browser: 15 };
+const SHORT: CachePolicy = { edge: 60, browser: 15 };
 /** Tables and polls change when games end (ScoreStore caches standings 10 minutes). */
 export const TABLES: CachePolicy = { edge: 600, browser: 120 };
 /** Schedules and calendars: half an hour. */
@@ -246,7 +246,7 @@ export function resolveProxyPath(pathname: string, search: string): ResolvedUpst
   return { upstream, url, policy: policyFor(upstream, path) };
 }
 
-export function policyFor(upstream: Upstream, path: string): CachePolicy {
+function policyFor(upstream: Upstream, path: string): CachePolicy {
   return upstream.rules.find(([pattern]) => pattern.test(path))?.[1] ?? upstream.fallback;
 }
 

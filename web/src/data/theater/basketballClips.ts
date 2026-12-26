@@ -89,7 +89,7 @@ export const HoopsWorld = {
 };
 
 /** The camera follows the ball's end of the floor (§5.6.3): `YawRule.basketball`. */
-export const basketballYaw = new YawRule(Hoops.length / 2, 6, 2, HoopsWorld.yaw(true), HoopsWorld.yaw(false));
+const basketballYaw = new YawRule(Hoops.length / 2, 6, 2, HoopsWorld.yaw(true), HoopsWorld.yaw(false));
 
 // MARK: - Clips
 
@@ -371,10 +371,10 @@ export interface HoopsFacts {
   readonly bottomName: string;
 }
 
-export const hoopsTeams = (f: HoopsFacts): Teams => ({ topIsHome: f.topIsHome, topID: f.topID, bottomID: f.bottomID, topName: f.topName, bottomName: f.bottomName });
-export const hoopsFactsEnds = (f: HoopsFacts, period: number | null): HoopsEnds => hoopsEnds(period ?? 1, f.topIsHome, f.flipped);
+const hoopsTeams = (f: HoopsFacts): Teams => ({ topIsHome: f.topIsHome, topID: f.topID, bottomID: f.bottomID, topName: f.topName, bottomName: f.bottomName });
+const hoopsFactsEnds = (f: HoopsFacts, period: number | null): HoopsEnds => hoopsEnds(period ?? 1, f.topIsHome, f.flipped);
 
-export const HoopsPlanner = {
+const HoopsPlanner = {
   /** Plays that change nothing on the floor by themselves (they attach to the stoppage they belong to). */
   isAdmin(scene: BasketballScene): boolean {
     return scene.kind === "substitution" || scene.kind === "timeout" || scene.kind === "challenge";
@@ -432,7 +432,7 @@ export const HoopsPlanner = {
 };
 
 /** Basketball's Phase 0 running order (today's queue, nothing passed over), as clips. */
-export class HoopsSequencer implements ClipSequencer<HoopsClip, BasketballUnit> {
+class HoopsSequencer implements ClipSequencer<HoopsClip, BasketballUnit> {
   /** Who has the ball, and the court between plays the last telling left. */
   possession: Side | null;
   toldRest: RestSpec | null = null;

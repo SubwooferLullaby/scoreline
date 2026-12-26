@@ -12,7 +12,7 @@ import { scoreLine } from "./format";
 /** How long a followed game's final lingers in the tab (ScoreStore.recentFinals). */
 export const RECENT_FINAL_MS = 10 * 60_000;
 /** A pinned game lets go this long after its start once it's over (ScoreStore.refresh). */
-export const PIN_LAPSE_MS = 4 * 3_600_000;
+const PIN_LAPSE_MS = 4 * 3_600_000;
 
 export interface TabContext {
   readonly pinnedID: string | null;

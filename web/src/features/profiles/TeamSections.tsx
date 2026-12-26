@@ -25,7 +25,7 @@ import { useScoreboard } from "../../state/scores";
 import { gameHref } from "./ProfileCharts";
 import { FormReadout, FormStrip, hrefOf, itemHref, TeamResultRow } from "../schedule/ResultRows";
 import { ConferenceTable, HighlightWord, NBAStandingsTable, StandingsTable, TableSelf } from "../standings/Tables";
-import { linkNameClass, PlayerLink, rowLinkClass, TeamLink } from "./ProfileLinks";
+import { linkNameClass, PlayerLink, rowLinkClass } from "./ProfileLinks";
 import { SectionLink } from "../seasons/parts";
 import { useGoToTeam } from "./GoToMenu";
 import { DetailSection, GroupHeader, MoreButton, TeamCrest } from "./ProfileParts";

@@ -109,7 +109,7 @@ const SCRIMMAGE_BLUE = [64, 133, 255] as const;
 const GAIN_YELLOW = [255, 214, 26] as const;
 
 /** How far down the field the view reaches, near edge to far (on the grass): the view's corners taken back through the camera. */
-export function visible(f: GridProjection): [number, number] {
+function visible(f: GridProjection): [number, number] {
   const { size, camera, scale, yaw } = f;
   let lo = Infinity;
   let hi = -Infinity;
@@ -291,7 +291,7 @@ export function drawGridiron(ctx: Ctx, f: GridProjection, ink: TheaterInk, near:
 }
 
 /** The goalposts on the end lines (GridironLayer.posts): the post, the crossbar, the uprights; standing up off the field, with the play, over the names on it. */
-export function drawPosts(ctx: Ctx, f: GridProjection, ink: TheaterInk): void {
+function drawPosts(ctx: Ctx, f: GridProjection, ink: TheaterInk): void {
   const [lo, hi] = visible(f);
   const line = Math.min(Math.max(0.75, f.scale * 0.3), 1.6);
   ctx.beginPath();
@@ -329,7 +329,7 @@ function withAlpha(hex: string, a: number): string {
 // MARK: - Poses
 
 /** Football's poses beyond the shared ones, relative to his heading (up the field for the offense, down it for the defense). */
-export const GridPose = {
+const GridPose = {
   /** Down in a three-point stance: wide, hips up, a hand on the grass. */
   stance: rigPose({
     hip: vec(-0.08, 0, 0.33),
@@ -480,7 +480,7 @@ export const GridPose = {
 };
 
 /** A team's trainers: slate, a pale cap (FootballFrame.staff; the shared uniform in theaterTeams.ts). */
-export { STAFF };
+;
 
 /** A coach's challenge flag (FootballFrame.challengeRed). */
 const CHALLENGE_RED = [230, 31, 26] as const;
@@ -1004,7 +1004,7 @@ interface Held {
  * turned by his heading, drawn through his lens; foreshortened to as little
  * as 0.7 of its length when he runs at the camera or away.
  */
-export function facing(heading: number, lens: RigLens): { angle: number; length: number } {
+function facing(heading: number, lens: RigLens): { angle: number; length: number } {
   const c = Math.cos(heading);
   const s = Math.sin(heading);
   const v = { x: lens.x.x * c + lens.y.x * s, y: lens.x.y * c + lens.y.y * s };

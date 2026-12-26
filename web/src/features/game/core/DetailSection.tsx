@@ -70,7 +70,7 @@ export function ChartFooter({ readout, moment, children }: { readout: Readout | 
 }
 
 /** The caption line for a moment: a red dot (live), the outcome, then the play. Rises 4pt into place. */
-export function MomentCaption({ moment }: { moment: LiveMoment }) {
+function MomentCaption({ moment }: { moment: LiveMoment }) {
   return (
     <p className={`${styles.readout} ${styles.moment}`} key={moment.id}>
       <span className={styles.dot} aria-hidden="true" />

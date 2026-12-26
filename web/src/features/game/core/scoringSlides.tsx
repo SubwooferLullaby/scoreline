@@ -409,7 +409,7 @@ export function useScoringSlides(moments: MomentSlot): ScoringSlides {
 const slideTeam = (c: Competitor): SlideTeam => ({ name: c.name, abbreviation: c.abbreviation, logo: c.logo, color: c.color, alternate: c.alternateColor });
 
 /** Who's who for the slides: the two sides, climbing's round and route, CS2's maps. */
-export function slideContext(event: ScoreEvent, detail: GameDetail | null): SlideContext {
+function slideContext(event: ScoreEvent, detail: GameDetail | null): SlideContext {
   const climbers = new Map<number, GameDetail["wall"][number]["climbers"][number]>();
   for (const c of detail?.wall.flatMap((r) => r.climbers) ?? []) if (!climbers.has(c.id)) climbers.set(c.id, c);
   return {
@@ -427,7 +427,7 @@ export function slideContext(event: ScoreEvent, detail: GameDetail | null): Slid
  * chart that celebrates its moment is on screen (it plays the burst there),
  * and the theater to time it to.
  */
-export function slidePlan(m: LiveMoment, slides: ScoringSlides, geometry: PageGeometry, live: boolean, reduceMotion: boolean): SlidePlan {
+function slidePlan(m: LiveMoment, slides: ScoringSlides, geometry: PageGeometry, live: boolean, reduceMotion: boolean): SlidePlan {
   const visibility = (section: string) => geometry.visibilityOf(section);
   const seen = (section: string) => {
     const v = visibility(section);

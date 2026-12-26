@@ -79,7 +79,7 @@ export interface Tuning {
   readonly wakeGap: number;
 }
 
-export const DEFAULT_TUNING: Tuning = { slow: 0.92, fast: 1.08, deadband: 0.25, jumpMax: 40, stoppages: true, minSkip: 0.75, minJump: 10, ease: 1.0, approach: 5, wakeGap: 30 };
+const DEFAULT_TUNING: Tuning = { slow: 0.92, fast: 1.08, deadband: 0.25, jumpMax: 40, stoppages: true, minSkip: 0.75, minJump: 10, ease: 1.0, approach: 5, wakeGap: 30 };
 
 export function tuningFor(policy: BroadcastPolicy): Tuning {
   return { ...DEFAULT_TUNING, jumpMax: policy.jumpMax, stoppages: policy.skipStoppages, approach: policy.approach };

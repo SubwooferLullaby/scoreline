@@ -136,7 +136,7 @@ describe("moments from structured fields", () => {
   });
 
   it("lets a block or steal celebrate only while it's news", () => {
-    const block = items.findIndex((p, i) => momentAt(i, items, teams)?.kind === "block");
+    const block = items.findIndex((_, i) => momentAt(i, items, teams)?.kind === "block");
     expect(momentAt(block, items, teams, false, 5)?.kind).toBe("missed");
   });
 

@@ -48,7 +48,7 @@ import { useReducedMotion } from "../core/useMedia";
 import { FittedName } from "../core/chartLabels";
 import styles from "./CounterStrike.module.css";
 
-export const REASON_ICON: Readonly<Record<RoundReason, IconName>> = { elimination: "xmark", bombed: "flame", defused: "scissors", time: "clock" };
+const REASON_ICON: Readonly<Record<RoundReason, IconName>> = { elimination: "xmark", bombed: "flame", defused: "scissors", time: "clock" };
 
 const selectRound = (f: Focus | null) => f?.round ?? null;
 

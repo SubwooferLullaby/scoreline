@@ -41,7 +41,7 @@ export interface Pace {
 
 const MIN = 60_000;
 
-export function paceOf(sport: Sport, path: string | null = null): Pace {
+function paceOf(sport: Sport, path: string | null = null): Pace {
   switch (sport) {
     case "soccer":
       return { game: 113 * MIN, periods: 2 };
@@ -221,13 +221,13 @@ export function parseHistory(summary: JSONValue, sport: Sport, topID: string | n
 }
 
 /** College basketball plays halves; everyone else is the odds chart's label (MatchHistory.periodLabel). */
-export function historyPeriodLabel(n: number, sport: Sport, path: string | null): string {
+function historyPeriodLabel(n: number, sport: Sport, path: string | null): string {
   if (path === "basketball/mens-college-basketball") return n <= 2 ? `H${n}` : overtime(n - 2);
   return oddsPeriodLabel(n, sport);
 }
 
 /** "22'", "Bot 10th", "Q2 12:00" (MatchHistory.clock). */
-export function historyClock(p: JSONValue, sport: Sport, path: string | null): string {
+function historyClock(p: JSONValue, sport: Sport, path: string | null): string {
   const n = i(at(p, "period", "number"));
   const display = s(at(p, "clock", "displayValue")) ?? "";
   switch (sport) {

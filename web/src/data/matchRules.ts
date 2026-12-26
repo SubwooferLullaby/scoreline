@@ -89,9 +89,9 @@ export const NO_BEATS: HeroBeats = {
 };
 
 /** A number that rose this long before its moment arrived is that moment's score. */
-export const BEAT_RECENT_MS = 90_000;
+const BEAT_RECENT_MS = 90_000;
 /** How long a moment waits for its score to reach the scoreboard. */
-export const BEAT_WAIT_MS = 45_000;
+const BEAT_WAIT_MS = 45_000;
 
 function pop(b: HeroBeats, side: Side): HeroBeats {
   // Used up: a later moment waits for its own change.
@@ -145,7 +145,7 @@ export function dockStep(heroTop: number, heroHeight: number, offset: number): n
 
 export const surfaceAt = (p: number): Surface => (p >= 0.5 ? "bar" : "hero");
 
-export function smoothstep(a: number, b: number, x: number): number {
+function smoothstep(a: number, b: number, x: number): number {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
   return t * t * (3 - 2 * t);
 }
@@ -305,7 +305,7 @@ export function tossAt(motion: PossessionMotion, t: number): { progress: number;
 }
 
 /** The knock (§2.8): out, back past center, damped (0.34 s); `outward` is the first move's sign. */
-export const knockSteps = (amplitude: number, outward = -1): readonly { readonly value: number; readonly duration: number }[] => [
+const knockSteps = (amplitude: number, outward = -1): readonly { readonly value: number; readonly duration: number }[] => [
   { value: outward * amplitude, duration: 0.05 },
   { value: -0.8 * outward * amplitude, duration: 0.07 },
   { value: 0.5 * outward * amplitude, duration: 0.07 },

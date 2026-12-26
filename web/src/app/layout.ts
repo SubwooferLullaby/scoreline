@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 
-export const SPLIT_QUERY = "(min-width: 760px)";
+const SPLIT_QUERY = "(min-width: 760px)";
 
 const split = typeof window !== "undefined" ? window.matchMedia(SPLIT_QUERY) : null;
 

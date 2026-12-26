@@ -43,10 +43,10 @@ export interface BasketballUnit {
 export const isMarquee = (u: BasketballUnit) => replays(u.scene);
 
 /** Never more than this many seconds of telling behind the game. */
-export const QUEUE_BUDGET = 12;
+const QUEUE_BUDGET = 12;
 
 /** How long a play takes to tell, about: a replay's full length, a beat's second or three. */
-export function estimate(scene: BasketballScene): number {
+function estimate(scene: BasketballScene): number {
   if (replays(scene)) return 6.5;
   switch (scene.kind) {
     case "jumper":
@@ -80,7 +80,7 @@ export function estimate(scene: BasketballScene): number {
 }
 
 /** What's passed over first when it's behind: a substitution or a stoppage that's over, then a whistle or a board, then a shot or a turnover; never a replay. */
-export function priority(scene: BasketballScene): number {
+function priority(scene: BasketballScene): number {
   if (replays(scene)) return 9;
   switch (scene.kind) {
     case "substitution":

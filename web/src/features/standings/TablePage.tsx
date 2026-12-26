@@ -21,7 +21,7 @@ import { PageBack } from "../../app/PageBack";
 import styles from "./TablePage.module.css";
 
 /** Two columns of exactly 340pt (Metrics.splitWidth). */
-export const SPLIT_WIDTH = 680;
+const SPLIT_WIDTH = 680;
 const GUTTERS = 28;
 
 /** The page's arrangement from its width (Responsive.swift `PanelLayout.resolve`). */
@@ -34,7 +34,7 @@ export interface PageLayout {
   readonly column: WidthClass;
 }
 
-export function pageLayout(width: number, old: PageLayout = INITIAL): PageLayout {
+function pageLayout(width: number, old: PageLayout = INITIAL): PageLayout {
   const split = width >= SPLIT_WIDTH - (old.split ? HYSTERESIS : 0);
   const page = widthClassFrom(width - GUTTERS, old.page);
   return { width, split, page, column: split ? widthClassFrom(width / 2 - GUTTERS, old.column) : page };

@@ -129,7 +129,7 @@ function timelineSummary(axis: SeasonAxis): string {
  * its last. Position says when, the lane label says what; color only says
  * state. One SVG, one hover target.
  */
-export const SeasonTimeline = memo(function SeasonTimeline({ axis, hover, onSelect }: { axis: SeasonAxis; hover: HoverStore; onSelect: (id: string) => void }) {
+const SeasonTimeline = memo(function SeasonTimeline({ axis, hover, onSelect }: { axis: SeasonAxis; hover: HoverStore; onSelect: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, 320);
   const hovered = useHovered(hover);
@@ -307,7 +307,7 @@ function SeasonStrip({ axis, hover, onSelect }: { axis: SeasonAxis; hover: Hover
 // MARK: - The dock (PageGeometry, DockedBarHost, HeroTuck)
 
 /** The page's scroller: the split view's detail pane, else the window. */
-export function scrollerOf(el: HTMLElement | null): HTMLElement | null {
+function scrollerOf(el: HTMLElement | null): HTMLElement | null {
   const main = el?.closest("main");
   if (main && /(auto|scroll)/.test(getComputedStyle(main).overflowY)) return main;
   return null;

@@ -87,7 +87,7 @@ export interface BoulderCard {
 const present = (v: JSONValue, key: string) => at(v, key) != null;
 
 /** "J. Garnbret" (ClimbingDetail.shortName). */
-export function shortName(a: JSONValue): string {
+function shortName(a: JSONValue): string {
   const first = str(at(a, "firstname"));
   const initial = first ? `${[...first][0]}. ` : "";
   return initial + capitalized(str(at(a, "lastname")) ?? "");
@@ -246,8 +246,3 @@ export function wallStateFrom(results: JSONValue): WallState | null {
   return null;
 }
 
-/** The athlete a tile is dressed in (flag colors). */
-export function wallCountry(state: WallState): string | null {
-  const p = state.phase;
-  return p.kind === "lead" ? p.climber.athlete.country : p.athlete.country;
-}

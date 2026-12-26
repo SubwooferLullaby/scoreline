@@ -18,7 +18,7 @@ import { NO_KITS } from "../../../data/matchColors";
 import { atBatGlance, atPlateGlance, glanceText } from "../../../data/modules";
 import { useModuleOpen } from "../core/usePageModules";
 import { Suspense, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { battingSide, Accessory, shortInning, type AccessoryTier } from "../../../data/matchRules";
+import { battingSide, Accessory, type AccessoryTier } from "../../../data/matchRules";
 import type { Baseball, BattedBall } from "../../../data/gameDetail";
 import { espnTeamIDs, sideMapper } from "../../../data/gameDetail";
 import { getJSON } from "../../../data/http";
@@ -235,5 +235,3 @@ function runsShown(event: GameContext["event"]): number {
   return event.content.kind === "match" ? (Number(event.content.top.score) || 0) + (Number(event.content.bottom.score) || 0) : 0;
 }
 
-/** The bar's inning in two characters ("▲7"). */
-export const barInning = (inning: string | null) => shortInning(inning);

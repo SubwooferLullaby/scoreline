@@ -18,7 +18,6 @@ import { useLocation, useNavigate } from "react-router";
 import { Icon, Menu, PageHeader, SegmentedControl, type MenuEntry } from "../../design/components";
 import { schedulePath, scopeFor, scopeTitle, scopeKey, type ScheduleMode, type ScheduleScope } from "../../data/schedule";
 import { leagueWithID } from "../../data/leagues";
-import type { NavState } from "../../app/layout";
 import { isTyping } from "../../app/navigation";
 import { PageBack } from "../../app/PageBack";
 import { useSettings } from "../../state/settings";
@@ -42,11 +41,6 @@ export function useScheduleNav() {
 }
 
 
-/** Whether this render of a page came from switching in place (no entrance). */
-export function useInPlace(): boolean {
-  const location = useLocation();
-  return Boolean((location.state as { inPlace?: boolean } | null)?.inPlace);
-}
 
 export interface ScheduleHeaderProps {
   readonly scope: ScheduleScope;
@@ -144,7 +138,7 @@ export function ScheduleHeader({ scope, mode, onMode, titleEntries, title, more,
  * header's soft edge shows only once content is underneath. Works in the
  * split view's detail pane (its own scroller) and on a phone (the window).
  */
-export function useScrolledPast(sentinel: RefObject<HTMLElement | null>): boolean {
+function useScrolledPast(sentinel: RefObject<HTMLElement | null>): boolean {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const el = sentinel.current;
@@ -159,7 +153,7 @@ export function useScrolledPast(sentinel: RefObject<HTMLElement | null>): boolea
 }
 
 /** Upcoming | Results, with ⌥1 / ⌥2. */
-export function ScheduleModeSwitch({ mode, onChange }: { mode: ScheduleMode; onChange: (mode: ScheduleMode, viaKeyboard: boolean) => void }) {
+function ScheduleModeSwitch({ mode, onChange }: { mode: ScheduleMode; onChange: (mode: ScheduleMode, viaKeyboard: boolean) => void }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!event.altKey || event.metaKey || event.ctrlKey || isTyping(event.target)) return;

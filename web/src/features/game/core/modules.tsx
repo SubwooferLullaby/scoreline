@@ -86,7 +86,7 @@ function ModuleHeaderHost({ head }: { head: SectionHead }) {
 }
 
 /** A module's header: a disclosure over its title row and its caption (or, folded, its glance). */
-export const ModuleHeader = memo(function ModuleHeader({ head, chrome }: { head: SectionHead; chrome: ModuleChrome }) {
+const ModuleHeader = memo(function ModuleHeader({ head, chrome }: { head: SectionHead; chrome: ModuleChrome }) {
   const { folded } = chrome;
   const glanceID = useId();
   const button = useRef<HTMLButtonElement>(null);

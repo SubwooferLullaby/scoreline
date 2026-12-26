@@ -114,7 +114,7 @@ async function writeSettings(request: Request, env: Env, { user }: SignedIn): Pr
 }
 
 /** The account and everything keyed to it: analytics events (when that table exists), settings, passkeys, linked accounts, sessions. */
-export function deletionStatements(env: Env, userID: string, withEvents: boolean): D1PreparedStatement[] {
+function deletionStatements(env: Env, userID: string, withEvents: boolean): D1PreparedStatement[] {
   return [
     ...(withEvents ? [env.DB.prepare(`delete from "events" where "user_id" = ?`).bind(userID)] : []),
     env.DB.prepare(`delete from "user_settings" where "user_id" = ?`).bind(userID),

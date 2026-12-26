@@ -6,7 +6,6 @@
 import { parseESPNDetail, type GameDetail } from "../../src/data/gameDetail";
 import type { EventState, ScoreEvent, Sport } from "../../src/data/models";
 import { emptyHistory, historyEnd, historyStart, playOf, shownUntil, type MatchHistory } from "../../src/data/odds/history";
-import { timelineMarks } from "../../src/data/odds/marks";
 import { parseHistory as parsePrices, type Market, type Outcome, type PricePoint } from "../../src/data/odds/polymarket";
 import { sharedFixture } from "./fixtures";
 
@@ -101,4 +100,3 @@ export function liveAt(g: TimelineGame, fraction: number): { game: TimelineGame;
   return { game: { ...g, event: { ...g.event, state: "live" }, detail, series }, now };
 }
 
-export const marksOf = (g: TimelineGame) => timelineMarks(g.detail);

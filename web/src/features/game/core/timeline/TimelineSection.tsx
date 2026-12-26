@@ -33,13 +33,13 @@ export interface TimelineSectionProps {
 }
 
 /** "Goals and cards by minute. MUN above, BOU below." (DetailView.timelineCaption) */
-export function timelineCaption(kind: ReturnType<typeof pageKind>, names: { top: string; bottom: string }, live: boolean): string {
+function timelineCaption(kind: ReturnType<typeof pageKind>, names: { top: string; bottom: string }, live: boolean): string {
   const what = kind === "soccer" ? "Goals and cards by minute." : kind === "nba" ? "Key plays." : kind === "baseball" ? "Runs by inning." : "Scoring plays and turnovers.";
   return `${what} ${names.top} above, ${names.bottom} below.${live ? " The red dot marks now." : ""}`;
 }
 
 /** The wall clock the timeline shares with Win Probability; null keeps match minutes (DetailView.timelineHistory). */
-export function timelineHistory(history: MatchHistory | null, soccer: boolean, moments: readonly { readonly minute: number | null }[]): MatchHistory | null {
+function timelineHistory(history: MatchHistory | null, soccer: boolean, moments: readonly { readonly minute: number | null }[]): MatchHistory | null {
   if (!history) return null;
   if (soccer && history.events.length === 0 && moments.some((m) => m.minute != null)) return null;
   return history;
