@@ -68,7 +68,7 @@ web/
     data/                  pure TypeScript ported from Swift: models, catalog, parsers, formatting
       providers/           one file per source: espn.ts, counterStrike.ts, ifsc.ts, teams.ts
       profiles/            team and player pages: models, ESPN, bo3, IFSC and FotMob parsers, rules
-      liveFeeds/           game pages' fast lanes (baseball.ts, football.ts, basketball.ts, soccer.ts)
+      liveFeeds/           game pages' fast lanes (baseball.ts, football.ts, basketball.ts, soccer.ts; lane.ts: LiveLane, what every lane is)
       broadcast/           the game as one broadcast (BROADCAST.md): the timeline, the presentation clock, the presented
                            game, the lanes and policy, the engine, the page's model, the theater-facing protocol
       odds/                Win Probability's live odds and the timeline that shares its clock: polymarket.ts (match, market, book, price, series, holes),
@@ -538,7 +538,7 @@ A game's page (`features/game/GamePage.tsx`, DetailView.swift) is a core that ev
 
 **Adding a sport** (the seam is `core/sport.tsx`):
 
-1. Port its detail into `GameDetail` (data/gameDetail.ts or `data/<sport>.ts`) and its live lane into `data/liveFeeds/<sport>.ts`, pure, with fixture tests. A lane is a class with `update(fetcher, …)`, `subscribe` and `takeMoments()`; replace fields only when they change.
+1. Port its detail into `GameDetail` (data/gameDetail.ts or `data/<sport>.ts`) and its live lane into `data/liveFeeds/<sport>.ts`, pure, with fixture tests. A lane extends `LiveLane` (`liveFeeds/lane.ts`: one look at a time, `subscribe`, `version`), saying what a look reads (`look`), with `takeMoments()`; replace fields only when they change.
 2. Write `features/game/<sport>/<Sport>Page.tsx` exporting `use<Sport>Page(game: GameContext): SportPage`. Call `useCommonSections(game)` for the shared sections, add the sport's own (each a `DetailSection` keyed by its `Section`), run the lane with `useFastLane` and offer its moments to `game.moments` (and its retractions to `game.moments.retract`), and return the hero's clock text and second line, a lane's live clock (`clock`, when it reads closer than the scoreboard), possession, the docked bar's detail (`dockDetail(tier)`) and a chip. Optional: a shot in the air (`possessionInAir`: the ball dims in the hero and on the bar), a chip beside the hero's clock (`heroChip`), a line under the hero's status in any state (`heroNote`), and what sits beside each team's name on the docked bar besides the ball (`dockSlot(side, tier)`: soccer's red cards). `features/game/mlb/BaseballPage.tsx` is the worked example; `nba/BasketballPage.tsx` uses most optional fields.
    A field event (climbing) can also return its hero line from its own lane (`fieldSummary`: "Final · Leader 🇸🇮 L. Rakovec" from the round's ranking, so the hero names the climber the results rank first while the scoreboard's copy lags), the colors its wash takes (`wash`: a climber's flag, crossfading like a change of light) and the docked bar's lead in place of its title (`dockLead(tier)`); any sport a badge under the hero (`heroBadge`) and a trophy (`trophy`: beside a series winner's name, or on a decided final's winner line, bouncing when won on the page).
 3. Register it in `SPORT_PAGES` (`features/game/sportPages.ts`) under its `PageKind`, as a dynamic import (`kind: () => import("./x/XPage").then((m) => m.useXPage)`), never a static one: each sport's page, charts and lane are their own chunk, so a soccer page doesn't download the NBA court or the MLB theater (`test/unit/bundleSplit.test.ts` holds the line). GamePage reads it with React's `use` under a Suspense that looks like the page loading; `app/warm.ts` loads the game page at idle once the list has rows (never on a frugal connection), and a sport's page for the games live now (at idle) and for the row being pointed at, lit by the keys or touched (`warmEventPages`), so a click rarely waits and a cold load fetches no page nobody is near. Until then a sport gets the generic page (the shared sections).
@@ -564,7 +564,7 @@ A game's page (`features/game/GamePage.tsx`, DetailView.swift) is a core that ev
 
 | Swift | Web |
 | --- | --- |
-| TheaterKit.swift | `data/theater/theaterKit.ts` (the camera: `CameraRig`, `CameraPath`, `CameraFollow`), `features/game/core/theater/theaterKit.ts` (the ball, shadows, the type and how it lands, bursts), `features/game/core/theater/rigFigure.ts` (`FigureInks`, `TheaterDraw.figure`) |
+| TheaterKit.swift | `data/theater/theaterKit.ts` (the camera: `CameraRig`, `CameraPath`, `CameraFollow`), `features/game/core/theater/theaterKit.ts` (the ball, shadows, the type and how it lands, bursts), `type.ts` beside it (tracking, for every theater and the name tags), `features/game/core/theater/rigFigure.ts` (`FigureInks`, `TheaterDraw.figure`) |
 | TheaterRig.swift | `data/theater/rig.ts` (`Rig`, `RigArm`, `RigPose` and the shared poses, `RigTrack`, `RigGait`, `RigSkeleton`), `features/game/core/theater/rigFigure.ts` (`RigLens`, `RigFigure`) |
 | FootballScene.swift | `data/theater/footballScene.ts` |
 | FootballScript.swift | `data/theater/footballScript.ts` (`Gridiron`, the script, its `Builder` beat by beat, shots, `footballStamp`); `GridProjection` is in the drawing |
@@ -600,7 +600,7 @@ All three reuse the baseball theater's parts as the Mac does (`data/mlb`: `Field
 | TheaterPlanChain.swift | `data/theater/theaterPlanChain.ts` (Plan and its evaluation, TheaterBake reusing the plan before's samples and strides, BakedPlan, PlanChain: splice, commit, state, history, the allocation-free `sample`) |
 | TheaterFrameScratch.swift | `data/theater/theaterFrameScratch.ts` (32 actor slots refilled in place, the ball, the depth order) |
 | TheaterDirector.swift | `data/theater/theaterDirector.ts` (TheaterTime, TheaterSport, SceneCache, TheaterSession, TheaterDirector) |
-| TheaterView.swift | `data/theater/theaterView.ts` (TheaterFrameGate, TheaterKeyStates, TheaterCues, DirectedFrame), `core/theater/directedStage.ts` (TheaterFrames as a canvas loop), `core/theater/useDirected.ts` (TheaterDirecting), `useSlideDirected` in `core/scoringSlides.tsx` (SlideTheater.directed) |
+| TheaterView.swift | `data/theater/theaterView.ts` (TheaterFrameGate, TheaterKeyStates, TheaterCues, DirectedFrame), `core/theater/directedStage.ts` (TheaterFrames as a canvas loop, on `StageCanvas.ts`, the canvas both stages share), `core/theater/useDirectedStage.ts` (what every directed theater's component stands on), `core/theater/useDirected.ts` (TheaterDirecting), `useSlideDirected` in `core/scoringSlides.tsx` (SlideTheater.directed) |
 | TheaterQuiet.swift | `data/theater/theaterQuiet.ts` |
 | Broadcast.swift `BroadcastTheaterSource` | `data/theater/theaterSource.ts` (what the director reads of the timeline and the clock, and hands back) |
 | TheaterRig.swift (`Carry`) | `RigTrack.measure(…, history, prior)`, `carry`, `keeping`, `planted`, `motionInto` in `data/theater/rig.ts` |

@@ -461,7 +461,7 @@ function truth(v: JSONValue): boolean | null {
 }
 
 /** A play's type ID (`JSON.int`: a number or a numeric string). */
-export const typeOf = (play: JSONValue) => int(at(play, "type", "id"));
+const typeOf = (play: JSONValue) => int(at(play, "type", "id"));
 const periodOf = (play: JSONValue) => int(at(play, "period", "number"));
 const clockOf = (play: JSONValue) => string(at(play, "clock", "displayValue"));
 const teamOf = (play: JSONValue) => string(at(play, "team", "id"));
@@ -471,7 +471,7 @@ const scoring = (play: JSONValue) => truth(at(play, "scoringPlay")) === true;
 // MARK: - Parsing
 
 /** Substitutions, timeouts, reviews and challenges: nothing moves on the court. */
-export const ADMIN: ReadonlySet<number> = new Set([584, 16, 17, 10, 18, 213, 214, 215, 216, 277, 278, 279, 280, 281]);
+const ADMIN: ReadonlySet<number> = new Set([584, 16, 17, 10, 18, 213, 214, 215, 216, 277, 278, 279, 280, 281]);
 /** Tips and putbacks of every kind. */
 const PUTBACK_TYPES: ReadonlySet<number> = new Set([94, 125, 138, 150]);
 /** Layups of every kind, alley-oops' too. */

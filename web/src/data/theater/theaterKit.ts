@@ -4,8 +4,8 @@
  * (FootballScript.Pace: where its clock runs slower than laid out), and for
  * football and soccer the broadcast camera's spring and its shot blends, and
  * a camera's path through a replay. The baseball theater came
- * first and keeps its own copies (data/mlb/playCamera.ts) with the same
- * constants; these are the general form, for any projection. Pure numbers:
+ * first: the spring itself is its (data/mlb/playCamera.ts `followFrames`);
+ * the rest here is the general form, for any projection. Pure numbers:
  * the drawing half of TheaterKit (figures, the ball, the type) is
  * features/game/core/theater/theaterKit.ts.
  */

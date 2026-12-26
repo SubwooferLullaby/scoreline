@@ -4,9 +4,9 @@
  * TheaterBanner/TheaterHeadline): a pictogram figure with its rim, the
  * glowing ball with its comet tail, the soft shadows, the headline and the
  * stamp and how they land, and the bursts drawn through the camera. The
- * baseball theater came first and keeps its own copies
- * (features/game/mlb/theater/drawTheater.ts) with the same constants, as on
- * the Mac; the camera half of the kit is data/theater/theaterKit.ts.
+ * baseball theater came first and draws its own labels
+ * (features/game/mlb/theater/drawTheater.ts), as on the Mac; the type both
+ * set is type.ts, and the camera half of the kit data/theater/theaterKit.ts.
  *
  * Imperative canvas drawing, called from TheaterStage's frame loop only
  * while a replay runs (and once for a still). Type is laid out once per
