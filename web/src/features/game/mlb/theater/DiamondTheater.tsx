@@ -10,14 +10,13 @@
  */
 import { lazy, useMemo } from "react";
 import { espnTeamIDs } from "../../../../data/gameDetail";
-import type { TheaterPerson } from "../../../../data/theater/theaterPeople";
+import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
 import { usePageDirected, type Directed } from "../../core/theater/pageDirected";
 import type { PlayTheaterProps } from "./PlayTheater";
 
 const PlayTheater = lazy(() => import("./PlayTheater").then((m) => ({ default: m.PlayTheater })));
 const BaseballDirected = lazy(() => import("./BaseballDirected").then((m) => ({ default: m.BaseballDirectedLive })));
 
-const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
 
 export function DiamondTheater({ directed: given, ...props }: PlayTheaterProps & { readonly directed?: Directed | null }) {
   const page = usePageDirected();

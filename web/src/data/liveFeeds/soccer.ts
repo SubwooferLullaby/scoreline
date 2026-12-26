@@ -24,7 +24,8 @@ import { liveMoment, shortened, Tier, type Accent, type LiveMoment, type MomentK
 import { soccerFacts } from "../scoringFacts";
 import { credit, isGoal, teamID } from "../theater/soccerEntries";
 import { merged } from "../replays";
-import { FeedLooks, teamIDFromRef } from "./baseball";
+import { teamIDFromRef } from "./baseball";
+import { FeedLooks, LiveLane } from "./lane";
 
 export type ActionKind = "pass" | "shot" | "goal" | "yellow" | "red" | "other";
 /** How a shot ended (goals are the `goal` kind). */
@@ -304,7 +305,7 @@ const TRAIL_LENGTH = 10;
 /** Raw core plays kept for the play theater (SoccerScene reads every touch's positions and each shot's goal position). */
 const THEATER_WINDOW = 80;
 
-export class SoccerFeed {
+export class SoccerFeed extends LiveLane<SoccerUpdate> {
   /** The last 10 located actions (the live trail). */
   trail: readonly PitchAction[] = [];
   /** Every shot and goal so far. */
@@ -329,7 +330,6 @@ export class SoccerFeed {
   /** Each side's roster from the summary, as ESPN sent it, once the page has it: the theater's lineups (`SoccerUpdate.rosters`). */
   rosters: Readonly<Partial<Record<Side, JSONValue>>> = {};
   loaded = false;
-  version = 0;
   /**
    * This look follows on from the last (the tab wasn't hidden, nor the lane
    * paused, for long): the theater beside the lane reads it with each change
@@ -364,32 +364,9 @@ export class SoccerFeed {
   /** The plays the page's replays haven't read yet (`takeReplayRun`). */
   private replayRun: JSONValue[] | null = null;
   private scale: PitchScale | null = null;
-  private inflight: Promise<void> | null = null;
-  private listeners = new Set<() => void>();
-  private readonly now: () => number;
 
-  constructor(now: () => number = Date.now) {
-    this.now = now;
-  }
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-
-  /** One look: only actions added since the last. One update at a time. */
-  async update(fetcher: Fetcher, options: SoccerUpdate): Promise<void> {
-    while (this.inflight) await this.inflight.catch(() => {});
-    if (options.signal?.aborted) return;
-    this.inflight = this.look(fetcher, options);
-    try {
-      await this.inflight;
-    } finally {
-      this.inflight = null;
-    }
-  }
-
-  private async look(fetcher: Fetcher, { league, eventID, homeTeamID, rosters, signal }: SoccerUpdate): Promise<void> {
+  /** Only actions added since the last look. */
+  protected async look(fetcher: Fetcher, { league, eventID, homeTeamID, rosters, signal }: SoccerUpdate): Promise<void> {
     this.following = this.looks.follows(this.now());
     let lineups = false;
     if (rosters && Object.keys(rosters).length > 0 && JSON.stringify(rosters) !== JSON.stringify(this.rosters)) {
@@ -432,11 +409,6 @@ export class SoccerFeed {
       return;
     }
     this.read(pages, size, complete, homeTeamID, lineups);
-  }
-
-  private emit(): void {
-    this.version += 1;
-    for (const l of this.listeners) l();
   }
 
   /** Pages of plays read (pure apart from the feed's own state; tests call it with recorded pages). `changed`: something else changed with them (the rosters). */

@@ -62,9 +62,6 @@ export interface ReplaySport<Take> {
   drawing(takes: readonly Take[], replay: PlayReplay, context: ReplayContext, look: ReplayLook): ReplayDrawing;
 }
 
-/** A team's color for the tag, as hex without the hash (the kit's own, else none). */
-export const tagColor = (color: string | null | undefined): string | null => (color ? color.replace(/^#/, "") : null);
-
 /** A layout cached per take and size (the type is laid out once per play and size). */
 export function perTake<T>(make: (take: number, ctx: CanvasRenderingContext2D, size: Size, pt: number) => T): (take: number, ctx: CanvasRenderingContext2D, size: Size, pt: number) => T {
   const cache = new Map<number, { key: string; value: T }>();

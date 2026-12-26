@@ -16,7 +16,7 @@ import { TheaterBurst as Burst } from "./theaterKit";
 import type { Side } from "../models";
 import { decisive, type LiveMoment } from "../moments";
 import { parseStoppage, type FootballStoppage } from "./footballIdle";
-import { FootballDepthChart, opponent, parse, shortName, type DepthCharts, type Down, type FootballScene, type FootballTheaterState, type KindName, type Participant, type Position } from "./footballScene";
+import { opponent, parse, readCharts, shortName, type DepthCharts, type Down, type FootballScene, type FootballTheaterState, type KindName, type Participant, type Position } from "./footballScene";
 import type { FootballScript, Player, Rest } from "./footballScript";
 import { remainder } from "./rig";
 import { bridgePlan, TheaterBridge, type BridgePlan } from "./theaterBridge";
@@ -141,16 +141,6 @@ export function footballTheaterQueued(snaps: readonly FootballScene[], stoppage:
     return { ...next, queue: queue.slice(-5) };
   }
   return { ...next, queue: [last] };
-}
-
-/** The lane's depth charts, as ESPN sent them, read (`FootballDepthChart.from`); a side whose chart doesn't read is left out. */
-function readCharts(raw: Readonly<Partial<Record<Side, JSONValue>>>): DepthCharts {
-  const charts: { top?: FootballDepthChart; bottom?: FootballDepthChart } = {};
-  for (const side of ["top", "bottom"] as const) {
-    const chart = raw[side] != null ? FootballDepthChart.from(raw[side]) : null;
-    if (chart) charts[side] = chart;
-  }
-  return charts;
 }
 
 const sequenceOf = (item: JSONValue): number => {

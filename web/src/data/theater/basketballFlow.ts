@@ -112,28 +112,7 @@ export function basketballNext(cursor: string | null, told: ReadonlySet<string>,
   const pending = plays.slice(Math.min(from, plays.length)).filter((p) => state.news.has(p.id) && !told.has(p.id));
   if (pending.length === 0) return null;
   const ids = new Set(pending.map((p) => p.id));
-  // A steal, a miss and its board that a replay to come tells again aren't told twice.
-  const retold = new Set(pending.filter(replays).flatMap((p) => p.leadIn));
-  const units: { scene: BasketballScene; group: BasketballScene[]; covers: string[] }[] = [];
-  const covered = new Set<string>();
-  let i = 0;
-  while (i < pending.length) {
-    const play = pending[i]!;
-    i += 1;
-    if (covered.has(play.id) || retold.has(play.id)) continue;
-    const group: BasketballScene[] = [];
-    if (play.kind === "substitution") {
-      group.push(play);
-      while (i < pending.length && pending[i]!.kind === "substitution") {
-        group.push(pending[i]!);
-        i += 1;
-      }
-    }
-    const later = play.follows.filter((id) => ids.has(id));
-    const covers = [...later, ...(replays(play) ? play.leadIn.filter((id) => ids.has(id)) : []), ...group.slice(1).map((g) => g.id)];
-    for (const id of later) covered.add(id);
-    units.push({ scene: play, group, covers });
-  }
+  const units = groupUnits(pending);
   if (units.length === 0) return null;
   // Behind: pass over the least of it, oldest first; never a replay, never the newest.
   let total = units.reduce((sum, u) => sum + estimate(u.scene), 0);
@@ -319,4 +298,36 @@ export function statusDuring(unit: BasketballUnit, script: BasketballScript, t: 
   if (side == null) return null;
   const name = (side === "top" ? names.top : names.bottom).toUpperCase();
   return name === "" ? null : { text: `${name} BALL`, side };
+}
+
+/**
+ * Plays as the units that tell them: substitutions at one stoppage together,
+ * a miss with its rebound, a replay with the lead-in it retells.
+ * (BasketballQueue.units; pure)
+ */
+export function groupUnits(pending: readonly BasketballScene[]): { readonly scene: BasketballScene; readonly group: readonly BasketballScene[]; readonly covers: readonly string[] }[] {
+  const ids = new Set(pending.map((p) => p.id));
+  // A steal, a miss and its board that a replay to come tells again aren't told twice.
+  const retold = new Set(pending.filter(replays).flatMap((p) => p.leadIn));
+  const units: { scene: BasketballScene; group: BasketballScene[]; covers: string[] }[] = [];
+  const covered = new Set<string>();
+  let i = 0;
+  while (i < pending.length) {
+    const play = pending[i]!;
+    i += 1;
+    if (covered.has(play.id) || retold.has(play.id)) continue;
+    const group: BasketballScene[] = [];
+    if (play.kind === "substitution") {
+      group.push(play);
+      while (i < pending.length && pending[i]!.kind === "substitution") {
+        group.push(pending[i]!);
+        i += 1;
+      }
+    }
+    const later = play.follows.filter((id) => ids.has(id));
+    const covers = [...later, ...(replays(play) ? play.leadIn.filter((id) => ids.has(id)) : []), ...group.slice(1).map((g) => g.id)];
+    for (const id of later) covered.add(id);
+    units.push({ scene: play, group, covers });
+  }
+  return units;
 }

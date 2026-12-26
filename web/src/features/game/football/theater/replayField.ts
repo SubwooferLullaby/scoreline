@@ -9,16 +9,15 @@
  * live theater draws them. Its own chunk, loaded with the well.
  */
 import { cueFor, presetFor } from "../../../../data/celebrations";
-import { dress } from "../../../../data/mlb/theaterTeams";
+import { dress, solid, tagColor } from "../../../../data/mlb/theaterTeams";
 import type { Side } from "../../../../data/models";
 import { replayCodes, replayKits, replayTeams, type ReplayScene } from "../../../../data/replays";
-import { NEUTRAL, type Scheme } from "../../../../data/teamColors";
 import { FieldFacing, FootballStatus, type StatusNames } from "../../../../data/theater/footballIdle";
 import type { FootballScene } from "../../../../data/theater/footballScene";
 import { FootballScript } from "../../../../data/theater/footballScript";
 import { FootballCelebration, footballCast, type FootballBurst } from "../../../../data/theater/footballTheater";
 import { theaterLabels, type TheaterCast } from "../../../../data/theater/theaterNames";
-import { NO_STATUS, perTake, tagColor, type ReplaySport } from "../../core/replay/replayDrawing";
+import { NO_STATUS, perTake, type ReplaySport } from "../../core/replay/replayDrawing";
 import { accentOf, drawBursts, teamPalette, TheaterType } from "../../core/theater/theaterKit";
 import { theaterInk } from "../../mlb/theater/theaterInk";
 import { drawFootballFrame, drawGridiron, footballProjection, GridProjection, hitFigures, layoutLabels, type EndZone, type FootballTeams } from "./drawFootball";
@@ -39,11 +38,6 @@ export function footballTakes(scene: ReplayScene, flipped: boolean): FootballTak
   const snap = scene.scene;
   const try_ = snap.conversion;
   return [snap, ...(try_ ? [try_] : [])].map((s) => ({ scene: s, script: FootballScript.play(s, FieldFacing.yaw(s.offense, s.period, flipped)) }));
-}
-
-/** A team's end-zone color (TheaterTeams.solid): its own, or a gray for one with none. */
-function solid(color: string, scheme: Scheme): string {
-  return color === NEUTRAL || !color.startsWith("#") ? (scheme === "dark" ? "#b8b8b8" : "#808080") : color;
 }
 
 export const footballReplay: ReplaySport<FootballTake> = {

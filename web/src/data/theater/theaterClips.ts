@@ -20,6 +20,7 @@
  */
 import { easeValue, type Ease, type FieldPoint, type Point } from "../mlb/theaterField";
 import { standingCarry } from "./rig";
+import { bridgeMatch } from "./theaterBridge";
 import { AnchorSolver, type AnchorInput } from "./theaterAnchors";
 import type { YawRule } from "./theaterCamera";
 import {
@@ -30,6 +31,7 @@ import {
   TheaterCurve,
   TheaterTiming,
   v2,
+  yawTarget,
   ZERO2,
   type ActorID,
   type ActorState,
@@ -213,69 +215,6 @@ export class ClipPlacement<Clip extends TheaterClip> {
   }
 }
 
-// MARK: - Who becomes whom
-
-/** A man (or a clip figure) as the match sees him. */
-export interface MatchFigure {
-  readonly group: number;
-  readonly kind: string;
-  readonly athlete: string | null;
-  readonly at: Point;
-}
-
-const CastMatch = {
-  /**
-   * Clip figure → world man: the same athlete first, then the nearest of his
-   * group and kind, then the nearest of his group; a final pass swaps any two
-   * whose swap shortens their moves (TheaterBridge.match, by value).
-   */
-  match(world: readonly MatchFigure[], clip: readonly MatchFigure[]): Map<number, number> {
-    const cost = (r: number, i: number): number => {
-      const a = clip[r]!;
-      const b = world[i]!;
-      if (a.athlete != null && b.athlete != null && a.athlete === b.athlete) return -1;
-      let c = length2(sub2(a.at, b.at));
-      if (a.kind !== b.kind) c += 1000;
-      if (a.athlete != null && b.athlete != null && a.athlete !== b.athlete) c += 500;
-      return c;
-    };
-    const options: { cost: number; r: number; i: number }[] = [];
-    for (let r = 0; r < clip.length; r++) {
-      for (let i = 0; i < world.length; i++) if (world[i]!.group === clip[r]!.group) options.push({ cost: cost(r, i), r, i });
-    }
-    options.sort((x, y) => x.cost - y.cost || x.r - y.r || x.i - y.i);
-    const pairs = new Map<number, number>();
-    const taken = new Set<number>();
-    for (const o of options) {
-      if (pairs.has(o.r) || taken.has(o.i)) continue;
-      pairs.set(o.r, o.i);
-      taken.add(o.i);
-    }
-    let keys = [...pairs.keys()].sort((x, y) => x - y);
-    for (let pass = 0; pass < 3; pass++) {
-      let swapped = false;
-      for (let n = 0; n < keys.length; n++) {
-        const a = keys[n]!;
-        for (let m = n + 1; m < keys.length; m++) {
-          const b = keys[m]!;
-          if (clip[a]!.group !== clip[b]!.group) continue;
-          const ia = pairs.get(a);
-          const ib = pairs.get(b);
-          if (ia == null || ib == null) continue;
-          if (cost(a, ib) + cost(b, ia) < cost(a, ia) + cost(b, ib) - 0.01) {
-            pairs.set(a, ib);
-            pairs.set(b, ia);
-            swapped = true;
-          }
-        }
-      }
-      if (!swapped) break;
-      keys = [...pairs.keys()].sort((x, y) => x - y);
-    }
-    return pairs;
-  },
-};
-
 // MARK: - The splice
 
 /** The world's men as the splice needs them: their state at an instant, who they are (`Splice.Man`). */
@@ -359,7 +298,7 @@ export const Splice = {
       for (const [i, id] of known) if (i < cast.length) cast[i] = id;
     } else {
       const at = Math.max(Math.max(offset0 + clip.still, earliest) - offset0, 0);
-      const pairs = CastMatch.match(
+      const pairs = bridgeMatch(
         men.map((m) => ({ group: m.figure.group, kind: m.figure.kind, athlete: m.figure.athlete, at: m.state.position })),
         clip.figures.map((f, i) => ({ group: f.group, kind: f.kind, athlete: f.athlete, at: clip.position(i, at) })),
       );
@@ -815,20 +754,6 @@ export function finish<T>(steps: Generator<void, T, void>): T {
     const r = steps.next();
     if (r.done) return r.value;
   }
-}
-
-/** The target in force at `t` (YawRule.target, here to keep the planner's import of the camera type-only). */
-function yawTarget(changes: readonly { at: PTime; yaw: number }[], t: PTime): number {
-  let lo = 0;
-  let hi = changes.length - 1;
-  if (hi < 0) return 0;
-  if (t < changes[0]!.at) return changes[0]!.yaw;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (changes[mid]!.at <= t) lo = mid;
-    else hi = mid - 1;
-  }
-  return changes[lo]!.yaw;
 }
 
 /**

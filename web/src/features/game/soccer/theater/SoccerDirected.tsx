@@ -11,28 +11,27 @@
  *
  *     <SoccerDirected source={broadcast} cues={cues} homeTeamID="362" lineups={state.lineups} kits={kits} names={names} eventId={id} heard={state.heard} />
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { dress, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { SoccerFeed } from "../../../../data/liveFeeds/soccer";
 import type { Side } from "../../../../data/models";
-import { PitchSport, type PitchClip, type PitchFacts } from "../../../../data/theater/soccerClips";
+import { PitchSport, type PitchFacts } from "../../../../data/theater/soccerClips";
 import { SoccerStatus, type SoccerNames, type SoccerStatusTag } from "../../../../data/theater/soccerIdle";
 import { lineupsOn, readLineups, type Lineups } from "../../../../data/theater/soccerScene";
 import { idleKeyMan, soccerCast } from "../../../../data/theater/soccerTheater";
 import { TheaterDirector } from "../../../../data/theater/theaterDirector";
-import { FrameScratch } from "../../../../data/theater/theaterFrameScratch";
 import { theaterLabels, type HitFigure, type TheaterPerson } from "../../../../data/theater/theaterNames";
+import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
 import type { BroadcastTheaterSource } from "../../../../data/theater/theaterSource";
-import { DirectedFrame, type TheaterCues } from "../../../../data/theater/theaterView";
+import type { TheaterCues } from "../../../../data/theater/theaterView";
 import { useColorScheme } from "../../../../state/theme";
 import { useSlideDirected } from "../../core/scoringSlides";
-import { DirectedStage } from "../../core/theater/directedStage";
 import { RigLens } from "../../core/theater/rigFigure";
-import { TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useTheaterFlip } from "../../core/theater/TheaterStatus";
+import { tagKey, TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useSaid, useTheaterFlip } from "../../core/theater/TheaterStatus";
 import type { Size } from "../../core/theater/theaterKit";
 import styles from "../../core/theater/TheaterWell.module.css";
+import { useDirectedStage } from "../../core/theater/useDirectedStage";
 import { useCues, useDirected, useDirector, useHeard } from "../../core/theater/useDirected";
-import { useTheaterNames } from "../../core/theater/useTheaterNames";
 import { useReducedMotion } from "../../core/useMedia";
 import { theaterInk } from "../../mlb/theater/theaterInk";
 import { pitchFrame } from "./directedPitch";
@@ -58,28 +57,20 @@ export interface SoccerDirectedProps {
   readonly holding?: string | null;
 }
 
-const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
 const NO_STATUS: SoccerStatusTag = { tag: null, tint: null };
 
 export default function SoccerDirected({ source, cues: givenCues = null, homeTeamID, lineups, kits, names, eventId, people = NO_PEOPLE, heard: givenHeard = null, atBreak = false, holding = null }: SoccerDirectedProps) {
   const cues = useCues(givenCues);
   const heard = useHeard(source, givenHeard);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const well = useRef<HTMLDivElement>(null);
-  const stage = useRef<DirectedStage<PitchClip> | null>(null);
   const [flipped, flip] = useTheaterFlip(eventId);
   const facts: PitchFacts = { homeTeamID, flipped, lineups, atBreak };
   const director = useDirector(() => new TheaterDirector(PitchSport, facts), eventId);
   useDirected(director, source, facts, cues);
-  if (import.meta.env.DEV) (window as unknown as { __director?: unknown }).__director = director;
   useSlideDirected("pitch", cues);
   const scheme = useColorScheme();
   const reduceMotion = useReducedMotion();
-  const nameTags = useTheaterNames(well, stage);
-  const [height, setHeight] = useState(0);
-  const [status, setStatus] = useState<SoccerStatusTag>(NO_STATUS);
-  const scratch = useMemo(() => new FrameScratch(), []);
-  const shown = useMemo(() => new DirectedFrame(), []);
+  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director);
+  const [status, report] = useSaid(NO_STATUS, tagKey);
 
   const dressed = useMemo(
     () => dress(kits, scheme),
@@ -95,34 +86,8 @@ export default function SoccerDirected({ source, cues: givenCues = null, homeTea
   );
 
   useEffect(() => {
-    if (!canvas.current) return;
-    const s = new DirectedStage(canvas.current, director);
-    stage.current = s;
-    return () => {
-      s.dispose();
-      stage.current = null;
-    };
-  }, [director]);
-
-  useEffect(() => {
-    const el = well.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver((entries) => setHeight(entries[0]?.contentRect.height ?? 0));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
     // The type, laid out once per clip, size and point.
     let labels: { key: unknown; size: string; value: Labels } | null = null;
-    let lastSaid: string | null | undefined = undefined;
-    /** The tag, set only when its words or color change. */
-    const report = (next: SoccerStatusTag) => {
-      const key = `${next.tag ?? ""}|${next.tint ?? ""}`;
-      if (key === lastSaid) return;
-      lastSaid = key;
-      setStatus(next);
-    };
     stage.current?.update((ctx, size: Size, pt, _wall, T) => {
       const chain = director.chain;
       chain.sample(T, scratch);
@@ -160,7 +125,6 @@ export default function SoccerDirected({ source, cues: givenCues = null, homeTea
         }
         return out;
       };
-      shown.update(hits());
       const tags = nameTags.frame(cast, tagLabels, { status: saying.tag, flip: true, heartbeat: "trailing" }, hits);
       if (labels?.key !== clip || labels.size !== `${size.width}x${size.height}|${pt}|${clip.attacking}`) {
         labels = { key: clip, size: `${size.width}x${size.height}|${pt}|${clip.attacking}`, value: layoutLabels(ctx, scene, script, teams, ink, size, pt) };
@@ -169,7 +133,7 @@ export default function SoccerDirected({ source, cues: givenCues = null, homeTea
       drawSoccerFrame(ctx, f, { scene, script, t, teams, ink, labels: labels.value, tags, world });
       report(saying);
     }, reduceMotion);
-  }, [director, scratch, shown, teamsBy, ink, names, flipped, lineups, people, tagLabels, nameTags, holding, reduceMotion]);
+  }, [director, stage, report, scratch, shown, teamsBy, ink, names, flipped, lineups, people, tagLabels, nameTags, holding, reduceMotion]);
 
   return (
     <div ref={well} className={styles.well} data-theater="soccer" data-directed="">

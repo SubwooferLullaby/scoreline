@@ -5,10 +5,10 @@
  * cases follow Tests/SchedulesTests.swift and Tests/DockPagesTests.swift.
  */
 import { describe, expect, it } from "vitest";
+import { barMotion, heroTuck } from "../../src/data/dock";
 import { addingDays, type DayKey } from "../../src/data/days";
 import type { SeasonEvent } from "../../src/data/schedule";
 import {
-  barMotion,
   byMonth,
   climbingSummary,
   clocked,
@@ -17,7 +17,6 @@ import {
   dockLine,
   dockProgress,
   dockStrip,
-  heroTuck,
   ifscStatus,
   nextEvent,
   parseEvent,
@@ -220,8 +219,8 @@ describe("the season card and the docked bar", () => {
     expect(dockProgress(200, 120)).toBe(1);
     expect(dockProgress(60, 120) * 64).toBe(Math.round(dockProgress(60, 120) * 64));
     expect(heroTuck(0, 120)).toEqual({ scale: 1, opacity: 1 });
-    expect(heroTuck(90, 120).scale).toBeCloseTo(0.94);
-    expect(heroTuck(90, 120).opacity).toBe(0);
+    expect(heroTuck(-90, 120).scale).toBeCloseTo(0.94);
+    expect(heroTuck(-90, 120).opacity).toBe(0);
     expect(barMotion(0)).toMatchObject({ opacity: 0, interactive: false });
     expect(barMotion(1)).toMatchObject({ opacity: 1, scale: 1, offset: 0, interactive: true });
     expect(barMotion(0.5).interactive).toBe(true);

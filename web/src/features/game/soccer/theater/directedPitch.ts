@@ -15,19 +15,10 @@ import { PitchFrame, type Team } from "../../../../data/theater/soccerScript";
 import { PitchProjection } from "../../../../data/theater/soccerTheater";
 import type { FrameScratch } from "../../../../data/theater/theaterFrameScratch";
 import type { HitFigure, TheaterSpots } from "../../../../data/theater/theaterNames";
-import type { Plan, PlanChain } from "../../../../data/theater/theaterPlanChain";
+import { inCharge, type PlanChain } from "../../../../data/theater/theaterPlanChain";
 import { RigLens } from "../../core/theater/rigFigure";
 import type { Size } from "../../core/theater/theaterKit";
 import { actorPose, type SoccerWorld, type SoccerWorldExtra, type SoccerWorldFigure } from "./drawSoccer";
-
-/** The placement in charge at p: the latest clip that has begun (its trail, impacts, banners and stamp show). */
-function charge(plan: Plan<PitchClip>, p: number): number | null {
-  for (let i = plan.placements.length - 1; i >= 0; i--) {
-    const q = plan.placements[i]!;
-    if (q.offset <= p && q.start <= p) return i;
-  }
-  return plan.placement(p);
-}
 
 /** A frame of the world: the clip in charge and its time, and what the frame draws. */
 export interface PitchDrawn {
@@ -39,12 +30,10 @@ export interface PitchDrawn {
 
 /** One frame of the engine's world through today's soccer frame (`PitchPainter.frame`). */
 export function pitchFrame(chain: PlanChain<PitchClip>, scratch: FrameScratch, size: Size): PitchDrawn | null {
-  if (scratch.plan < 0 || scratch.plan >= chain.plans.length) return null;
-  const baked = chain.plans[scratch.plan]!;
+  const charge = inCharge(chain, scratch);
+  if (!charge) return null;
+  const { baked, placement: k, placed } = charge;
   const plan = baked.plan;
-  const k = charge(plan, scratch.p);
-  if (k == null) return null;
-  const placed = plan.placements[k]!;
   const clip = placed.clip;
   const t = clip.local(placed.time(scratch.p));
   const camera: CameraFrame = { x: scratch.camera.x, y: scratch.camera.y, span: Math.exp(scratch.camera.z) };

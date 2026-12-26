@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { barMotion, dockStep, heroTuck } from "../../src/data/dock";
 import { cueDuration, cueFor, particles, PARTICLE_CAP, popScale, pillOpacity, presetFor, seed, washPulse, wantsBurst, glintProgress } from "../../src/data/celebrations";
 import {
   accessoryTier,
-  barOpacity,
   battingSide,
   beatFinal,
   beatScore,
   beatScoreRose,
-  dockStep,
   downAndSpot,
   finalAnnouncement,
-  heroTuck,
   NO_BEATS,
   shortInning,
   surfaceAt,
@@ -92,8 +90,8 @@ describe("rules", () => {
     expect(dockStep(0, 200, 50 + 146)).toBe(64);
     expect(surfaceAt(0.49)).toBe("hero");
     expect(surfaceAt(0.5)).toBe("bar");
-    expect(barOpacity(0)).toBe(0);
-    expect(barOpacity(1)).toBe(1);
+    expect(barMotion(0).opacity).toBe(0);
+    expect(barMotion(1).opacity).toBe(1);
     const tuck = heroTuck(-150, 200);
     expect(tuck.scale).toBeCloseTo(0.94);
     expect(tuck.opacity).toBe(0);

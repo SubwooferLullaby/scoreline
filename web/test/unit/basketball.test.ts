@@ -4,6 +4,7 @@
  * game (MIN @ CLE, Oct 26 2026: Anthony Edwards' 28-footer at the OT buzzer).
  */
 import { describe, expect, it } from "vitest";
+import { plain } from "../../src/data/basketballWords";
 import {
   ball,
   boxColumnsFor,
@@ -27,7 +28,6 @@ import {
   parseBasketball,
   periodLabels,
   periodStart,
-  plain,
   possessionAfter,
   QUARTER,
   recentPlays,

@@ -19,10 +19,10 @@
  *     const line = timeline(plays, atBats, names);   // [batterUp, pitch, pitch, play, inningBreak, …]
  *     beatTag(line[1], true);                        // "STRIKE 2 · 97 MPH FOUR-SEAM FASTBALL"
  */
-import { PITCH_OFFICIAL } from "../gameDetail";
+import { PITCH_NAMES, PITCH_OFFICIAL } from "./pitchNames";
 import { at, num, str } from "../json";
 import { ordinal } from "../format";
-import { PITCH_NAMES, bases as basesOf, halfInning, hand, participant, surname, type Hand } from "./playScene";
+import { bases as basesOf, halfInning, hand, participant, surname, type Hand } from "./playScene";
 import { isAction, isPitchEvent, isPitchReview, type PlayEvent, type Review, type StatcastAtBat, type StatcastPitch } from "./statcast";
 
 /** A pitch's call. */

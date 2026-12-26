@@ -21,8 +21,8 @@ import type { Side } from "../models";
 import type { CameraFrame } from "../mlb/playCamera";
 import type { FieldPoint, Point } from "../mlb/theaterField";
 import { endsRight, hoopsEnds, isInbound, restOf, restScript, beatScript, type HoopsEnds, type Lineup, type RestSpec, type Formation } from "./basketballBeats";
-import { isMarquee, restAfter, type BasketballUnit } from "./basketballFlow";
-import { ADMIN, afterSide, made, parseScene, replays, typeOf, type BasketballScene } from "./basketballScene";
+import { groupUnits, isMarquee, restAfter, type BasketballUnit } from "./basketballFlow";
+import { afterSide, made, parseScene, sceneStart, type BasketballScene } from "./basketballScene";
 import { BasketballScript, Hoops, view, type Player } from "./basketballScript";
 import { AnchorSolver, anchorInput, type AnchorInput } from "./theaterAnchors";
 import { YawRule } from "./theaterCamera";
@@ -241,30 +241,7 @@ export class HoopsClip implements TheaterClip {
  * for all of them (`BasketballQueue.units`). (pure)
  */
 export function basketballUnits(plays: readonly BasketballScene[], told: ReadonlySet<string>): BasketballUnit[] {
-  const pending = plays.filter((p) => !told.has(p.id));
-  const ids = new Set(pending.map((p) => p.id));
-  const retold = new Set(pending.filter(replays).flatMap((p) => p.leadIn));
-  const units: BasketballUnit[] = [];
-  const covered = new Set<string>();
-  let i = 0;
-  while (i < pending.length) {
-    const play = pending[i]!;
-    i += 1;
-    if (covered.has(play.id) || retold.has(play.id)) continue;
-    const group: BasketballScene[] = [];
-    if (play.kind === "substitution") {
-      group.push(play);
-      while (i < pending.length && pending[i]!.kind === "substitution") {
-        group.push(pending[i]!);
-        i += 1;
-      }
-    }
-    const later = play.follows.filter((id) => ids.has(id));
-    const covers = [...later, ...(replays(play) ? play.leadIn.filter((id) => ids.has(id)) : []), ...group.slice(1).map((s) => s.id)];
-    for (const id of later) covered.add(id);
-    units.push({ scene: play, group, covers, skipped: 0 });
-  }
-  return units;
+  return groupUnits(plays.filter((p) => !told.has(p.id))).map((unit) => ({ ...unit, skipped: 0 }));
 }
 
 // MARK: - Anchors (§5.1, §7.1)
@@ -543,18 +520,7 @@ export const HoopsSport: TheaterSport<HoopsClip, BasketballScene, HoopsFacts> = 
    */
   sceneReach: 20,
 
-  sceneStart(first: number, json: readonly JSONValue[]): number {
-    // reboundAfter reads four court plays, skipping any number of substitutions/timeouts.
-    // A raw-row bound alone can leave a miss cached without its newly arrived rebound.
-    let from = Math.max(first - 20, 0);
-    let court = 0;
-    for (let i = first - 1; i >= 0; i--) {
-      if (!ADMIN.has(typeOf(json[i]) ?? 0)) court += 1;
-      from = Math.min(from, i);
-      if (court === 4) break;
-    }
-    return from;
-  },
+  sceneStart,
 
   /** A play's scene reads the plays around it (the shot before a rebound, the free throws after a foul). */
   scene(_raw: readonly RawPlay[], json: readonly JSONValue[], i: number, _pending: boolean, facts: HoopsFacts): BasketballScene | null {

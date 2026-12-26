@@ -337,48 +337,60 @@ export class CameraTrack {
       for (const actor of script.actors) if (actor.opacity(t) > 0.5) others.add(fieldPoint(actor.position(t)), true);
       return CameraFrame.fitClear(region, box.items, others.items, band(t), closest, script.corner);
     };
-    // One step a sample (semi-implicit Euler: at ω·dt ≈ 0.12, stable and smooth).
-    const dt = 1 / CameraTrack.rate;
-    const pan = 7;
-    const zoom = 7;
-    const first = goal(0);
-    let x = first.x;
-    let y = first.y;
-    let z = Math.log(first.span);
-    let vx = 0;
-    let vy = 0;
-    let vz = 0;
-    track.samples.push(first);
-    let t = 0;
-    const cuts = shots.filter((s) => s.cut).map((s) => s.from);
-    while (t < settle) {
-      t += dt;
-      const g = goal(t);
-      if (cuts.some((c) => c > t - dt && c <= t)) {
-        x = g.x;
-        y = g.y;
-        z = Math.log(g.span);
-        vx = 0;
-        vy = 0;
-        vz = 0;
-      } else {
-        vx += (pan * pan * (g.x - x) - 2 * pan * vx) * dt;
-        vy += (pan * pan * (g.y - y) - 2 * pan * vy) * dt;
-        const speed = Math.hypot(vx, vy);
-        const reach = 1.4 * Math.exp(z);
-        if (speed > reach) {
-          vx *= reach / speed;
-          vy *= reach / speed;
-        }
-        vz = Math.min(Math.max(vz + (zoom * zoom * (Math.log(g.span) - z) - 2 * zoom * vz) * dt, -1.1), 2.2);
-        x += vx * dt;
-        y += vy * dt;
-        z += vz * dt;
-      }
-      track.samples.push({ x, y, span: Math.exp(z) });
-    }
+    track.samples = followFrames(
+      settle,
+      goal,
+      shots.filter((s) => s.cut).map((s) => s.from),
+    );
     return track;
   }
+}
+
+/**
+ * The camera's critically damped spring toward each moment's framing, one
+ * step a sample (semi-implicit Euler: at ω·dt ≈ 0.12, stable and smooth);
+ * at a cut it's simply there.
+ */
+export function followFrames(end: number, goal: (t: number) => CameraFrame, cuts: readonly number[]): CameraFrame[] {
+  const dt = 1 / CameraTrack.rate;
+  const pan = 7;
+  const zoom = 7;
+  const first = goal(0);
+  let x = first.x;
+  let y = first.y;
+  let z = Math.log(first.span);
+  let vx = 0;
+  let vy = 0;
+  let vz = 0;
+  const samples: CameraFrame[] = [first];
+  let t = 0;
+  while (t < end) {
+    t += dt;
+    const g = goal(t);
+    if (cuts.some((c) => c > t - dt && c <= t)) {
+      x = g.x;
+      y = g.y;
+      z = Math.log(g.span);
+      vx = 0;
+      vy = 0;
+      vz = 0;
+    } else {
+      vx += (pan * pan * (g.x - x) - 2 * pan * vx) * dt;
+      vy += (pan * pan * (g.y - y) - 2 * pan * vy) * dt;
+      const speed = Math.hypot(vx, vy);
+      const reach = 1.4 * Math.exp(z);
+      if (speed > reach) {
+        vx *= reach / speed;
+        vy *= reach / speed;
+      }
+      vz = Math.min(Math.max(vz + (zoom * zoom * (Math.log(g.span) - z) - 2 * zoom * vz) * dt, -1.1), 2.2);
+      x += vx * dt;
+      y += vy * dt;
+      z += vz * dt;
+    }
+    samples.push({ x, y, span: Math.exp(z) });
+  }
+  return samples;
 }
 
 // MARK: - Shots

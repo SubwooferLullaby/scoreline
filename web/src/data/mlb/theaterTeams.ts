@@ -8,7 +8,7 @@
  */
 import type { Side } from "../models";
 import { APART, matchColors, uniform, type MatchColors } from "../matchColors";
-import { chroma, hue, labDistance, oklabFromHex, toHex, type OKLab, type Scheme } from "../teamColors";
+import { chroma, hue, labDistance, NEUTRAL, oklabFromHex, toHex, type OKLab, type Scheme } from "../teamColors";
 
 export type { TeamKit } from "../matchColors";
 export { APART } from "../matchColors";
@@ -55,6 +55,14 @@ const white = (v: number) => {
 export function dress(kits: TheaterKits, scheme: Scheme): { top: Uniform; bottom: Uniform } {
   return { top: uniform(kits.top, scheme), bottom: uniform(kits.bottom, scheme) };
 }
+
+/** A team's color painted on the ground (TheaterTeams.solid: an end zone, the paint): its own, or a gray for one with none. */
+export function solid(color: string, scheme: Scheme): string {
+  return color === NEUTRAL || !color.startsWith("#") ? (scheme === "dark" ? "#b8b8b8" : "#808080") : color;
+}
+
+/** A team's color for a tag, as hex without the hash (the kit's own, else none). */
+export const tagColor = (color: string | null | undefined): string | null => (color ? color.replace(/^#/, "") : null);
 
 /**
  * Kits from two teams' colors alone (the dev previews' and the tests'

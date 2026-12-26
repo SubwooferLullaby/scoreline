@@ -10,33 +10,33 @@
  *
  *     <BasketballDirected source={broadcast} cues={cues} teams={teams} kits={kits} palette={palette} names={names} homeName="UTAH" eventId={id} />
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { Teams } from "../../../../data/liveFeeds/basketball";
-import { dress, type TheaterKits } from "../../../../data/mlb/theaterTeams";
+import { dress, solid, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { Side } from "../../../../data/models";
-import { NEUTRAL, type Scheme, type TeamPalette } from "../../../../data/teamColors";
-import { HoopsSport, type HoopsClip, type HoopsFacts } from "../../../../data/theater/basketballClips";
+import type { TeamPalette } from "../../../../data/teamColors";
+import { HoopsSport, type HoopsFacts } from "../../../../data/theater/basketballClips";
 import { statusBetween, statusDuring, type Said } from "../../../../data/theater/basketballFlow";
 import type { BasketballScene } from "../../../../data/theater/basketballScene";
 import { Hoops } from "../../../../data/theater/basketballScript";
 import { basketballCast, BasketballCelebration, type BasketballBurst } from "../../../../data/theater/basketballTheater";
 import { TheaterDirector } from "../../../../data/theater/theaterDirector";
-import { FrameScratch } from "../../../../data/theater/theaterFrameScratch";
 import { theaterLabels, type HitFigure, type TheaterPerson } from "../../../../data/theater/theaterNames";
+import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
+import { inCharge } from "../../../../data/theater/theaterPlanChain";
 import type { BroadcastTheaterSource } from "../../../../data/theater/theaterSource";
-import { DirectedFrame, type TheaterCues } from "../../../../data/theater/theaterView";
+import type { TheaterCues } from "../../../../data/theater/theaterView";
 import { useSettings } from "../../../../state/settings";
 import { useColorScheme } from "../../../../state/theme";
 import { useChartMoment } from "../../core/moments";
-import { DirectedStage } from "../../core/theater/directedStage";
-import { TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useTheaterFlip } from "../../core/theater/TheaterStatus";
+import { saidKey, TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useSaid, useTheaterFlip } from "../../core/theater/TheaterStatus";
 import { accentOf, drawBursts, stageBurstEnd, TheaterType, teamPalette, type Size, type StageBurst } from "../../core/theater/theaterKit";
 import styles from "../../core/theater/TheaterWell.module.css";
+import { useDirectedStage } from "../../core/theater/useDirectedStage";
 import { useCues, useDirected, useDirector, useHeard } from "../../core/theater/useDirected";
-import { useTheaterNames } from "../../core/theater/useTheaterNames";
 import { useReducedMotion } from "../../core/useMedia";
 import { theaterInk } from "../../mlb/theater/theaterInk";
-import { charge, hoopsFrame } from "./directedCourt";
+import { hoopsFrame } from "./directedCourt";
 import { drawBasketballFrame, drawCourt, HoopProjection, layoutLabels, type BasketballTeams, type Labels, type Paint } from "./drawBasketball";
 import { useSlideDirected } from "../../core/scoringSlides";
 
@@ -59,12 +59,6 @@ export interface BasketballDirectedProps {
   readonly holding?: string | null;
 }
 
-const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
-
-/** A team's paint (TheaterTeams.solid): its own color, or a gray for one with none. */
-function solid(color: string, scheme: Scheme): string {
-  return color === NEUTRAL || !color.startsWith("#") ? (scheme === "dark" ? "#b8b8b8" : "#808080") : color;
-}
 
 const hoopsFacts = (teams: Teams, flipped: boolean): HoopsFacts => ({
   topIsHome: teams.topIsHome,
@@ -76,27 +70,20 @@ const hoopsFacts = (teams: Teams, flipped: boolean): HoopsFacts => ({
 });
 
 export default function BasketballDirected({ source, cues: givenCues = null, teams, kits, palette, names, homeName, eventId, people = NO_PEOPLE, heard: given = null, holding = null }: BasketballDirectedProps) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const well = useRef<HTMLDivElement>(null);
-  const stage = useRef<DirectedStage<HoopsClip> | null>(null);
   const [flipped, flip] = useTheaterFlip(eventId);
   const facts = hoopsFacts(teams, flipped);
   const director = useDirector(() => new TheaterDirector(HoopsSport, facts), eventId);
   // The slides read the plan's scoring cues (the page's, or the theater's own).
   const cues = useCues(givenCues);
   useDirected(director, source, facts, cues);
-  if (import.meta.env.DEV) (window as unknown as { __director?: unknown }).__director = director;
   useSlideDirected("court", cues);
   const scheme = useColorScheme();
   const level = useSettings((s) => s.celebrationLevel);
   const reduceMotion = useReducedMotion();
   const moment = useChartMoment("court");
-  const nameTags = useTheaterNames(well, stage);
-  const [height, setHeight] = useState(0);
-  const [said, setSaid] = useState<Said | null>(null);
+  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director);
+  const [said, report] = useSaid<Said | null>(null, saidKey);
   const heard = useHeard(source, given);
-  const scratch = useMemo(() => new FrameScratch(), []);
-  const shown = useMemo(() => new DirectedFrame(), []);
 
   const dressed = useMemo(
     () => dress(kits, scheme),
@@ -116,43 +103,15 @@ export default function BasketballDirected({ source, cues: givenCues = null, tea
   );
 
   useEffect(() => {
-    if (!canvas.current) return;
-    const s = new DirectedStage(canvas.current, director);
-    stage.current = s;
-    return () => {
-      s.dispose();
-      stage.current = null;
-    };
-  }, [director]);
-
-  useEffect(() => {
-    const el = well.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver((entries) => setHeight(entries[0]?.contentRect.height ?? 0));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
     // The type, laid out once per clip, size and point.
     let labels: { key: unknown; size: string; value: Labels } | null = null;
     let bursts: { key: string; value: readonly StageBurst[] } | null = null;
-    let lastSaid: string | null | undefined = undefined;
-    const report = (next: Said | null) => {
-      const key = next ? `${next.text}|${next.side ?? ""}` : null;
-      if (key === lastSaid) return;
-      lastSaid = key;
-      setSaid(next);
-    };
     /** The last play told before the court between plays on screen (the stoppage its tag keeps saying). */
     const context = (): BasketballScene | null => {
-      const chain = director.chain;
-      if (scratch.plan < 0 || scratch.plan >= chain.plans.length) return null;
-      const plan = chain.plans[scratch.plan]!.plan;
-      const k = charge(plan, scratch.p);
-      if (k == null) return null;
-      for (let i = k; i >= 0; i--) {
-        const scene = plan.placements[i]!.clip.scene;
+      const charge = inCharge(director.chain, scratch);
+      if (!charge) return null;
+      for (let i = charge.placement; i >= 0; i--) {
+        const scene = charge.baked.plan.placements[i]!.clip.scene;
         if (scene && scene.kind !== "substitution") return scene;
       }
       return null;
@@ -200,7 +159,7 @@ export default function BasketballDirected({ source, cues: givenCues = null, tea
       }
       if (primary) report(saying);
     }, reduceMotion);
-  }, [director, scratch, shown, teamsBy, paint, ink, names, flipped, people, tagLabels, nameTags, heard, holding, moment, level, reduceMotion]);
+  }, [director, stage, report, scratch, shown, teamsBy, paint, ink, names, flipped, people, tagLabels, nameTags, heard, holding, moment, level, reduceMotion]);
 
   return (
     <div ref={well} className={styles.well} data-theater="basketball" data-directed="">

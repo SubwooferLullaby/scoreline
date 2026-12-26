@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { isNotable } from "../../src/data/basketballWords";
 import {
   footballSpot,
   makeEvent,
-  nbaIsNotable,
   nbaListLine,
   parseBoards,
   parseDate,
@@ -182,9 +182,9 @@ describe("ESPN live situations", () => {
     expect(nbaListLine("End of the 2nd Quarter")).toBe("End of Q2");
     expect(nbaListLine("End of the 1st Overtime")).toBe("End of OT");
     expect(nbaListLine("Josh Hart enters the game for Mitchell Robinson")).toBe("Josh Hart in for Mitchell Robinson");
-    expect(nbaIsNotable(155, 0)).toBe(false);
-    expect(nbaIsNotable(155, 2)).toBe(true);
-    expect(nbaIsNotable(null, null)).toBe(true);
+    expect(isNotable(155, 0)).toBe(false);
+    expect(isNotable(155, 2)).toBe(true);
+    expect(isNotable(null, null)).toBe(true);
   });
 
   it("gives the WNBA no play-by-play line (NBA only)", () => {

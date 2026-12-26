@@ -17,7 +17,7 @@
 import type { TheaterClip } from "./theaterClips";
 import type { TheaterTime } from "./theaterDirector";
 import { TheaterCurve, type ActorID, type PTime } from "./theaterEngine";
-import { TheaterCast, hitFigure, type CastKey, type CastMember, type HitFigure } from "./theaterNames";
+import { TheaterCast, type CastKey, type CastMember } from "./theaterNames";
 import type { FrameTier, Plan, PlanChain } from "./theaterPlanChain";
 import type { TheaterClock } from "./theaterSource";
 
@@ -166,40 +166,13 @@ export class TheaterCues {
 }
 
 /**
- * A directed theater's frame on screen, for the pointer's tag: each man's
- * spot through the camera, and who he is (the cast of the clip in charge,
- * keyed by the engine's men). Written as each frame is drawn, never rendered from.
+ * Who's who in a directed theater's frame, for the pointer's tag: the cast of
+ * the clip in charge, keyed by the engine's men. Written as each frame is
+ * drawn, never rendered from.
  */
 export class DirectedFrame {
-  private _figures: readonly HitFigure[] = [];
   private _cast = new TheaterCast();
   private castKey = "";
-
-  get figures(): readonly HitFigure[] {
-    return this._figures;
-  }
-
-  get cast(): TheaterCast {
-    return this._cast;
-  }
-
-  /** The member under the pointer. */
-  member(point: { x: number; y: number }): string | null {
-    const index = hitFigure(this._figures, point);
-    return index == null ? null : (this._cast.members.get(index)?.id ?? null);
-  }
-
-  update(figures: readonly HitFigure[]): void {
-    this._figures = figures;
-  }
-
-  /** The clip's own cast (a frame that keys its figures by the clip's men), built once per clip in charge. */
-  castOf(key: string, byFigure: () => TheaterCast): TheaterCast {
-    if (key === this.castKey) return this._cast;
-    this._cast = byFigure();
-    this.castKey = key;
-    return this._cast;
-  }
 
   /** The clip's cast (by its figures) as the engine's men play them, built once per clip in charge. */
   castFor(key: string, men: readonly ActorID[], byFigure: () => TheaterCast): TheaterCast {

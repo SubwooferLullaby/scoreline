@@ -15,16 +15,17 @@
  * competition is within the week (`wantsStreams`; youtube.ts
  * `attachStreams`); until then climbing rounds are `tba`.
  */
-import { addingDays, compareDays, dayKeyFromISO, dayRangeLabel, daysBetween, shortDayLabel, startOfDay, type DayKey } from "./days";
+import { addingDays, compareDays, dayRangeLabel, daysBetween, shortDayLabel, startOfDay, type DayKey } from "./days";
+import { dockStep } from "./dock";
 import { plural } from "./format";
-import { arr, at, bool, int, str, text, type JSONValue } from "./json";
+import { arr, at, int, str, text, type JSONValue } from "./json";
 import { abbreviate, TIER } from "./providers/counterStrike";
 import { parseDate } from "./providers/espn";
 import { BO3_API } from "./providers/schedule";
-import { capitalized, competitionShortName, isShowcase } from "./providers/ifsc";
+import { capitalized, parseSeason } from "./providers/ifsc";
 import { scheduleTeam, type ClimbingRound, type RoundLink, type ScheduleTeam, type SeasonCategory, type SeasonEvent, type SeasonEventStatus, type PodiumAthlete } from "./schedule";
 import { disciplinesOf } from "./scoreboard";
-import { flagFromIOC, flagFromISO, isoFromIOC } from "./teams";
+import { flagFromIOC, flagFromISO } from "./teams";
 
 
 // MARK: - Building
@@ -111,70 +112,17 @@ export function currentAndNext(list: SeasonList): SeasonRef[] {
   return [list.current, ...(next ? [next] : [])];
 }
 
-function lanesOf(disciplines: JSONValue): string[] {
-  const lanes: string[] = [];
-  for (const kind of arr(disciplines).flatMap((d) => str(at(d, "kind")) ?? [])) {
-    const mapped = kind === "speed_relay" ? ["speed"] : kind === "boulder&lead" || kind === "combined" ? ["boulder", "lead"] : [kind];
-    for (const lane of mapped) if (!lanes.includes(lane)) lanes.push(lane);
-  }
-  return lanes;
-}
-
 export function ifscStatus(startsAt: number | null, endsAt: number | null, now: number): SeasonEventStatus {
   if (startsAt == null || endsAt == null) return "upcoming";
   if (now < startsAt) return "upcoming";
   return now <= endsAt ? "live" : "finished";
 }
 
-/** World Cups and the World Championships (plus the Olympics and World Climbing's showcases), without cancelled, youth, continental or para events. */
+/** A season's competitions (`parseSeason`), as the calendar's events. */
 export function parseSeasonEvents(json: JSONValue, now: number): SeasonEvent[] {
-  // A season's leagues carry only a name and a URL; the ID is the URL's last part.
-  const worldCup = new Set<number>();
-  const games = new Set<number>();
-  const leagueNames = new Map<number, string>();
-  for (const league of arr(at(json, "leagues"))) {
-    const name = str(at(league, "name"));
-    const id = Number(str(at(league, "url"))?.split("/").pop());
-    if (!name || !Number.isInteger(id)) continue;
-    leagueNames.set(id, name);
-    if (name.startsWith("World Cups")) worldCup.add(id);
-    if (name === "Games") games.add(id);
-  }
-  return arr(at(json, "events"))
-    .flatMap((e): SeasonEvent[] => {
-      const id = int(at(e, "event_id"));
-      const name = str(at(e, "event"));
-      const leagueSeason = int(at(e, "league_season_id"));
-      if (id == null || !name || leagueSeason == null) return [];
-      const olympic = games.has(leagueSeason) && name.includes("Olympic Games");
-      const first = dayKeyFromISO(str(at(e, "local_start_date")));
-      const last = dayKeyFromISO(str(at(e, "local_end_date")));
-      const showcase = isShowcase(leagueNames.get(leagueSeason), name);
-      if (!(worldCup.has(leagueSeason) || olympic || showcase) || name.toLowerCase().includes("cancelled") || bool(at(e, "is_paraclimbing_event")) === true || !first || !last) return [];
-      const startsAt = parseDate(str(at(e, "starts_at")));
-      const endsAt = parseDate(str(at(e, "ends_at")));
-      return [
-        seasonEvent({
-          id: `ifsc-${id}`,
-          kind: { kind: "climbing", id },
-          name,
-          shortName: competitionShortName(name),
-          place: str(at(e, "location")) ?? null,
-          countryCode: isoFromIOC(str(at(e, "country"))),
-          startDay: first,
-          endDay: last,
-          startsAt,
-          endsAt,
-          timeZone: str(at(e, "timezone", "value")) ?? null,
-          lanes: lanesOf(at(e, "disciplines")),
-          badge: olympic ? "Olympic Games" : name.includes("Championship") ? "World Championships" : null,
-          status: ifscStatus(startsAt, endsAt, now),
-          link: `${IFSC_BASE}/event/${id}`,
-          infoSheet: text(at(e, "infosheet_url")) ?? null,
-        }),
-      ];
-    })
-    .sort((a, b) => compareDays(a.startDay, b.startDay));
+  return parseSeason(json).map(({ eventID, ...competition }) =>
+    seasonEvent({ ...competition, id: `ifsc-${eventID}`, kind: { kind: "climbing", id: eventID }, status: ifscStatus(competition.startsAt, competition.endsAt, now) }),
+  );
 }
 
 /** Statuses move with the clock, not the cache (SeasonResults.clocked). */
@@ -651,11 +599,6 @@ export function dockLine(s: SeasonSummary, hovered: string | null, axis: SeasonA
 
 // MARK: - The dock (PageGeometry.swift, DockedScorebar.swift `DockRules`)
 
-function smoothstep(a: number, b: number, x: number): number {
-  const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
-  return t * t * (3 - 2 * t);
-}
-
 /**
  * How far the card has docked, in steps of 1/64, from how far it has slid
  * under the header (`under`, points: 0 when its top meets the header's
@@ -663,24 +606,7 @@ function smoothstep(a: number, b: number, x: number): number {
  * done three quarters in (PageGeometry.dockStep).
  */
 export function dockProgress(under: number, height: number): number {
-  const start = 0.25 * height;
-  const travel = Math.max(0.75 * height - 4, 24);
-  const p = Math.min(Math.max((under - start) / travel, 0), 1);
-  return Math.round(p * 64) / 64;
-}
-
-/** The card tucking under the header: shrinks 6% toward its top edge and fades (DockRules.heroTuck). */
-export function heroTuck(under: number, height: number): { readonly scale: number; readonly opacity: number } {
-  if (height <= 0) return { scale: 1, opacity: 1 };
-  const t = Math.min(Math.max(under / (0.75 * height), 0), 1);
-  const s = Math.min(Math.max((t - 0.35) / 0.45, 0), 1);
-  return { scale: 1 - 0.06 * t, opacity: 1 - s * s * (3 - 2 * s) };
-}
-
-/** The bar settling in at dock progress `p`: from 96% and 6pt up, fading in over 0.35…0.9, taking clicks from half docked. */
-export function barMotion(p: number): { readonly opacity: number; readonly scale: number; readonly offset: number; readonly interactive: boolean } {
-  const c = Math.min(Math.max(p, 0), 1);
-  return { opacity: p <= 0 ? 0 : smoothstep(0.35, 0.9, p), scale: 0.96 + 0.04 * c, offset: 6 * (c - 1), interactive: p >= 0.5 };
+  return dockStep(0, height, under) / 64;
 }
 
 // MARK: - Months

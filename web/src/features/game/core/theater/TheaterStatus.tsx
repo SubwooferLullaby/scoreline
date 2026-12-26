@@ -14,7 +14,7 @@
  *     <TheaterHeartbeat updated={heard} source="ESPN" />
  *     <TheaterFlipButton eventId={id} surface="court" flipped={flipped} onFlip={toggle} />
  */
-import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { teamPaint } from "../../../../data/scoringSlide";
 import { toHex } from "../../../../data/teamColors";
 import { systemCondenses } from "../scoringSlides";
@@ -28,6 +28,44 @@ export interface TheaterStatus {
   readonly tint: string | null;
   /** When the feed last brought anything (ms since the epoch): the heartbeat counts from here. */
   readonly updated: number | null;
+}
+
+/**
+ * What a theater's tag says at the instant drawn, told by every frame and set
+ * only when it changes (`key`: its words and color, as one string): [said, say].
+ */
+export function useSaid<T>(nothing: T, key: (said: T) => string): [T, (next: T) => void] {
+  const [said, setSaid] = useState(nothing);
+  const last = useRef(key(nothing));
+  const say = useCallback(
+    (next: T) => {
+      const now = key(next);
+      if (now === last.current) return;
+      last.current = now;
+      setSaid(next);
+    },
+    [key],
+  );
+  return [said, say];
+}
+
+/** A tag's words and color, as one string (`useSaid`). */
+export const tagKey = (s: { readonly tag: string | null; readonly tint: string | null }) => `${s.tag ?? ""}|${s.tint ?? ""}`;
+
+/** The same, of a tag said in a team's color (`useSaid`). */
+export const saidKey = (s: { readonly text: string | null; readonly side: string | null } | null) => `${s?.text ?? ""}|${s?.side ?? ""}`;
+
+/** A theater's well's height (px), as it changes: the tag's type is sized by it. */
+export function useWellHeight(well: RefObject<HTMLElement | null>): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const el = well.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => setHeight(entries[0]?.contentRect.height ?? 0));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [well]);
+  return height;
 }
 
 /** The tag's type size for a well this tall (pt). */
@@ -108,20 +146,20 @@ export function readTheaterFlip(eventId: string): boolean {
 
 /** The flip, remembered per game: [flipped, toggle]. */
 export function useTheaterFlip(eventId: string): [boolean, () => void] {
-  const [flipped, setFlipped] = useState(() => readTheaterFlip(eventId));
-  useEffect(() => setFlipped(readTheaterFlip(eventId)), [eventId]);
+  const [turn, setTurn] = useState(() => ({ eventId, flipped: readTheaterFlip(eventId) }));
+  // Another game: its own turn, from the first render that shows it.
+  const now = turn.eventId === eventId ? turn : { eventId, flipped: readTheaterFlip(eventId) };
+  if (now !== turn) setTurn(now);
+  const { flipped } = now;
   const toggle = useCallback(() => {
-    setFlipped((was) => {
-      const next = !was;
-      try {
-        if (next) window.localStorage.setItem(theaterFlipKey(eventId), "1");
-        else window.localStorage.removeItem(theaterFlipKey(eventId));
-      } catch {
-        // Not remembered, still turned for this visit.
-      }
-      return next;
-    });
-  }, [eventId]);
+    try {
+      if (flipped) window.localStorage.removeItem(theaterFlipKey(eventId));
+      else window.localStorage.setItem(theaterFlipKey(eventId), "1");
+    } catch {
+      // Not remembered, still turned for this visit.
+    }
+    setTurn({ eventId, flipped: !flipped });
+  }, [eventId, flipped]);
   return [flipped, toggle];
 }
 

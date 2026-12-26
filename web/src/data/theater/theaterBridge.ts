@@ -156,13 +156,16 @@ export function bridgePlan(idle: readonly BridgeFigure[], replay: readonly Bridg
   return new BridgePlan("bridge", length, pairs, Math.max(length - Math.max(room, 0), 0), wait, moved);
 }
 
+/** A man (or a clip figure) as the match sees him. */
+type MatchFigure = Pick<BridgeFigure, "group" | "kind" | "athlete" | "at">;
+
 /**
  * Who becomes whom (TheaterBridge.match): the same man first (his athlete),
  * then each of a group with the nearest of his kind, then with the nearest
  * at all; a final pass swaps any two whose swap shortens their moves.
  * Replay figure → idle figure. (pure; tested)
  */
-export function bridgeMatch(idle: readonly BridgeFigure[], replay: readonly BridgeFigure[]): Map<number, number> {
+export function bridgeMatch(idle: readonly MatchFigure[], replay: readonly MatchFigure[]): Map<number, number> {
   // A different kind costs as much as a long run; a different man (both named) more.
   const cost = (r: number, i: number): number => {
     const a = replay[r]!;

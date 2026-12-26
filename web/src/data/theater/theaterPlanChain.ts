@@ -13,7 +13,7 @@
  */
 import type { FieldPoint, Point } from "../mlb/theaterField";
 import { RigTrack, type RigFacing } from "./rig";
-import { CAMERA_TUNING, CameraOperator, YawRule, type CameraTuning, type YawTarget } from "./theaterCamera";
+import { CAMERA_TUNING, CameraOperator, type YawRule, type CameraTuning, type YawTarget } from "./theaterCamera";
 import { clipFlying, finish, type BallFlight, type ClipFigure, type ClipPlacement, type TheaterClip } from "./theaterClips";
 import {
   remainder,
@@ -22,6 +22,7 @@ import {
   v2,
   vec4,
   WorldState,
+  yawTarget,
   ZERO2,
   type ActorID,
   type ActorState,
@@ -631,7 +632,7 @@ export const TheaterBake = {
       const u = TheaterCurve.inOut((t - p.start) / (joined - p.start));
       g = vec4(from.x + (g.x - from.x) * u, from.y + (g.y - from.y) * u, from.z + (g.z - from.z) * u, from.w + remainder(g.w - from.w, 2 * Math.PI) * u);
     }
-    if (targets.length > 0) g = vec4(g.x, g.y, g.z, YawRule.target(targets, t));
+    if (targets.length > 0) g = vec4(g.x, g.y, g.z, yawTarget(targets, t));
     return g;
   },
 
@@ -887,3 +888,24 @@ export class PlanChain<Clip extends TheaterClip> {
 
 /** A ball flight's point at t (the painters' read of `FieldPoint`). */
 export type { FieldPoint };
+
+/** The clip in charge of a frame: its plan as baked, its place in it, and the plan's own time. */
+export interface InCharge<Clip extends TheaterClip> {
+  readonly baked: PlanChain<Clip>["plans"][number];
+  readonly placement: number;
+  readonly placed: ClipPlacement<Clip>;
+}
+
+/**
+ * The clip in charge of the frame sampled into `scratch`: the latest that has
+ * begun (its lines, flashes, stamp and banner show; the frame is drawn in its
+ * frame). Null before there's a plan.
+ */
+export function inCharge<Clip extends TheaterClip>(chain: PlanChain<Clip>, scratch: FrameScratch): InCharge<Clip> | null {
+  const baked = chain.plans[scratch.plan];
+  if (!baked) return null;
+  const { placements } = baked.plan;
+  const begun = placements.findLastIndex((q) => q.offset <= scratch.p && q.start <= scratch.p);
+  const placement = begun >= 0 ? begun : baked.plan.placement(scratch.p);
+  return placement == null ? null : { baked, placement, placed: placements[placement]! };
+}

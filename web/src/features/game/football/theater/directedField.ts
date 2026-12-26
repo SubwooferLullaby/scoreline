@@ -13,19 +13,10 @@ import { mix, Rig } from "../../../../data/theater/rig";
 import type { ActorID } from "../../../../data/theater/theaterEngine";
 import type { FrameScratch } from "../../../../data/theater/theaterFrameScratch";
 import type { TheaterSpots } from "../../../../data/theater/theaterNames";
-import type { Plan, PlanChain } from "../../../../data/theater/theaterPlanChain";
+import { inCharge, type PlanChain } from "../../../../data/theater/theaterPlanChain";
 import { RigLens } from "../../core/theater/rigFigure";
 import type { Size } from "../../core/theater/theaterKit";
 import { cocked, GridProjection, hitFigures, playerPose, type FootballWorld, type WorldFigure } from "./drawFootball";
-
-/** The placement in charge at p: the latest clip that has begun (its lines, flags, flashes, stamp and banner show; the frame is drawn in its frame). */
-function charge(plan: Plan<GridClip>, p: number): number | null {
-  for (let i = plan.placements.length - 1; i >= 0; i--) {
-    const q = plan.placements[i]!;
-    if (q.offset <= p && q.start <= p) return i;
-  }
-  return plan.placement(p);
-}
 
 /** A frame of the world: the clip in charge and its time, and what the frame draws. */
 export interface GridDrawn {
@@ -37,12 +28,10 @@ export interface GridDrawn {
 
 /** One frame of the engine's world through today's football frame (`GridPainter.frame`). */
 export function gridFrame(chain: PlanChain<GridClip>, scratch: FrameScratch, size: Size): GridDrawn | null {
-  if (scratch.plan < 0 || scratch.plan >= chain.plans.length) return null;
-  const baked = chain.plans[scratch.plan]!;
+  const charge = inCharge(chain, scratch);
+  if (!charge) return null;
+  const { baked, placement: k, placed } = charge;
   const plan = baked.plan;
-  const k = charge(plan, scratch.p);
-  if (k == null) return null;
-  const placed = plan.placements[k]!;
   const clip = placed.clip;
   const t = clip.local(placed.time(scratch.p));
   const right = clip.right;

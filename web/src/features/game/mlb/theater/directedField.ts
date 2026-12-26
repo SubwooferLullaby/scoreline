@@ -12,18 +12,9 @@ import type { FieldPoint, Point } from "../../../../data/mlb/theaterField";
 import type { Side } from "../../../../data/models";
 import { mix } from "../../../../data/theater/rig";
 import type { FrameScratch } from "../../../../data/theater/theaterFrameScratch";
-import type { Plan, PlanChain } from "../../../../data/theater/theaterPlanChain";
+import { inCharge, type PlanChain } from "../../../../data/theater/theaterPlanChain";
 import { RigLens } from "../../core/theater/rigFigure";
 import { FieldProjection, pose, type PlayWorld, type PlayWorldExtra, type PlayWorldFigure, type Size } from "./drawTheater";
-
-/** The placement in charge at p: the latest clip that has begun (its zone, trace, flashes, label, stamp and banner show). */
-function charge(plan: Plan<DiamondClip>, p: number): number | null {
-  for (let i = plan.placements.length - 1; i >= 0; i--) {
-    const q = plan.placements[i]!;
-    if (q.offset <= p && q.start <= p) return i;
-  }
-  return plan.placement(p);
-}
 
 /** A frame of the world: the clip in charge, its placement and time, and what the frame draws. */
 export interface DiamondDrawn {
@@ -35,12 +26,10 @@ export interface DiamondDrawn {
 
 /** One frame of the engine's world through today's baseball frame (`DiamondPainter.frame`). */
 export function diamondFrame(chain: PlanChain<DiamondClip>, scratch: FrameScratch, size: Size): DiamondDrawn | null {
-  if (scratch.plan < 0 || scratch.plan >= chain.plans.length) return null;
-  const baked = chain.plans[scratch.plan]!;
+  const charge = inCharge(chain, scratch);
+  if (!charge) return null;
+  const { baked, placement: k, placed } = charge;
   const plan = baked.plan;
-  const k = charge(plan, scratch.p);
-  if (k == null) return null;
-  const placed = plan.placements[k]!;
   const clip = placed.clip;
   const t = clip.local(placed.time(scratch.p));
   const camera = { x: scratch.camera.x, y: scratch.camera.y, span: Math.exp(scratch.camera.z) };

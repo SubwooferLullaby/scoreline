@@ -24,26 +24,14 @@ import { momentAt, normalized, type Teams as HoopsTeams } from "./liveFeeds/bask
 import { depthChart, footballMoment, footballPlay, footballSeason, type DrivePlay, type FootballTeams } from "./liveFeeds/football";
 import { actionMoment, pitchAction, pitchScale, type PitchScale } from "./liveFeeds/soccer";
 import type { ScoreEvent, Side } from "./models";
-import { theater, type PlayScene } from "./mlb/playScene";
-import type { Rest } from "./mlb/playScript";
+import { restAfter, theater } from "./mlb/playScene";
 import { feedURL, scheduleURL, statcastFeed, statcastGame, type StatcastAtBat } from "./mlb/statcast";
 import { merged, replayValue, tipOff, type PlayReplay, type Replayable } from "./replays";
-import { ADMIN, parseScene, replays as replaysInFull, typeOf } from "./theater/basketballScene";
-import { FootballDepthChart, parse as parseSnap, type DepthCharts, type FootballScene } from "./theater/footballScene";
+import { parseScene, replays as replaysInFull, sceneStart } from "./theater/basketballScene";
+import { parse as parseSnap, readCharts, type DepthCharts, type FootballScene } from "./theater/footballScene";
 import { keepers as keepersIn, parse as parseMoment, playID as soccerPlayID, type Person } from "./theater/soccerScene";
 
 // MARK: - Baseball
-
-/**
- * The field a play leaves: its runners (`bases`, the live diamond's, else
- * the play's own), the next batter (`bats`); after a third out, the sides
- * changed. (PlayTheater.rest(after:); pure)
- */
-function replayRest(play: PlayScene, bases: readonly boolean[] | null, bats: Rest["bats"], batting: Side | null): Rest {
-  const swapped = play.endsInning;
-  const side: Side = swapped ? (play.batting === "bottom" ? "top" : "bottom") : (play.batting ?? batting ?? "top");
-  return { bases: swapped ? [false, false, false] : (bases ?? play.basesAfter), bats, swapped, fieldingHome: side === "top" };
-}
 
 /**
  * Baseball, from ESPN's plays (the summary's, or the live lane's): each
@@ -66,7 +54,7 @@ export function baseballReplays(plays: readonly JSONValue[], ids: ReadonlySet<st
     const state = theater(plays.slice(0, end), side, names);
     const play = state.play;
     if (!play || play.id !== id) return;
-    out[id] = { scene: { kind: "baseball", play, rest: replayRest(play, null, state.bats, null) }, moment: baseballMoment(plays[index], side) };
+    out[id] = { scene: { kind: "baseball", play, rest: restAfter(play, null, state.bats, null) }, moment: baseballMoment(plays[index], side) };
   });
   return out;
 }
@@ -146,16 +134,6 @@ function spot(snaps: readonly FootballScene[], previous: FootballScene | null): 
     before = spotted;
     return spotted;
   });
-}
-
-/** Both depth charts, read (`FootballDepthChart.from`); a side whose chart doesn't read is left out. */
-function readCharts(raw: Readonly<Partial<Record<Side, JSONValue>>>): DepthCharts {
-  const charts: { top?: FootballDepthChart; bottom?: FootballDepthChart } = {};
-  for (const side of ["top", "bottom"] as const) {
-    const chart = raw[side] != null ? FootballDepthChart.from(raw[side]) : null;
-    if (chart) charts[side] = chart;
-  }
-  return charts;
 }
 
 type RawCharts = Readonly<Partial<Record<Side, JSONValue>>>;
@@ -264,26 +242,6 @@ export function footballReplays(items: readonly JSONValue[], ids: ReadonlySet<st
 }
 
 // MARK: - Basketball
-
-/**
- * Where a change's scenes must be read again from: a play's scene reads the
- * plays around it, back to four court plays (past any substitutions and
- * timeouts) for a miss's rebound, and at most twenty rows.
- * (BasketballClips.swift `HoopsSport.sceneStart`; kept here so this module
- * never loads the theater engine.)
- */
-function sceneStart(first: number, json: readonly JSONValue[]): number {
-  // reboundAfter reads four court plays, skipping any number of substitutions/timeouts.
-  // A raw-row bound alone can leave a miss cached without its newly arrived rebound.
-  let from = Math.max(first - 20, 0);
-  let court = 0;
-  for (let i = first - 1; i >= 0; i--) {
-    if (!ADMIN.has(typeOf(json[i]) ?? 0)) court += 1;
-    from = Math.min(from, i);
-    if (court === 4) break;
-  }
-  return from;
-}
 
 /**
  * Basketball's plays as replays, each read once: a play's scene reads the

@@ -12,7 +12,7 @@
  */
 import { overtime, ordinal } from "../format";
 import type { EventState, Side, Sport } from "../models";
-import { plain } from "../basketball";
+import { plain } from "../basketballWords";
 import { at, b, i, s, type JSONValue } from "../profiles/read";
 import { chronology, identity } from "./chronology";
 import { minuteMark, oddsPeriodLabel, soccerLine, type OddsPeriod } from "./espn";

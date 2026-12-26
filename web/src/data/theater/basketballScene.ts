@@ -38,11 +38,11 @@ import {
   OFFENSIVE_FOUL_TYPES,
   participants,
   periodEnd,
-  plain,
   seconds,
   shotValue,
   TURNOVER_TYPES,
 } from "../basketball";
+import { plain } from "../basketballWords";
 import { arr, at, type JSONValue } from "../json";
 import { andOne as isAndOne, marginOf, sideIn, type Teams } from "../liveFeeds/basketball";
 import { liveScore } from "../liveFeeds/baseball";
@@ -1184,4 +1184,23 @@ function parseDate(s: string | null): number | null {
   if (s == null) return null;
   const ms = Date.parse(s);
   return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Where a change's scenes must be read again from: a play's scene reads the
+ * plays around it, back to four court plays (past any substitutions and
+ * timeouts) for a miss's rebound, and at most twenty rows. (BasketballClips.swift
+ * `HoopsSport.sceneStart`)
+ */
+export function sceneStart(first: number, json: readonly JSONValue[]): number {
+  // reboundAfter reads four court plays, skipping any number of substitutions/timeouts.
+  // A raw-row bound alone can leave a miss cached without its newly arrived rebound.
+  let from = Math.max(first - 20, 0);
+  let court = 0;
+  for (let i = first - 1; i >= 0; i--) {
+    if (!ADMIN.has(typeOf(json[i]) ?? 0)) court += 1;
+    from = Math.min(from, i);
+    if (court === 4) break;
+  }
+  return from;
 }

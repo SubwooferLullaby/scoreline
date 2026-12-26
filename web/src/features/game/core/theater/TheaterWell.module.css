@@ -4,7 +4,6 @@
  * 320pt; wider than that, the field centers in it. Light: a faint ink tint;
  * dark: a plate, black at 0.45, so team marks read. A hairline rim,
  * stronger with Increase Contrast. The canvas is clipped to its corners.
- * (The baseball theater's is mlb/theater/PlayTheater.module.css, the same.)
  */
 .well {
   position: relative;

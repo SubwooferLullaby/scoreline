@@ -20,15 +20,14 @@
 import { memo, useCallback, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { LiveDot } from "../../design/components";
 import { useWidth } from "../../design/useWidth";
+import { barMotion, heroTuck } from "../../data/dock";
 import { compareDays, dayRangeLabel, longDayLabel, monthLabel } from "../../data/days";
 import type { SeasonEvent } from "../../data/schedule";
 import {
-  barMotion,
   dockLine,
   dockProgress,
   dockStrip,
   DOCK,
-  heroTuck,
   monthsOf,
   readout,
   TIMELINE,
@@ -370,7 +369,7 @@ export function useSeasonDock(card: RefObject<HTMLElement | null>, bar: RefObjec
       // How far the card has slid under the header, in points (0: its top meets the header's bottom, less the 4pt inset).
       const under = (scrollTop() + headerHeight + 4 * pt - cardTop) / pt;
       const height = cardHeight / pt;
-      const tuck = heroTuck(under, height);
+      const tuck = heroTuck(-under, height);
       const tuckKey = Math.round(tuck.scale * 2000) * 1000 + Math.round(tuck.opacity * 200);
       if (tuckKey !== last.tuckKey) {
         last.tuckKey = tuckKey;

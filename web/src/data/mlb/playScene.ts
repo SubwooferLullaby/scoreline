@@ -25,7 +25,9 @@
  */
 import { arr, at, bool, has, int, num, str } from "../json";
 import type { Side } from "../models";
+import { PITCH_NAMES } from "./pitchNames";
 import { assisted, atBatResult, battedLine, match, type Movement, type StatcastAtBat, type StatcastBatted, type StatcastPitch } from "./statcast";
+import type { Rest } from "./playScript";
 import type { Point } from "./theaterField";
 
 export type Hand = "L" | "R";
@@ -166,30 +168,6 @@ export interface Notation {
 }
 
 export const notationText = (n: Notation) => (n.backwards ? "ꓘ" : n.code);
-
-/** MLB pitch codes, for when ESPN sends only the abbreviation (GameDetail.swift `Pitch.names`). */
-export const PITCH_NAMES: Readonly<Record<string, string>> = {
-  FF: "Four-Seam",
-  FA: "Fastball",
-  FT: "Two-Seam",
-  SI: "Sinker",
-  FC: "Cutter",
-  SL: "Slider",
-  ST: "Sweeper",
-  SV: "Slurve",
-  CU: "Curveball",
-  KC: "Knuckle Curve",
-  CS: "Slow Curve",
-  CH: "Changeup",
-  FS: "Splitter",
-  FO: "Forkball",
-  SC: "Screwball",
-  KN: "Knuckleball",
-  EP: "Eephus",
-  PO: "Pitchout",
-  IN: "Intentional Ball",
-  UN: "Unknown",
-};
 
 export class PlayScene {
   readonly id: string;
@@ -1383,4 +1361,15 @@ function reachedBase(k: Kind): number | null {
     default:
       return null;
   }
+}
+
+/**
+ * The field a play leaves (PlayTheater.swift `PlayTheater.rest(after:)`):
+ * its runners (`bases`, the live diamond's, else the play's own), the next
+ * batter (`bats`); after a third out, the sides changed. (pure)
+ */
+export function restAfter(play: PlayScene, bases: readonly boolean[] | null, bats: Hand | null, batting: Side | null): Rest {
+  const swapped = play.endsInning;
+  const side: Side = swapped ? (play.batting === "bottom" ? "top" : "bottom") : (play.batting ?? batting ?? "top");
+  return { bases: swapped ? [false, false, false] : (bases ?? play.basesAfter), bats, swapped, fieldingHome: side === "top" };
 }

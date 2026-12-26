@@ -19,6 +19,9 @@ export interface TheaterPerson {
   readonly position: string | null;
 }
 
+/** Nobody named yet. */
+export const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
+
 const filled = (s: string | null | undefined): string | null => (s ? s : null);
 
 /** A person from what's known of him: the surname from his full name unless given. */

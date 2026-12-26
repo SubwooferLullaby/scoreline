@@ -132,39 +132,7 @@ export function beatFinal(b: HeroBeats, side: Side | null, bothSides: boolean, t
 /** Which scoreboard owns the beats (digit pop, pill, glint). */
 export type Surface = "hero" | "bar";
 
-/**
- * The hero docks once a quarter of it has slid under the header, over the
- * next three quarters of its height: 0…64 (PageGeometry.dockStep).
- */
-export function dockStep(heroTop: number, heroHeight: number, offset: number): number {
-  const start = heroTop + 0.25 * heroHeight;
-  const travel = Math.max(0.75 * heroHeight - 4, 24);
-  const p = Math.min(Math.max((offset - start) / travel, 0), 1);
-  return Math.round(p * 64);
-}
-
 export const surfaceAt = (p: number): Surface => (p >= 0.5 ? "bar" : "hero");
-
-function smoothstep(a: number, b: number, x: number): number {
-  const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
-  return t * t * (3 - 2 * t);
-}
-
-/**
- * The bar, from p. Opacity ramps over 0.35…0.9: the hero has faded out by
- * p ≈ 0.45, and a later ramp left a stretch where neither scoreboard showed.
- */
-export const barOpacity = (p: number) => (p <= 0 ? 0 : smoothstep(0.35, 0.9, p));
-export const barScale = (p: number) => 0.96 + 0.04 * Math.min(Math.max(p, 0), 1);
-export const barOffset = (p: number) => -6 * (1 - Math.min(Math.max(p, 0), 1));
-
-/** The hero tucking under the header, from its top in the viewport: shrinks 6% toward its top edge and fades. */
-export function heroTuck(minY: number, height: number): { scale: number; opacity: number } {
-  if (height <= 0) return { scale: 1, opacity: 1 };
-  const t = Math.min(Math.max(-minY / (0.75 * height), 0), 1);
-  const s = Math.min(Math.max((t - 0.35) / 0.45, 0), 1);
-  return { scale: 1 - 0.06 * t, opacity: 1 - s * s * (3 - 2 * s) };
-}
 
 /** How much per-sport detail fits beside the score. */
 export type AccessoryTier = 0 | 1 | 2 | 3;

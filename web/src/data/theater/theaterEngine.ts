@@ -372,3 +372,17 @@ export const TheaterCurve = {
 
 /** IEEE 754 remainder (Swift's `remainder`), re-exported from the rig for the engine's angles. */
 export { remainder } from "./rig";
+
+/** The yaw in force at `t`, from a list of changes (YawRule.target). */
+export function yawTarget(changes: readonly { readonly at: PTime; readonly yaw: number }[], t: PTime): number {
+  let lo = 0;
+  let hi = changes.length - 1;
+  if (hi < 0) return 0;
+  if (t < changes[0]!.at) return changes[0]!.yaw;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (changes[mid]!.at <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  return changes[lo]!.yaw;
+}

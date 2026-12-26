@@ -25,6 +25,7 @@ import { arr, at, bool, has, num, str, type JSONValue } from "../json";
 import { liveMoment, Tier, type Accent, type LiveMoment, type MomentKind } from "../moments";
 import { baseballFacts } from "../scoringFacts";
 import { espnDelay, type Delay } from "../mlb/playBeat";
+import { FeedLooks, LiveLane } from "./lane";
 
 /** The score as of the newest play the fast lane has seen. */
 export interface LiveScore {
@@ -62,28 +63,7 @@ const REREAD_MS = 20_000;
 /** A play this fresh when the page opens still replays (ESPN publishes plays 15–45 s after they happen). */
 export const RECENT_MS = 60_000;
 
-/**
- * A live feed's looks while its page is open (LiveFeeds.swift `FeedLooks`;
- * every lane keeps one). The page stops looking while its tab is hidden (or
- * its lane otherwise pauses: the computer asleep) and starts again on coming
- * back: the look that catches up on what was missed is history, as on
- * opening the page, so the theater doesn't replay the plays it missed back
- * to back. Only the newest replays, if it only just happened. (pure; tested)
- */
-export class FeedLooks {
-  /** Longer than the wait between looks plus a slow look's round trips (ms). */
-  static readonly gap = 30_000;
-  private last: number | null = null;
-
-  /** Whether the look at `now` (epoch ms) follows on from the last one; marks it. */
-  follows(now: number): boolean {
-    const last = this.last;
-    this.last = now;
-    return last == null || now - last <= FeedLooks.gap;
-  }
-}
-
-export class BaseballFeed<T extends TheaterLike = TheaterLike> {
+export class BaseballFeed<T extends TheaterLike = TheaterLike> extends LiveLane<BaseballUpdate> {
   situation: Baseball | null = null;
   /** Pitches of the at-bat in progress (or the last one between batters). */
   atBat: readonly Pitch[] = [];
@@ -140,40 +120,14 @@ export class BaseballFeed<T extends TheaterLike = TheaterLike> {
   private fetched: number | null = null;
   private lastPlayRef: string | null = null;
   private newestID: string | null = null;
-  private inflight: Promise<void> | null = null;
-  private listeners = new Set<() => void>();
   private readonly theaterOf: TheaterOf<T> | null;
-  private readonly now: () => number;
 
-  constructor(theaterOf: TheaterOf<T> | null = null, now: () => number = Date.now) {
+  constructor(theaterOf: TheaterOf<T> | null = null, now?: () => number) {
+    super(now);
     this.theaterOf = theaterOf;
-    this.now = now;
   }
 
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-
-  private emit(): void {
-    for (const listener of this.listeners) listener();
-  }
-
-  /** One look: the situation and status, then new plays if the last play changed. One update at a time. */
-  async update(fetcher: Fetcher, options: BaseballUpdate): Promise<void> {
-    // One update at a time: a second caller waits for the first (an abandoned
-    // page's look finishes, but commits nothing once its signal is aborted).
-    while (this.inflight) await this.inflight.catch(() => {});
-    if (options.signal?.aborted) return;
-    this.inflight = this.look(fetcher, options);
-    try {
-      await this.inflight;
-    } finally {
-      this.inflight = null;
-    }
-  }
-
-  private async look(fetcher: Fetcher, { path, eventID, names, side, signal }: BaseballUpdate): Promise<void> {
+  protected async look(fetcher: Fetcher, { path, eventID, names, side, signal }: BaseballUpdate): Promise<void> {
     this.following = this.looks.follows(this.now());
     {
       const league = path.split("/").pop() ?? path;

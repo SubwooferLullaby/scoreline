@@ -9,7 +9,7 @@
  */
 import { dayKeyFromISO, dayRangeLabel, compareDays, startOfDay, type DayKey } from "../days";
 import { ordinal } from "../format";
-import { arr, at, bool, int, str, type JSONValue } from "../json";
+import { arr, at, bool, int, str, text, type JSONValue } from "../json";
 import { resolveURL, type Fetcher } from "../http";
 import type { EventState, LiveSnapshot, ScoreEvent } from "../models";
 import { flagFromIOC, isoFromIOC } from "../teams";
@@ -242,6 +242,8 @@ export interface ClimbingCompetition {
   /** "World Championships", "Olympic Games". */
   readonly badge: string | null;
   readonly link: string;
+  /** World Climbing's info sheet (a PDF). */
+  readonly infoSheet: string | null;
 }
 
 /**
@@ -316,6 +318,7 @@ export function parseSeason(season: JSONValue): ClimbingCompetition[] {
           lanes,
           badge: olympic ? "Olympic Games" : name.includes("Championship") ? "World Championships" : null,
           link: `${IFSC_BASE}/event/${id}`,
+          infoSheet: text(at(e, "infosheet_url")) ?? null,
         },
       ];
     })

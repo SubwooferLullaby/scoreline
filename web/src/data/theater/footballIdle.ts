@@ -42,7 +42,7 @@ import { FootballScene, isHome, kindIs, opponent, sideNamed, type Down, type For
 import { announced, Builder, FootballScript, Gridiron, Player, type Team } from "./footballScript";
 import { Rig } from "./rig";
 import { seed64, SplitMix64 } from "./splitMix64";
-import { CameraPath, CameraRig, fitting, unionAll } from "./theaterKit";
+import { CameraPath, CameraRig, fitting, merged, travels, unionAll } from "./theaterKit";
 import { TheaterQuiet } from "./theaterQuiet";
 
 // MARK: - Stoppages
@@ -847,33 +847,9 @@ class IdleBuilder {
     if (turn) beats.push([turn.start, turn.end]);
     if (Number.isFinite(script.ballGone)) beats.push([script.ballGone, script.ballGone + 0.1]);
     // The camera, while it travels.
-    let travelling: number | null = null;
-    for (let k = 1; k < samples.length; k++) {
-      const a = samples[k - 1]!;
-      const c = samples[k]!;
-      const t = k / CameraRig.rate;
-      const moved = Math.abs(c.x - a.x) + Math.abs(c.y - a.y) > a.span * 0.0004 || Math.abs(c.span - a.span) > a.span * 0.0004;
-      if (moved && travelling == null) travelling = t;
-      if (!moved && travelling != null) {
-        beats.push([travelling, t]);
-        travelling = null;
-      }
-    }
-    if (travelling != null) beats.push([travelling, end]);
+    beats.push(...travels(samples, end));
     script.beats = merged(beats.map(([a, z]) => [Math.max(a, 0), Math.min(Math.max(z, 0), end)] as [number, number]));
   }
-}
-
-/** Windows sorted and joined where they touch. */
-function merged(windows: readonly (readonly [number, number])[]): [number, number][] {
-  const out: [number, number][] = [];
-  for (const w of [...windows].sort((a, b) => a[0] - b[0])) {
-    if (!(w[1] > w[0])) continue;
-    const last = out[out.length - 1];
-    if (last && w[0] <= last[1] + 0.05) last[1] = Math.max(last[1], w[1]);
-    else out.push([w[0], w[1]]);
-  }
-  return out;
 }
 
 // MARK: - Status

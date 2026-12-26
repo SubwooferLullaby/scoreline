@@ -16,7 +16,7 @@
  * - Reduce Motion: opacity only.
  */
 import { memo, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { dockMotion, dockStep, heroTuck } from "../../data/profiles/display";
+import { barMotion, dockStep, heroTuck } from "../../data/dock";
 import type { PhotoCrop } from "../../data/profiles/photos";
 import type { StatTile } from "../../data/profiles/models";
 import { PlayerPhoto } from "./PlayerPhoto";
@@ -78,7 +78,7 @@ export function DockedBarHost({ hero, card, children }: { readonly hero: RefObje
   }, [hero, card]);
 
   const p = step / 64;
-  const motion = dockMotion(p);
+  const motion = barMotion(p);
   return (
     <div className={styles.dockRow} aria-hidden="true">
       {p > 0 ? (

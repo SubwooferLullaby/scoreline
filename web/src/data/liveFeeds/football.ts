@@ -23,7 +23,8 @@ import { at, bool, num, str, arr, type JSONValue } from "../json";
 import type { GameClock, Side } from "../models";
 import { liveMoment, Tier, type Accent, type LiveMoment, type MomentKind } from "../moments";
 import { footballFacts } from "../scoringFacts";
-import { FeedLooks, liveScore, playIDFromRef, teamIDFromRef, type LiveScore } from "./baseball";
+import { liveScore, playIDFromRef, teamIDFromRef, type LiveScore } from "./baseball";
+import { FeedLooks, LiveLane } from "./lane";
 
 // MARK: - Geometry (FootballGeometry: shared with the tiles, so the two never disagree)
 
@@ -370,7 +371,7 @@ export async function depthChart(fetcher: Fetcher, team: string | null, season: 
   return json;
 }
 
-export class FootballFeed {
+export class FootballFeed extends LiveLane<FootballUpdate> {
   /** Every snap seen, in play order. Replaced only when plays arrive or change. */
   plays: readonly DrivePlay[] = [];
   /**
@@ -398,8 +399,6 @@ export class FootballFeed {
    * (`FootballTheaterWatch`). Replaced only when they come.
    */
   charts: Readonly<Partial<Record<Side, JSONValue>>> = {};
-  /** Bumped on every change: a snapshot for `useSyncExternalStore`. */
-  version = 0;
   /**
    * This look follows on from the last (the tab wasn't hidden, nor the lane
    * paused, for long): the theater beside the lane reads it with each change
@@ -437,24 +436,7 @@ export class FootballFeed {
   private looks = new FeedLooks();
   /** When the depth charts were last asked for. */
   private chartsAsked: number | null = null;
-  private inflight: Promise<void> | null = null;
-  private listeners = new Set<() => void>();
   private drive_: { plays: readonly DrivePlay[]; drive: readonly DrivePlay[] } | null = null;
-  private readonly now: () => number;
-
-  constructor(now: () => number = Date.now) {
-    this.now = now;
-  }
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-
-  private emit(): void {
-    this.version += 1;
-    for (const listener of this.listeners) listener();
-  }
 
   /** The plays of the drive in progress (or the last one), oldest first; the same array until the plays change. */
   get drive(): readonly DrivePlay[] {
@@ -476,19 +458,7 @@ export class FootballFeed {
     return out;
   }
 
-  /** One look: the situation and status, then new plays if the last play changed. One update at a time. */
-  async update(fetcher: Fetcher, options: FootballUpdate): Promise<void> {
-    while (this.inflight) await this.inflight.catch(() => {});
-    if (options.signal?.aborted) return;
-    this.inflight = this.look(fetcher, options);
-    try {
-      await this.inflight;
-    } finally {
-      this.inflight = null;
-    }
-  }
-
-  private async look(fetcher: Fetcher, { path, eventID, teams, signal }: FootballUpdate): Promise<void> {
+  protected async look(fetcher: Fetcher, { path, eventID, teams, signal }: FootballUpdate): Promise<void> {
     this.following = this.looks.follows(this.now());
     const league = path.split("/").pop() ?? path;
     const base = `https://sports.core.api.espn.com/v2/sports/football/leagues/${league}/events/${eventID}/competitions/${eventID}`;

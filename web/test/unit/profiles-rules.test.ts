@@ -4,8 +4,9 @@
  * the charts' geometry.
  */
 import { describe, expect, it } from "vitest";
+import { barMotion, dockStep, heroTuck } from "../../src/data/dock";
 import { drawsStrip, entryContext, mapDomain, monthTicks, nearestBar, rankPosition, stripLayout } from "../../src/data/profiles/charts";
-import { aboutFacts, seasonColumns, dockDetail, dockMotion, dockStep, footballStatLine, gameLogColumns, heroTuck, rosterSubtitle, spokenHeight, tableColumnIndices, widthClassOf, height } from "../../src/data/profiles/display";
+import { aboutFacts, dockDetail, footballStatLine, gameLogColumns, height, rosterSubtitle, seasonColumns, spokenHeight, tableColumnIndices, widthClassOf } from "../../src/data/profiles/display";
 import { emptyBio, EMPTY_PROFILE, initials, isSupportedTeam, lastName, playerKey, playerRef, profileRank, properCase, teamRef, teamSource, type GameLog, type RosterPlayer } from "../../src/data/profiles/models";
 import { espnPhoto, heroPhotoURL, initialHeroPhoto, nextHeroPhoto } from "../../src/data/profiles/photos";
 import { playerFromRoute, playerHref, teamFromRoute, teamHref } from "../../src/data/profiles/routes";
@@ -187,14 +188,14 @@ describe("the docked bar", () => {
   });
 
   it("settles in from 96% and 6pt up, clickable from half docked", () => {
-    expect(dockMotion(0)).toEqual({ opacity: 0, scale: 0.96, offset: -6, interactive: false });
-    const full = dockMotion(1);
+    expect(barMotion(0)).toEqual({ opacity: 0, scale: 0.96, offset: -6, interactive: false });
+    const full = barMotion(1);
     expect(full.opacity).toBe(1);
     expect(full.scale).toBe(1);
     expect(full.offset).toBeCloseTo(0);
     expect(full.interactive).toBe(true);
-    expect(dockMotion(0.3).opacity).toBe(0);
-    expect(dockMotion(0.5).interactive).toBe(true);
+    expect(barMotion(0.3).opacity).toBe(0);
+    expect(barMotion(0.5).interactive).toBe(true);
   });
 
   it("tucks the hero: shrinks 6% and fades as it slides under", () => {

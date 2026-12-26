@@ -16,7 +16,8 @@
  *     <div ref={geometry.barRef}>docked bar</div>
  */
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { barOffset, barOpacity, barScale, dockStep, heroTuck, surfaceAt, visibility, type Surface, type Visibility } from "../../../data/matchRules";
+import { barMotion, dockStep, heroTuck } from "../../../data/dock";
+import { surfaceAt, visibility, type Surface, type Visibility } from "../../../data/matchRules";
 import { prefersReducedMotion } from "./useMedia";
 
 /** Height of the docked scorebar plus its gap: the top of the viewport it covers once docked (pt). */
@@ -109,8 +110,9 @@ export class PageGeometry {
         const p = step / 64;
         if (this.bar) {
           const s = this.bar.style;
-          s.opacity = String(barOpacity(p));
-          s.transform = reduce ? "none" : `translateY(calc(${barOffset(p)} * var(--pt))) scale(${barScale(p)})`;
+          const bar = barMotion(p);
+          s.opacity = String(bar.opacity);
+          s.transform = reduce ? "none" : `translateY(calc(${bar.offset} * var(--pt))) scale(${bar.scale})`;
           s.visibility = p > 0 ? "visible" : "hidden";
           s.pointerEvents = p >= 0.5 ? "auto" : "none";
         }

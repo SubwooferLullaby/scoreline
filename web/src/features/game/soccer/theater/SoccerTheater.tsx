@@ -41,10 +41,10 @@
  *
  *     <SoccerTheater feed={feed} homeTeamID="362" kits={kits} eventId={event.id} topTeam="Aston Villa" bottomTeam="Man City" added={detail.soccerAdded} people={detail.people} />
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cueFor, presetFor } from "../../../../data/celebrations";
 import type { SoccerFeed } from "../../../../data/liveFeeds/soccer";
-import { dress, type TheaterKits } from "../../../../data/mlb/theaterTeams";
+import { dress, tagColor, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { SoccerAddedTime } from "../../../../data/soccer";
 import { addedShowing, eventBeat, PitchFacing, sameSoccerIdle, soccerEvents, soccerIdle, soccerIdleScript, SoccerStatus, turnedScene, type SoccerIdle, type SoccerNames, type SoccerStatusTag } from "../../../../data/theater/soccerIdle";
 import { goalOf, lineupsOn, scored, type SoccerTheaterState } from "../../../../data/theater/soccerScene";
@@ -55,15 +55,17 @@ import type { RigTrack } from "../../../../data/theater/rig";
 import { beatLeft, bridgeTracks, type BridgePlan } from "../../../../data/theater/theaterBridge";
 import { HOLD_MS } from "../../../../data/theater/theaterKit";
 import { NO_CAST, theaterLabels, type HitFigure, type TheaterPerson } from "../../../../data/theater/theaterNames";
+import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
 import { useSettings } from "../../../../state/settings";
 import { useColorScheme } from "../../../../state/theme";
 import { useChartMoment } from "../../core/moments";
 import { BeatClock } from "../../core/theater/beatClock";
 import { RigLens } from "../../core/theater/rigFigure";
 import { TheaterStage, type StageInputs } from "../../core/theater/TheaterStage";
-import { TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useTheaterFlip } from "../../core/theater/TheaterStatus";
+import { tagKey, TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useSaid, useTheaterFlip, useWellHeight } from "../../core/theater/TheaterStatus";
 import { accentOf, drawBursts, TheaterType, teamPalette, type Ctx, type Size } from "../../core/theater/theaterKit";
 import wellStyles from "../../core/theater/TheaterWell.module.css";
+import { useLaneTheater } from "../../core/theater/useLaneTheater";
 import { useTheaterNames, type NamesPose } from "../../core/theater/useTheaterNames";
 import { drawLayers } from "../../core/theater/layers";
 import { useReducedMotion } from "../../core/useMedia";
@@ -96,51 +98,17 @@ export interface SoccerTheaterProps {
   readonly pointer?: NamesPose | null;
 }
 
-const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
 
 const EMPTY: SoccerTheaterState = { scene: null, news: false };
 const NO_STATUS: SoccerStatusTag = { tag: null, tint: null };
 const NONE_PLAYED: ReadonlySet<string> = new Set();
 
-/** The lane's theater, kept beside it: each change to the lane's window, read as it happens (SoccerFeed.updateTheater). */
-class TheaterFollow {
-  readonly watch = new SoccerTheaterWatch();
-  /** Whether the lane had had a load before this change: until then everything is history. */
-  private primed = false;
-
-  constructor(
-    private readonly feed: SoccerFeed,
-    private readonly homeTeamID: string | null,
-  ) {
-    this.process();
-  }
-
-  private process(): boolean {
-    const changed = this.watch.update(this.feed.plays, this.homeTeamID, this.primed, Date.now(), { struck: this.feed.struck, rosters: this.feed.rosters, following: this.feed.following });
-    this.primed = this.feed.loaded;
-    return changed;
-  }
-
-  readonly subscribe = (listener: () => void) => {
-    // Catch up on anything the lane said between this follower's making and React's subscribing.
-    if (this.process()) listener();
-    return this.feed.subscribe(() => {
-      if (this.process()) listener();
-    });
-  };
-
-  readonly state = () => this.watch.state;
-}
-
-const none = () => () => {};
-
 function useTheaterState(feed: SoccerFeed | null, homeTeamID: string | null): SoccerTheaterState {
-  const follow = useMemo(() => (feed ? new TheaterFollow(feed, homeTeamID) : null), [feed, homeTeamID]);
-  return useSyncExternalStore(follow ? follow.subscribe : none, follow ? follow.state : () => EMPTY, () => EMPTY);
+  return useLaneTheater(feed, homeTeamID ?? "", EMPTY, (lane) => {
+    const watch = new SoccerTheaterWatch();
+    return { watch, read: (primed) => watch.update(lane.plays, homeTeamID, primed, Date.now(), { struck: lane.struck, rosters: lane.rosters, following: lane.following }) };
+  });
 }
-
-/** A team's color for the tag, as hex without the hash (the kit's own, else none). */
-const tagColor = (color: string | null | undefined): string | null => (color ? color.replace(/^#/, "") : null);
 
 /**
  * The hand-off from the pitch between moments to the replay of `id`
@@ -318,14 +286,8 @@ export default function SoccerTheater({
   const heartbeatLeading = scene != null && script.cornerRight;
 
   // The tag: what's happening at the instant drawn, set only when its words or color change.
-  const [status, setStatus] = useState<SoccerStatusTag>(NO_STATUS);
-  const shownStatus = useRef<SoccerStatusTag>(NO_STATUS);
-  const say = useCallback((next: SoccerStatusTag) => {
-    if (next.tag === shownStatus.current.tag && next.tint === shownStatus.current.tint) return;
-    shownStatus.current = next;
-    setStatus(next);
-  }, []);
-  const [height, setHeight] = useState(0);
+  const [status, say] = useSaid(NO_STATUS, tagKey);
+  const height = useWellHeight(well);
 
   useEffect(() => {
     if (!canvas.current || !well.current) return;
@@ -333,11 +295,7 @@ export default function SoccerTheater({
     const b = new BeatClock(well.current);
     stage.current = s;
     beats.current = b;
-    const box = well.current;
-    const resize = new ResizeObserver(() => setHeight(box.clientHeight));
-    resize.observe(box);
     return () => {
-      resize.disconnect();
       b.dispose();
       s.dispose();
       stage.current = null;

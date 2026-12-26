@@ -19,6 +19,7 @@
  */
 import { cueDuration, drawParticles, particles, type CelebrationCue, type CelebrationPalette } from "../../../../data/celebrations";
 import type { Point } from "../../../../data/mlb/theaterField";
+import { StageCanvas } from "./StageCanvas";
 import { stageBurstEnd, type Ctx, type Size, type StageBurst } from "./theaterKit";
 
 export interface Bloom {
@@ -60,19 +61,7 @@ export interface StageInputs {
 
 const CROSSFADE_MS = 350;
 
-/** Development and tests: frame times of the last replay, in ms (draw only), read from `window.__theaterFrames`. */
-declare global {
-  interface Window {
-    __theaterFrames?: number[];
-  }
-}
-
-export class TheaterStage {
-  private readonly canvas: HTMLCanvasElement;
-  private readonly ctx: CanvasRenderingContext2D;
-  private size: Size = { width: 0, height: 0 };
-  private dpr = 1;
-  private pt = 1;
+export class TheaterStage extends StageCanvas {
   private inputs: StageInputs | null = null;
   private bursts: readonly StageBurst[] = [];
   private armedFor: string | null = null;
@@ -83,48 +72,11 @@ export class TheaterStage {
   private frame = 0;
   /** A name tag fading in or out: frames until then (performance.now(), ms). */
   private tagsUntil = 0;
-  private onScreen = true;
-  private readonly resize: ResizeObserver;
-  private readonly intersection: IntersectionObserver | null;
-  private readonly onVisibility = () => this.visibilityChanged();
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
-    const ctx = canvas.getContext("2d", { alpha: true });
-    if (!ctx) throw new Error("No 2D canvas");
-    this.ctx = ctx;
-    this.resize = new ResizeObserver((entries) => {
-      const box = entries[0]?.contentRect;
-      if (box) this.resized(box.width, box.height);
-    });
-    this.resize.observe(canvas);
-    // Off screen, nothing runs: the loop stops and the replay's clock with it.
-    this.intersection =
-      typeof IntersectionObserver === "undefined"
-        ? null
-        : new IntersectionObserver(
-            (entries) => {
-              const entry = entries[entries.length - 1];
-              if (!entry) return;
-              this.onScreen = entry.isIntersecting;
-              this.visibilityChanged();
-            },
-            { rootMargin: "64px" },
-          );
-    this.intersection?.observe(canvas);
-    document.addEventListener("visibilitychange", this.onVisibility);
-  }
-
-  dispose(): void {
-    this.resize.disconnect();
-    this.intersection?.disconnect();
-    document.removeEventListener("visibilitychange", this.onVisibility);
+  override dispose(): void {
+    super.dispose();
     cancelAnimationFrame(this.frame);
     this.frame = 0;
-  }
-
-  private get visible(): boolean {
-    return this.onScreen && document.visibilityState !== "hidden";
   }
 
   /** New inputs from React: decides whether a replay begins, a crossfade runs, a bloom plays, or a still is redrawn. */
@@ -181,17 +133,12 @@ export class TheaterStage {
     }
   }
 
-  private resized(width: number, height: number): void {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 3);
-    this.pt = (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 13) / 13;
-    this.size = { width, height };
-    this.canvas.width = Math.max(Math.round(width * this.dpr), 1);
-    this.canvas.height = Math.max(Math.round(height * this.dpr), 1);
+  protected sizeChanged(): void {
     this.arm();
     this.schedule(true);
   }
 
-  private visibilityChanged(): void {
+  protected visibilityChanged(): void {
     const now = performance.now();
     const r = this.replay;
     if (this.visible) {
@@ -263,10 +210,7 @@ export class TheaterStage {
     }
     this.frame = requestAnimationFrame((now) => {
       this.frame = 0;
-      const begin = performance.now();
-      this.draw(now);
-      const frames = window.__theaterFrames;
-      if (frames) frames.push(performance.now() - begin);
+      this.timed(() => this.draw(now));
       if (this.moving(now)) this.schedule();
       else {
         this.settle();
@@ -293,8 +237,7 @@ export class TheaterStage {
     const t = this.time(now);
     const r = this.replay;
     const since = r && r.id === i.id && i.frozen == null && Number.isFinite(t) ? ((r.pausedAt ?? now) - r.start) / 1000 + r.lead : t;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, size.width, size.height);
+    this.clear();
     i.paint(ctx, size, this.pt, t, Number.isFinite(t) ? this.bursts : [], since);
     const bloom = this.bloom;
     if (bloom) {

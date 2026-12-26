@@ -4,6 +4,7 @@
  * liveSnapshot, Situation.line); the comments there explain each quirk and
  * are kept here beside the code they justify.
  */
+import { isNotable, plain } from "../basketballWords";
 import { broadcaster } from "../broadcasters";
 import { stoppage, stoppageWords } from "../broadcast/stoppage";
 import { enDash, periodLabel } from "../format";
@@ -321,27 +322,12 @@ export function situationIsRoutine(situation: JSONValue): boolean {
   if (lastStoppage(situation)) return false;
   const rawType = str(at(situation, "lastPlay", "type", "id"));
   const type = rawType != null && /^\d+$/.test(rawType) ? Number(rawType) : null;
-  return !nbaIsNotable(type, int(at(situation, "lastPlay", "scoreValue")) ?? null);
-}
-
-export function nbaIsNotable(type: number | null, scoreValue: number | null): boolean {
-  if ((scoreValue ?? 0) > 0) return true;
-  if (type == null) return true;
-  const fouls = new Set([22, 24, 29, 30, 31, 32, 33, 35, 40, 42, 43, 44, 45, 48]);
-  return (type >= 91 && type <= 153) || type === 282 || (type >= 61 && type <= 90) || fouls.has(type) || type === 9 || type === 517;
-}
-
-/** Tidied ESPN play text (Basketball.swift `NBADetail.plain`): whitespace collapsed, a trailing assist dropped. */
-function nbaPlain(raw: string): string {
-  let s = raw.split(/\s+/).filter(Boolean).join(" ");
-  const open = s.lastIndexOf(" (");
-  if (open >= 0 && s.endsWith(")") && s.slice(open + 2).includes("assist")) s = s.slice(0, open);
-  return s.replaceAll(" 's ", "'s ");
+  return !isNotable(type, int(at(situation, "lastPlay", "scoreValue")) ?? null);
 }
 
 /** The scores list's NBA line (Basketball.swift `NBADetail.listLine`). */
 export function nbaListLine(raw: string, names: readonly { full: string; short: string }[] = []): string {
-  let s = nbaPlain(raw);
+  let s = plain(raw);
   // "End of the 2nd Quarter" → "End of Q2"; "End of the 1st Overtime" → "End of OT".
   if (s.startsWith("End of the ")) {
     const words = s.slice("End of the ".length).split(" ");

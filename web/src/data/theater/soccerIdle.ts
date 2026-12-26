@@ -38,7 +38,7 @@ import type { PitchScale } from "../liveFeeds/soccer";
 import { credit, lineupsOn, minute, name, place, Pitch, playID, SoccerLineup, surname, teamID, type LineupPlayer, type Lineups, type SoccerScene, type SoccerTheaterState } from "./soccerScene";
 import { string } from "./soccerEntries";
 import { Actor, Flight, PitchCamera, room, SoccerScript, type Role, type Team } from "./soccerScript";
-import { CameraFollow } from "./theaterKit";
+import { CameraFollow, merged, travels } from "./theaterKit";
 import { TheaterQuiet } from "./theaterQuiet";
 import { seed64, SplitMix64 } from "./splitMix64";
 
@@ -454,18 +454,6 @@ interface Focus {
 
 const hypot = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-
-/** Windows sorted and joined where they touch (FootballScript.Builder.merged; football's own is footballIdle.ts's, kept apart so neither theater's chunk loads the other's). */
-function merged(windows: readonly (readonly [number, number])[]): [number, number][] {
-  const out: [number, number][] = [];
-  for (const w of [...windows].sort((a, b) => a[0] - b[0])) {
-    if (!(w[1] > w[0])) continue;
-    const last = out[out.length - 1];
-    if (last && w[0] <= last[1] + 0.05) last[1] = Math.max(last[1], w[1]);
-    else out.push([w[0], w[1]]);
-  }
-  return out;
-}
 
 /** The first nearest of `items` to a point (Swift's `min(by:)`: the first of equals). */
 function nearestOf<T>(items: readonly T[], distance: (item: T) => number): T | null {
@@ -1116,19 +1104,7 @@ class IdleBuilder {
     for (const f of script.flights) if (f.end - f.start > 0.02) beats.push([f.start, f.end + 0.1]);
     for (const p of script.props) beats.push([p.from - 0.1, p.from + 0.3], [p.until - 0.1, p.until + 0.3]);
     if (Number.isFinite(script.ballGone)) beats.push([script.ballGone, script.ballGone + 0.35]);
-    let travelling: number | null = null;
-    for (let k = 1; k < samples.length; k++) {
-      const a = samples[k - 1]!;
-      const c = samples[k]!;
-      const t = k / CameraFollow.rate;
-      const moved = Math.abs(c.x - a.x) + Math.abs(c.y - a.y) > a.span * 0.0004 || Math.abs(c.span - a.span) > a.span * 0.0004;
-      if (moved && travelling == null) travelling = t;
-      if (!moved && travelling != null) {
-        beats.push([travelling, t]);
-        travelling = null;
-      }
-    }
-    if (travelling != null) beats.push([travelling, end]);
+    beats.push(...travels(samples, end));
     script.beats = merged(beats.map(([a, z]) => [Math.max(a, 0), Math.min(Math.max(z, 0), end)] as [number, number]));
   }
 }

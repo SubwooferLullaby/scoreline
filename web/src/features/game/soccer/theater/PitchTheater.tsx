@@ -14,6 +14,7 @@
 import { NO_KITS, type MatchColors as TheaterKits } from "../../../../data/matchColors";
 import { lazy, Suspense } from "react";
 import type { SoccerFeed } from "../../../../data/liveFeeds/soccer";
+import { tagColor } from "../../../../data/mlb/theaterTeams";
 import type { ScoreEvent } from "../../../../data/models";
 import type { SoccerAddedTime } from "../../../../data/soccer";
 import type { TheaterPerson } from "../../../../data/theater/theaterPeople";
@@ -38,9 +39,6 @@ export interface PitchTheaterProps {
   /** The game's colors, decided once (`GameContext.colors`). */
   readonly kits: TheaterKits | null;
 }
-
-/** A team's color for the tag, as hex without the hash (the kit's own, else none). */
-const tagColor = (color: string | null | undefined): string | null => (color ? color.replace(/^#/, "") : null);
 
 export function PitchTheater({ feed, homeTeamID, event, added = null, people, directed: given, kits: colors }: PitchTheaterProps) {
   const page = usePageDirected();

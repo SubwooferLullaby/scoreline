@@ -37,7 +37,6 @@
  *     const script = PlayScript.play(scene, { bases: scene.basesAfter, bats: "R", swapped: scene.endsInning });
  *     script.ball(1.2); script.camera.frame(1.2);
  */
-import type { Side } from "../models";
 import { CameraFrame, CameraTrack, shoot, TROT_CUT, type Shot } from "./playCamera";
 import { coverer, isOut, type Effort, type Hand, type Handling, type PlayScene, type Runner } from "./playScene";
 import { seedOf, type Hurt } from "./playBeat";
@@ -384,17 +383,6 @@ export type Standing = { readonly kind: "injury"; readonly hurt: Hurt } | { read
 export function restSpot(rest: Pick<Rest, "bases">, n: number): Point {
   if (n === 3 && rest.bases[0]) return Ballpark.holding;
   return Ballpark.position(n);
-}
-
-/**
- * The field a play leaves (PlayTheater.swift `PlayTheater.rest(after:)`):
- * its runners (`bases`, the live diamond's, else the play's own), the next
- * batter (`bats`); after a third out, the sides changed. (pure)
- */
-export function restAfter(play: PlayScene, bases: readonly boolean[] | null, bats: Hand | null, batting: Side | null): Rest {
-  const swapped = play.endsInning;
-  const side: Side = swapped ? (play.batting === "bottom" ? "top" : "bottom") : (play.batting ?? batting ?? "top");
-  return { bases: swapped ? [false, false, false] : (bases ?? play.basesAfter), bats, swapped, fieldingHome: side === "top" };
 }
 
 /** Where an injured man is down: by the plate, on the mound, or (MLB says only who) on the infield grass. */

@@ -16,7 +16,7 @@
  *   pregame reference ("where the books opened").
  * - Each team's names, for matching Polymarket's (polymarket.ts).
  */
-import { isNotable, plain } from "../basketball";
+import { isNotable, plain } from "../basketballWords";
 import { ordinal, periodLabel } from "../format";
 import { arr, at, num, str, type JSONValue } from "../json";
 import type { Sport } from "../models";

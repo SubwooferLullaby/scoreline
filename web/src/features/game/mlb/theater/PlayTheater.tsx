@@ -59,19 +59,20 @@
  * - Text is measured with the canvas, not SwiftUI's layout, so the stamp's line boxes are approximations of SF's metrics.
  * - Team colors mix in OKLab for the far limbs (SwiftUI's `mix` is its own perceptual space).
  */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Baseball } from "../../../../data/gameDetail";
 import type { JSONValue } from "../../../../data/json";
 import type { ScoreEvent, Side } from "../../../../data/models";
 import { batting as battingOf, captionText, catchUp, delayTag, isPlayBeat, mlbDelay, seedOf, standing, timeline, type Delay, type PlayBeat } from "../../../../data/mlb/playBeat";
 import { battery, beatScript, idleNext, idleScript, type IdleBeat } from "../../../../data/mlb/playBeatScript";
 import { CameraFrame, restCamera } from "../../../../data/mlb/playCamera";
-import { PlayScript, restAfter, type Rest, type Standing } from "../../../../data/mlb/playScript";
-import { playOnStage, type PlayScene, type TheaterState } from "../../../../data/mlb/playScene";
+import { PlayScript, type Rest, type Standing } from "../../../../data/mlb/playScript";
+import { playOnStage, restAfter, type PlayScene, type TheaterState } from "../../../../data/mlb/playScene";
 import type { StatcastAtBat } from "../../../../data/mlb/statcast";
 import { HOLD_MS } from "../../../../data/theater/theaterKit";
 import { theaterTeams, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { TeamPalette } from "../../../../data/teamColors";
+import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
 import { useSettings } from "../../../../state/settings";
 import { useColorScheme } from "../../../../state/theme";
 import type { LiveMoment } from "../../../../data/moments";
@@ -84,11 +85,12 @@ import { NO_FIELDERS, type BaseballFielders, type BaseballNow } from "../../../.
 import { playCast } from "../../../../data/mlb/playNames";
 import { theaterLabels, type TheaterCast, type TheaterPerson } from "../../../../data/theater/theaterNames";
 import { bridgeTracks } from "../../../../data/theater/theaterBridge";
+import { useReducedMotion } from "../../core/useMedia";
 import { TheaterRenderer, type PlayHandoff } from "./renderer";
 import { theaterInk } from "./theaterInk";
 import { useMeasuredTheater, useMLBTimeline } from "./useStatcast";
 import { useSlidePlate } from "./slidePlate";
-import styles from "./PlayTheater.module.css";
+import styles from "../../core/theater/TheaterWell.module.css";
 
 export type { TeamKit, TheaterKits } from "../../../../data/mlb/theaterTeams";
 
@@ -133,18 +135,6 @@ export interface PlayTheaterProps {
   readonly pointer?: NamesPose | null;
 }
 
-const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
-
-const reduceQuery = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-const subscribeReduce = (listener: () => void) => {
-  reduceQuery?.addEventListener("change", listener);
-  return () => reduceQuery?.removeEventListener("change", listener);
-};
-
-/** The system's Reduce Motion, live. */
-function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(subscribeReduce, () => reduceQuery?.matches ?? false, () => false);
-}
 
 /** A beat on screen: which, when it began (performance.now()), its script and where its camera starts and rests. */
 interface BeatShow {
@@ -260,7 +250,7 @@ export function PlayTheater({
   const named = useTheaterNames(well, renderer);
   const scheme = useColorScheme();
   const level = useSettings((s) => s.celebrationLevel);
-  const reduceMotion = usePrefersReducedMotion();
+  const reduceMotion = useReducedMotion();
   const current = useChartMoment("plate");
   // The replay that has run its course, and the one whose end has had its time on screen.
   const [ended, setEnded] = useState<string | null>(null);

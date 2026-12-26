@@ -49,13 +49,13 @@
  *
  *     <FootballTheater feed={feed} teams={teams} situation={situation} kits={kits} palette={palette} topName="DAL" bottomName="PHI" eventId={event.id} topTeam="Cowboys" bottomTeam="Eagles" />
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Football } from "../../../../data/gameDetail";
 import type { FootballFeed, FootballTeams as LaneTeams } from "../../../../data/liveFeeds/football";
-import { dress, type TheaterKits } from "../../../../data/mlb/theaterTeams";
+import { dress, solid, tagColor, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { Side } from "../../../../data/models";
 import { cueFor, presetFor } from "../../../../data/celebrations";
-import { NEUTRAL, type Scheme, type TeamPalette } from "../../../../data/teamColors";
+import type { TeamPalette } from "../../../../data/teamColors";
 import { FieldFacing, footballIdle, FootballStatus, idleScript, sameIdle, type FootballIdle, type StatusNames, type StatusTag } from "../../../../data/theater/footballIdle";
 import type { FootballScene, FootballTheaterState } from "../../../../data/theater/footballScene";
 import { FootballScript } from "../../../../data/theater/footballScript";
@@ -63,19 +63,20 @@ import { DEFAULT_REST, FootballCelebration, footballBridge, footballCast, footba
 import type { RigTrack } from "../../../../data/theater/rig";
 import { beatLeft, bridgeTracks, type BridgePlan } from "../../../../data/theater/theaterBridge";
 import { theaterLabels } from "../../../../data/theater/theaterNames";
-import type { TheaterPerson } from "../../../../data/theater/theaterPeople";
+import { NO_PEOPLE, type TheaterPerson } from "../../../../data/theater/theaterPeople";
 import { HOLD_MS } from "../../../../data/theater/theaterKit";
 import { useSettings } from "../../../../state/settings";
 import { useColorScheme } from "../../../../state/theme";
 import { useChartMoment } from "../../core/moments";
 import { BeatClock } from "../../core/theater/beatClock";
 import { TheaterStage, type StageInputs } from "../../core/theater/TheaterStage";
-import { TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useTheaterFlip } from "../../core/theater/TheaterStatus";
+import { tagKey, TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useSaid, useTheaterFlip, useWellHeight } from "../../core/theater/TheaterStatus";
 import { accentOf, drawBursts, TheaterType, teamPalette, type Ctx, type Size, type StageBurst } from "../../core/theater/theaterKit";
 import { drawLayers } from "../../core/theater/layers";
 import { useReducedMotion } from "../../core/useMedia";
 import { theaterInk } from "../../mlb/theater/theaterInk";
 import styles from "../../core/theater/TheaterWell.module.css";
+import { useLaneTheater } from "../../core/theater/useLaneTheater";
 import { useTheaterNames, type NamesPose } from "../../core/theater/useTheaterNames";
 import { drawFootballFrame, drawGridiron, footballProjection, GridProjection, hitFigures, layoutLabels, type EndZone, type FootballBridge, type FootballTeams, type Labels } from "./drawFootball";
 import { useSlideField } from "./slideField";
@@ -109,56 +110,22 @@ export interface FootballTheaterProps {
 }
 
 const EMPTY: FootballTheaterState = { play: null, news: false };
-const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
 const NO_STATUS: StatusTag = { tag: null, tint: null };
-
-/** The lane's theater, kept beside it: each change to the lane's entries, read as it happens (FootballFeed's `theater`). */
-class TheaterFollow {
-  readonly watch = new FootballTheaterWatch();
-  /** Whether the lane had had a complete look before this change: until then everything is history. */
-  private primed = false;
-
-  constructor(
-    private readonly feed: FootballFeed,
-    private readonly teams: LaneTeams,
-  ) {
-    this.process();
-  }
-
-  private process(): boolean {
-    const changed = this.watch.update(this.feed.items, this.teams, this.primed, Date.now(), this.feed.charts, this.feed.following);
-    this.primed = this.feed.loaded;
-    return changed;
-  }
-
-  readonly subscribe = (listener: () => void) => {
-    // Catch up on anything the lane said between this follower's making and React's subscribing.
-    if (this.process()) listener();
-    return this.feed.subscribe(() => {
-      if (this.process()) listener();
-    });
-  };
-
-  readonly state = () => this.watch.state;
-}
-
-const none = () => () => {};
 
 function useTheaterState(feed: FootballFeed | null, teams: LaneTeams | null): FootballTheaterState {
   const key = teams ? `${teams.topIsHome}|${teams.topID}|${teams.bottomID}|${teams.homeAbbreviation}|${teams.awayAbbreviation}|${teams.homeName ?? ""}|${teams.awayName ?? ""}` : "";
-  // One follower per lane and teams (the page's teams object is new on every poll; its values aren't).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const follow = useMemo(() => (feed && teams ? new TheaterFollow(feed, teams) : null), [feed, key]);
-  return useSyncExternalStore(follow ? follow.subscribe : none, follow ? follow.state : () => EMPTY, () => EMPTY);
+  // Once per lane and teams (the page's teams object is new on every poll; its values aren't).
+  return useLaneTheater(teams ? feed : null, key, EMPTY, (lane) => {
+    const watch = new FootballTheaterWatch();
+    return { watch, read: (primed) => watch.update(lane.items, teams!, primed, Date.now(), lane.charts, lane.following) };
+  });
 }
 
-/** A team's end-zone color (TheaterTeams.solid): its own, or a gray for one with none. */
-function solid(color: string, scheme: Scheme): string {
-  return color === NEUTRAL || !color.startsWith("#") ? (scheme === "dark" ? "#b8b8b8" : "#808080") : color;
+/** A replay on the stage: running, its end holding, or its end having had its time (the field is back between snaps). */
+interface Replay {
+  readonly id: string;
+  readonly phase: "playing" | "ended" | "rested";
 }
-
-/** A team's color for the tag, as hex without the hash (the kit's own, else none). */
-const tagColor = (color: string | null | undefined): string | null => (color ? color.replace(/^#/, "") : null);
 
 /** The moment Reduce Motion shows between snaps (FootballStage.still): lined up for the snap; through a stoppage, its own (the benches, the man down, the monitor). */
 function still(idle: FootballIdle, script: FootballScript): number {
@@ -231,10 +198,8 @@ export default function FootballTheater({
   const reduceMotion = useReducedMotion();
   const moment = useChartMoment("field");
   const [flipped, flip] = useTheaterFlip(eventId);
-  // The replay begun on the stage (FootballStage.replay): which play, and whether it has run its course;
-  // the replay whose end has had its time on screen; and the snaps replayed on this page.
-  const [replay, setReplay] = useState<{ readonly id: string; readonly done: boolean } | null>(null);
-  const [rested, setRested] = useState<string | null>(null);
+  // The replay begun on the stage (FootballStage.replay), and the snaps replayed on this page.
+  const [replay, setReplay] = useState<Replay | null>(null);
   const played = useRef(new Set<string>()).current;
   const replayNow = useRef(replay);
   replayNow.current = replay;
@@ -261,7 +226,6 @@ export default function FootballTheater({
    */
   const start = (scene: FootballScene, bridging = false) => {
     played.add(scene.id);
-    setRested(null);
     handoff.current = null;
     const shown = shownIdle.current;
     const came = performance.now();
@@ -285,7 +249,7 @@ export default function FootballTheater({
       );
       handoff.current = { id: scene.id, came, plan, idle: shown.idle, script: idle, elapsed, tracks };
     }
-    setReplay({ id: scene.id, done: false });
+    setReplay({ id: scene.id, phase: "playing" });
   };
   // A new snap replays from its snap, after any queued before it that haven't (one already replaying carries on to them);
   // with Reduce Motion each is over at once (its end crossfades in, and holds). History doesn't.
@@ -298,45 +262,45 @@ export default function FootballTheater({
       if (r?.id === p.id) return;
       for (const q of queue) played.add(q.id);
       played.add(p.id);
-      setReplay({ id: p.id, done: true });
+      setReplay({ id: p.id, phase: "ended" });
       return;
     }
-    if (r && !r.done) return;
+    if (r?.phase === "playing") return;
     // The field between snaps was on screen (nothing replayed yet, or the last one's end had held): the replay takes over from it.
-    const fromIdle = r == null || rested === r.id;
+    const fromIdle = r == null || r.phase === "rested";
     const waiting = footballWaiting(state, r?.id ?? null, played);
     if (waiting) start(waiting, fromIdle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.play?.id, queueKey]);
   // A touchdown replayed here is followed by its try, as a short beat of its own: a cut to the try's formation, a breath, the snap.
   useEffect(() => {
-    if (!clockLive || reduceMotion || !replay?.done) return;
+    if (!clockLive || reduceMotion || !replay || replay.phase === "playing") return;
     const scene = [...(state.queue ?? []), ...(state.play ? [state.play] : [])].find((s) => s.id === replay.id);
     const attempt = scene?.conversion;
     if (!attempt || played.has(attempt.id)) return;
     played.add(attempt.id);
-    setReplay({ id: attempt.id, done: false });
+    setReplay({ id: attempt.id, phase: "playing" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replay, state.play?.conversion?.id]);
   // Done: the next snap waiting replays at once; else its end holds a while (unless the next play comes), then the field returns to the game.
   useEffect(() => {
-    if (!replay?.done) return;
+    if (replay?.phase !== "ended") return;
     const next = nextQueued(state, replay.id, played);
     if (next) {
       const id = setTimeout(() => start(next), 700);
       return () => clearTimeout(id);
     }
-    const id = setTimeout(() => setRested(replay.id), HOLD_MS);
+    const id = setTimeout(() => setReplay({ id: replay.id, phase: "rested" }), HOLD_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replay]);
   /** The play on screen: a replay (or one queued before it), a touchdown's try in its own beat, then its end until it has held; else none (the field between snaps). */
-  const shownNow = footballShown(state, replay?.id ?? null, rested, played);
+  const shownNow = footballShown(state, replay?.id ?? null, replay?.phase === "rested" ? replay.id : null, played);
   // A try is made from its touchdown each time it's asked for: one per touchdown, so its script is built once.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const play = useMemo(() => shownNow, [shownNow?.id, state.play, queueKey]);
   const replaying = replay != null && play != null && replay.id === play.id;
-  const news = replaying ? !replay.done : state.news;
+  const news = replaying ? replay.phase === "playing" : state.news;
   const following = replaying && play.id.endsWith("-try");
 
   // The field between snaps, from what the feed says now: the live spot, else the offense at its 25.
@@ -395,14 +359,8 @@ export default function FootballTheater({
   );
 
   // The tag: what's happening at the instant drawn, set only when its words or color change.
-  const [status, setStatus] = useState<StatusTag>(NO_STATUS);
-  const shownStatus = useRef<StatusTag>(NO_STATUS);
-  const say = useCallback((next: StatusTag) => {
-    if (next.tag === shownStatus.current.tag && next.tint === shownStatus.current.tint) return;
-    shownStatus.current = next;
-    setStatus(next);
-  }, []);
-  const [height, setHeight] = useState(0);
+  const [status, say] = useSaid(NO_STATUS, tagKey);
+  const height = useWellHeight(well);
 
   useEffect(() => {
     if (!canvas.current || !well.current) return;
@@ -410,11 +368,7 @@ export default function FootballTheater({
     const b = new BeatClock(well.current);
     stage.current = s;
     beats.current = b;
-    const box = well.current;
-    const resize = new ResizeObserver(() => setHeight(box.clientHeight));
-    resize.observe(box);
     return () => {
-      resize.disconnect();
       b.dispose();
       s.dispose();
       stage.current = null;
@@ -449,7 +403,7 @@ export default function FootballTheater({
       lead: following ? 0.3 : (h?.plan.delay ?? 0),
       came: h?.came ?? null,
       // Its course run: the touchdown's try follows, or its end holds.
-      onEnd: (id) => setReplay((r) => (r && r.id === id && !r.done ? { id, done: true } : r)),
+      onEnd: (id) => setReplay((r) => (r?.id === id && r.phase === "playing" ? { id, phase: "ended" } : r)),
       duration: script.duration,
       frozen: play ? frozen : null,
       reduceMotion,

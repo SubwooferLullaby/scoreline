@@ -11,7 +11,7 @@
  */
 import { cueFor, presetFor } from "../../../../data/celebrations";
 import type { JSONValue } from "../../../../data/json";
-import { dress } from "../../../../data/mlb/theaterTeams";
+import { dress, tagColor } from "../../../../data/mlb/theaterTeams";
 import type { Side } from "../../../../data/models";
 import { replayKits, replayTeams, type ReplayScene } from "../../../../data/replays";
 import { PitchFacing, SoccerStatus, turnedScene, type SoccerNames } from "../../../../data/theater/soccerIdle";
@@ -19,7 +19,7 @@ import { goalOf, lineupsOn, readLineups, scored, type Lineups, type SoccerScene 
 import { SoccerScript } from "../../../../data/theater/soccerScript";
 import { GoalCelebration, PitchProjection, soccerCast, soccerKey } from "../../../../data/theater/soccerTheater";
 import { theaterLabels, type HitFigure, type TheaterCast } from "../../../../data/theater/theaterNames";
-import { NO_STATUS, perTake, tagColor, type ReplaySport } from "../../core/replay/replayDrawing";
+import { NO_STATUS, perTake, type ReplaySport } from "../../core/replay/replayDrawing";
 import { RigLens } from "../../core/theater/rigFigure";
 import { accentOf, drawBursts, teamPalette, TheaterType } from "../../core/theater/theaterKit";
 import { theaterInk } from "../../mlb/theater/theaterInk";

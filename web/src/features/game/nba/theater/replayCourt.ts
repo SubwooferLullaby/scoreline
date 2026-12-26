@@ -10,10 +10,9 @@
  * still stands. Its own chunk, loaded with the well.
  */
 import { cueFor, presetFor } from "../../../../data/celebrations";
-import { dress } from "../../../../data/mlb/theaterTeams";
+import { dress, solid } from "../../../../data/mlb/theaterTeams";
 import type { Side } from "../../../../data/models";
 import { replayCodes, replayKits, replayTeams, type ReplayScene } from "../../../../data/replays";
-import { NEUTRAL, type Scheme } from "../../../../data/teamColors";
 import { endsRight, hoopsEnds } from "../../../../data/theater/basketballBeats";
 import type { BasketballScene } from "../../../../data/theater/basketballScene";
 import { BasketballScript, Hoops } from "../../../../data/theater/basketballScript";
@@ -40,11 +39,6 @@ export function basketballTakes(scene: ReplayScene, flipped: boolean, topIsHome:
   const play = scene.scene;
   const ends = hoopsEnds(play.period, topIsHome, flipped);
   return [{ scene: play, script: BasketballScript.play(play, endsRight(ends, play.offense)) }];
-}
-
-/** A team's paint (TheaterTeams.solid): its own color, or a gray for one with none. */
-function solid(color: string, scheme: Scheme): string {
-  return color === NEUTRAL || !color.startsWith("#") ? (scheme === "dark" ? "#b8b8b8" : "#808080") : color;
 }
 
 /** The rim the offense attacks: where Reduce Motion's bloom goes. */

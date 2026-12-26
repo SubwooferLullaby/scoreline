@@ -28,6 +28,8 @@ const LIVE_HORIZON = 2.5;
 export function useDirector<D extends { dispose(): void; revive(): void }>(make: () => D, key: string): D {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const director = useMemo(make, [key]);
+  // Development: the plan, for the console and the render harness.
+  if (import.meta.env.DEV) (window as unknown as { __director?: unknown }).__director = director;
   useEffect(() => {
     director.revive();
     return () => director.dispose();

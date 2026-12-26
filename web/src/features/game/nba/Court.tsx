@@ -36,7 +36,6 @@ import {
   periodName,
   periodStart,
   periodsPlayed,
-  plain,
   playerLine,
   playLabel,
   playPoint,
@@ -56,6 +55,7 @@ import {
   type CourtStory,
   type Shot,
 } from "../../../data/basketball";
+import { plain } from "../../../data/basketballWords";
 import { seed, sparks, type Effect } from "../../../data/celebrations";
 import type { Side } from "../../../data/models";
 import type { LiveMoment } from "../../../data/moments";

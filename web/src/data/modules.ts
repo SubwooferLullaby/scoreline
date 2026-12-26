@@ -17,7 +17,7 @@
 import { ordinal } from "./format";
 import type { BoxPlayer, FlowPoint, Injury, LeaderLine, Shot } from "./basketball";
 import type { DetailMoment, Linescore, Pitch, Stat } from "./gameDetail";
-import { PITCH_NAMES } from "./gameDetail";
+import { PITCH_NAMES } from "./mlb/pitchNames";
 import type { EventRef, Side } from "./models";
 import { shortened } from "./moments";
 import { arrange, merge, pageKind, sectionOrder, type PageKind, type Section } from "./sections";

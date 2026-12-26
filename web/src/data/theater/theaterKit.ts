@@ -10,7 +10,7 @@
  * features/game/core/theater/theaterKit.ts.
  */
 import type { Particle } from "../celebrations";
-import { CameraFrame, union, type Rect } from "../mlb/playCamera";
+import { CameraFrame, followFrames, union, type Rect } from "../mlb/playCamera";
 import type { FieldPoint, Point } from "../mlb/theaterField";
 
 // MARK: - Hold
@@ -65,7 +65,7 @@ export const CameraRig = {
   rate: 60,
 
   follow(settle: number, goal: (t: number) => CameraFrame, cuts: readonly number[] = []): CameraFrame[] {
-    return follow(settle, goal, cuts);
+    return followFrames(settle, goal, cuts);
   },
 
   /**
@@ -128,50 +128,6 @@ export const intersects = (a: Rect, b: Rect): boolean => a.x < maxX(b) && b.x < 
 export function unionAll(rects: readonly Rect[]): Rect | null {
   const [first, ...rest] = rects;
   return first ? rest.reduce(union, first) : null;
-}
-
-/** One step a sample (semi-implicit Euler: at ω·dt ≈ 0.12, stable and smooth). */
-function follow(end: number, goal: (t: number) => CameraFrame, cuts: readonly number[]): CameraFrame[] {
-  const rate = CameraRig.rate;
-  const dt = 1 / rate;
-  const pan = 7;
-  const zoom = 7;
-  const first = goal(0);
-  let x = first.x;
-  let y = first.y;
-  let z = Math.log(first.span);
-  let vx = 0;
-  let vy = 0;
-  let vz = 0;
-  const samples: CameraFrame[] = [first];
-  let t = 0;
-  while (t < end) {
-    t += dt;
-    const g = goal(t);
-    if (cuts.some((c) => c > t - dt && c <= t)) {
-      x = g.x;
-      y = g.y;
-      z = Math.log(g.span);
-      vx = 0;
-      vy = 0;
-      vz = 0;
-    } else {
-      vx += (pan * pan * (g.x - x) - 2 * pan * vx) * dt;
-      vy += (pan * pan * (g.y - y) - 2 * pan * vy) * dt;
-      const speed = Math.hypot(vx, vy);
-      const reach = 1.4 * Math.exp(z);
-      if (speed > reach) {
-        vx *= reach / speed;
-        vy *= reach / speed;
-      }
-      vz = Math.min(Math.max(vz + (zoom * zoom * (Math.log(g.span) - z) - 2 * zoom * vz) * dt, -1.1), 2.2);
-      x += vx * dt;
-      y += vy * dt;
-      z += vz * dt;
-    }
-    samples.push({ x, y, span: Math.exp(z) });
-  }
-  return samples;
 }
 
 /**
@@ -277,7 +233,7 @@ export const CameraFollow = {
 
   /** Framings every 1/rate s from 0 through `end`. */
   samples(end: number, goal: (t: number) => CameraFrame, cuts: readonly number[] = []): CameraFrame[] {
-    return follow(end, goal, cuts);
+    return followFrames(end, goal, cuts);
   },
 
   /** The framing at t, between samples; the last one from the end on. */
@@ -335,3 +291,34 @@ export const TheaterBurst = {
     return { x: Math.min(Math.max(p.x, m), size.width - m), y: Math.min(Math.max(p.y, size.height * 0.36), size.height - m) };
   },
 };
+
+/** When a followed camera is on the move, as windows of time (the last one open runs to `end`). */
+export function travels(samples: readonly CameraFrame[], end: number): [number, number][] {
+  const out: [number, number][] = [];
+  let from: number | null = null;
+  for (let k = 1; k < samples.length; k++) {
+    const a = samples[k - 1]!;
+    const c = samples[k]!;
+    const t = k / CameraRig.rate;
+    const moved = Math.abs(c.x - a.x) + Math.abs(c.y - a.y) > a.span * 0.0004 || Math.abs(c.span - a.span) > a.span * 0.0004;
+    if (moved) from ??= t;
+    else if (from != null) {
+      out.push([from, t]);
+      from = null;
+    }
+  }
+  if (from != null) out.push([from, end]);
+  return out;
+}
+
+/** Windows sorted and joined where they touch. */
+export function merged(windows: readonly (readonly [number, number])[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const w of [...windows].sort((a, b) => a[0] - b[0])) {
+    if (!(w[1] > w[0])) continue;
+    const last = out[out.length - 1];
+    if (last && w[0] <= last[1] + 0.05) last[1] = Math.max(last[1], w[1]);
+    else out.push([w[0], w[1]]);
+  }
+  return out;
+}

@@ -20,8 +20,8 @@ import type { RawPlay, TimelinePlay } from "../theater/theaterSource";
 import { seed64 } from "../theater/splitMix64";
 import { batting as battingOf, isPlayBeat, stands, timeline, type Delay, type PlayBeat } from "./playBeat";
 import { beatScript } from "./playBeatScript";
-import { parse, type PlayScene } from "./playScene";
-import { PlayScript, restAfter, type Rest } from "./playScript";
+import { parse, restAfter, type PlayScene } from "./playScene";
+import { PlayScript, type Rest } from "./playScript";
 import type { Point } from "./theaterField";
 
 // MARK: - Clips

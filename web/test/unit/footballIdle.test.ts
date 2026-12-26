@@ -15,7 +15,7 @@
  * every snap that arrives replays.
  */
 import { describe, expect, it } from "vitest";
-import { FeedLooks } from "../../src/data/liveFeeds/baseball";
+import { FeedLooks } from "../../src/data/liveFeeds/lane";
 import type { FootballTeams } from "../../src/data/liveFeeds/football";
 import type { Point } from "../../src/data/mlb/theaterField";
 import { FieldFacing, footballIdle, FootballStatus, idleScript, parseStoppage, type FootballStoppage, type StatusNames, type StoppageKind } from "../../src/data/theater/footballIdle";

@@ -27,6 +27,7 @@ import type { FrameTier, PlanChain } from "../../../../data/theater/theaterPlanC
 import type { TheaterClock } from "../../../../data/theater/theaterSource";
 import { TheaterFrameGate, TheaterKeyStates } from "../../../../data/theater/theaterView";
 import { drawLayers } from "./layers";
+import { StageCanvas } from "./StageCanvas";
 import type { Ctx, Size } from "./theaterKit";
 
 /** What the stage reads of the director. */
@@ -39,26 +40,12 @@ export interface DirectedSource<Clip extends TheaterClip> {
   setVisible(seen: boolean): void;
 }
 
-/** One frame at a wall time and its theater's time T (the painter samples the chain at T). */
 /** One frame at a wall time and its theater's time T (the painter samples the chain at T). `primary`: false for the frame a key state fades out of (draw only: no tag, no hit test, no report). */
 export type DirectedPaint = (ctx: Ctx, size: Size, pt: number, wall: PTime, T: PTime, primary?: boolean) => void;
 
-/** Development and tests: frame times of the directed theaters, in ms (draw only), read from `window.__theaterFrames`. */
-declare global {
-  interface Window {
-    __theaterFrames?: number[];
-  }
-}
-
-
-export class DirectedStage<Clip extends TheaterClip> {
-  private readonly ctx: CanvasRenderingContext2D;
-  private size: Size = { width: 0, height: 0 };
-  private dpr = 1;
-  private pt = 1;
+export class DirectedStage<Clip extends TheaterClip> extends StageCanvas {
   private frame = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private onScreen = true;
   private paintFrame: DirectedPaint | null = null;
   private reduceMotion = false;
   /** A name tag fading in or out: frames until then (performance.now(), ms). */
@@ -69,52 +56,21 @@ export class DirectedStage<Clip extends TheaterClip> {
   /** The chain's tiers end to end, built once per splice. */
   private tiers: { revision: number; value: readonly FrameTier[] } | null = null;
   private keys: { revision: number; value: readonly PTime[] } | null = null;
-  private readonly resize: ResizeObserver;
-  private readonly intersection: IntersectionObserver | null;
-  private readonly onVisibility = () => this.visibilityChanged();
   private readonly unsubscribe: () => void;
 
   constructor(
-    private readonly canvas: HTMLCanvasElement,
+    canvas: HTMLCanvasElement,
     private readonly director: DirectedSource<Clip>,
   ) {
-    const ctx = canvas.getContext("2d", { alpha: true });
-    if (!ctx) throw new Error("No 2D canvas");
-    this.ctx = ctx;
-    this.resize = new ResizeObserver((entries) => {
-      const box = entries[0]?.contentRect;
-      if (box) this.resized(box.width, box.height);
-    });
-    this.resize.observe(canvas);
-    // Scrolled away: nothing runs (the plan is still made; only its bake waits for the court to be seen).
-    this.intersection =
-      typeof IntersectionObserver === "undefined"
-        ? null
-        : new IntersectionObserver(
-            (entries) => {
-              const entry = entries[entries.length - 1];
-              if (!entry) return;
-              this.onScreen = entry.isIntersecting;
-              this.visibilityChanged();
-            },
-            { rootMargin: "64px" },
-          );
-    this.intersection?.observe(canvas);
-    document.addEventListener("visibilitychange", this.onVisibility);
+    super(canvas);
     // A new plan or a new clock looks again; otherwise it sleeps until the tier changes.
     this.unsubscribe = director.subscribe(() => this.schedule(true));
   }
 
-  dispose(): void {
-    this.resize.disconnect();
-    this.intersection?.disconnect();
-    document.removeEventListener("visibilitychange", this.onVisibility);
+  override dispose(): void {
+    super.dispose();
     this.unsubscribe();
     this.stop();
-  }
-
-  private get visible(): boolean {
-    return this.onScreen && document.visibilityState !== "hidden";
   }
 
   /** New drawing inputs from React (the teams, the theme, the names): redraws now. */
@@ -135,16 +91,12 @@ export class DirectedStage<Clip extends TheaterClip> {
     this.awakeUntil = Math.max(this.awakeUntil, until);
   }
 
-  private resized(width: number, height: number): void {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 3);
-    this.pt = (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 13) / 13;
-    this.size = { width, height };
-    this.canvas.width = Math.max(Math.round(width * this.dpr), 1);
-    this.canvas.height = Math.max(Math.round(height * this.dpr), 1);
+  protected sizeChanged(): void {
     this.schedule(true);
   }
 
-  private visibilityChanged(): void {
+  /** Out of sight nothing runs (the plan is still made; only its bake waits to be seen). */
+  protected visibilityChanged(): void {
     this.director.setVisible(this.visible);
     if (this.visible) this.schedule(true);
     else this.stop();
@@ -213,10 +165,7 @@ export class DirectedStage<Clip extends TheaterClip> {
   private tick(): void {
     this.frame = 0;
     const wall = this.director.now();
-    const begin = performance.now();
-    this.draw(wall);
-    const frames = window.__theaterFrames;
-    if (frames) frames.push(performance.now() - begin);
+    this.timed(() => this.draw(wall));
     if (!this.visible) return;
     if (this.gate(wall) || performance.now() < this.awakeUntil) {
       this.frame = requestAnimationFrame(() => this.tick());
@@ -274,8 +223,7 @@ export class DirectedStage<Clip extends TheaterClip> {
     const { ctx, size } = this;
     if (!paint || size.width === 0 || size.height === 0) return;
     const T = this.director.time(wall);
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, size.width, size.height);
+    this.clear();
     if (T == null) return;
     if (!this.reduceMotion) {
       paint(ctx, size, this.pt, wall, T);

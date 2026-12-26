@@ -53,7 +53,8 @@ import { arr, at, bool, str, type JSONValue } from "../json";
 import type { GameClock, Side } from "../models";
 import { liveMoment, Tier, type Accent, type LiveMoment } from "../moments";
 import { nbaFacts } from "../scoringFacts";
-import { FeedLooks, liveScore, playIDFromRef, teamIDFromRef, type LiveScore } from "./baseball";
+import { liveScore, playIDFromRef, teamIDFromRef, type LiveScore } from "./baseball";
+import { FeedLooks, LiveLane } from "./lane";
 
 /** Who's playing, for reading the plays (BasketballFeed.Teams). */
 export interface Teams {
@@ -105,7 +106,7 @@ const WINDOW_SIZE = 150;
 /** A run (by margin: 10–2 is 8) is news when it reaches each of these. */
 const RUN_MILESTONES = [8, 12, 16, 20, 24, 28];
 
-export class BasketballFeed {
+export class BasketballFeed extends LiveLane<BasketballUpdate> {
   /** Field-goal attempts among the newest plays. */
   shots: readonly Shot[] = [];
   /** The score after each scoring play among the newest plays. */
@@ -184,22 +185,7 @@ export class BasketballFeed {
   private quarter: number = QUARTER.nba;
   /** The status endpoint's word on whether the game is on (null: no reading yet). */
   private statusLive: boolean | null = null;
-  private inflight: Promise<void> | null = null;
-  private listeners = new Set<() => void>();
   private changed = false;
-  private readonly now: () => number;
-
-  constructor(now: () => number = Date.now) {
-    this.now = now;
-  }
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-
-  /** A token that changes whenever anything the page reads changes (for useSyncExternalStore). */
-  version = 0;
 
   private set<K extends keyof this>(key: K, value: this[K], same: (a: this[K], b: this[K]) => boolean = Object.is): void {
     if (same(this[key], value)) return;
@@ -210,24 +196,19 @@ export class BasketballFeed {
   private flush(): void {
     if (!this.changed) return;
     this.changed = false;
-    this.version += 1;
-    for (const l of this.listeners) l();
+    this.emit();
   }
 
-  /** One look: the status and situation, then new plays if the last play changed. One update at a time. */
-  async update(fetcher: Fetcher, options: BasketballUpdate): Promise<void> {
-    while (this.inflight) await this.inflight.catch(() => {});
-    if (options.signal?.aborted) return;
-    this.inflight = this.look(fetcher, options);
+  /** The status and situation, then new plays if the last play changed: heard of once, whatever changed. */
+  protected async look(fetcher: Fetcher, options: BasketballUpdate): Promise<void> {
     try {
-      await this.inflight;
+      await this.read(fetcher, options);
     } finally {
-      this.inflight = null;
       this.flush();
     }
   }
 
-  private async look(fetcher: Fetcher, { path, eventID, teams, signal }: BasketballUpdate): Promise<void> {
+  private async read(fetcher: Fetcher, { path, eventID, teams, signal }: BasketballUpdate): Promise<void> {
     this.catchingUp = !this.following.follows(this.now());
     this.teams = teams;
     this.quarter = path.endsWith("wnba") ? QUARTER.wnba : QUARTER.nba;

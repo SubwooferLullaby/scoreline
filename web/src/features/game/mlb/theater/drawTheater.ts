@@ -13,7 +13,8 @@
  * (`layoutLabels`).
  */
 import { drawParticles, particles, type CelebrationPalette } from "../../../../data/celebrations";
-import { PITCH_NAMES, type Hand, type PlayScene } from "../../../../data/mlb/playScene";
+import { PITCH_NAMES } from "../../../../data/mlb/pitchNames";
+import type { Hand, PlayScene } from "../../../../data/mlb/playScene";
 import { STAMP_MARKS, tarpCover, ZONE_FRONT, ZONE_HALF, type Actor, type PlayScript, type Signal, type Team } from "../../../../data/mlb/playScript";
 import { burstEnd, type TheaterBurst } from "../../../../data/mlb/theaterCelebration";
 import { Ballpark, easeValue, houseCurve, criticalSpring, ORIGIN, type FieldPoint, type Point } from "../../../../data/mlb/theaterField";

@@ -12,7 +12,7 @@
  *
  *     <BaseballDirected source={broadcast} cues={cues} kits={kits} topID="8" bottomID="30" topTeam="Brewers" bottomTeam="Rays" eventId={id} heard={heard} />
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { DiamondSport, type DiamondClip, type DiamondFacts } from "../../../../data/mlb/baseballClips";
 import { NO_FIELDERS, type BaseballFielders } from "../../../../data/mlb/fielders";
 import { batting as battingOf, captionText, standing, type PlayBeat } from "../../../../data/mlb/playBeat";
@@ -21,22 +21,21 @@ import type { TheaterState } from "../../../../data/mlb/playScene";
 import { theaterTeams, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { ScoreEvent, Side } from "../../../../data/models";
 import { TheaterDirector } from "../../../../data/theater/theaterDirector";
-import { FrameScratch } from "../../../../data/theater/theaterFrameScratch";
 import { theaterLabels, type TheaterPerson } from "../../../../data/theater/theaterNames";
+import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
 import type { BroadcastTheaterSource } from "../../../../data/theater/theaterSource";
-import { DirectedFrame, type TheaterCues } from "../../../../data/theater/theaterView";
+import type { TheaterCues } from "../../../../data/theater/theaterView";
 import { useColorScheme } from "../../../../state/theme";
 import { useSlideDirected } from "../../core/scoringSlides";
-import { DirectedStage } from "../../core/theater/directedStage";
-import { TheaterHeartbeat, TheaterStatusTag } from "../../core/theater/TheaterStatus";
+import { saidKey, TheaterHeartbeat, TheaterStatusTag, useSaid } from "../../core/theater/TheaterStatus";
+import { useDirectedStage } from "../../core/theater/useDirectedStage";
 import { useCues, useDirected, useDirector, useHeard } from "../../core/theater/useDirected";
-import { useTheaterNames } from "../../core/theater/useTheaterNames";
 import { useReducedMotion } from "../../core/useMedia";
 import { diamondFrame } from "./directedField";
 import { drawField, drawFrame, FieldProjection, layoutLabels, worldFigures, type Labels } from "./drawTheater";
 import { theaterInk } from "./theaterInk";
 import { useMeasuredTheater } from "./useStatcast";
-import styles from "./PlayTheater.module.css";
+import styles from "../../core/theater/TheaterWell.module.css";
 
 export interface BaseballDirectedProps {
   readonly source: BroadcastTheaterSource;
@@ -64,7 +63,6 @@ export interface BaseballDirectedProps {
   readonly state?: TheaterState | null;
 }
 
-const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
 const NO_NAMES: Readonly<Record<string, string>> = {};
 const NO_RUNNERS: readonly [string | null, string | null, string | null] = [null, null, null];
 
@@ -121,23 +119,16 @@ export default function BaseballDirected({
 }: BaseballDirectedProps) {
   const cues = useCues(givenCues);
   const heard = useHeard(source, givenHeard);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const well = useRef<HTMLDivElement>(null);
-  const stage = useRef<DirectedStage<DiamondClip> | null>(null);
   // Held up (ESPN's status says so): the tarp's out.
   const facts: DiamondFacts = { topID, bottomID, names, heldUp: holding };
   const director = useDirector(() => new TheaterDirector(DiamondSport, facts), eventId);
   useDirected(director, source, facts, cues);
-  if (import.meta.env.DEV) (window as unknown as { __director?: unknown }).__director = director;
   // The scoring slide lands with the plan's decisive frame; Statcast's batted line as the stage's slide has it (slidePlate.ts).
   useSlideDirected("plate", cues, (id) => (state?.play?.id === id ? (state.play.measured?.batted ?? null) : null));
   const scheme = useColorScheme();
   const reduceMotion = useReducedMotion();
-  const nameTags = useTheaterNames(well, stage);
-  const [height, setHeight] = useState(0);
-  const [said, setSaid] = useState<Said | null>(null);
-  const scratch = useMemo(() => new FrameScratch(), []);
-  const shown = useMemo(() => new DirectedFrame(), []);
+  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director);
+  const [said, report] = useSaid<Said | null>(null, saidKey);
 
   const teamsBy = useMemo(
     () => ({ top: theaterTeams(kits, scheme, "top"), bottom: theaterTeams(kits, scheme, "bottom") }),
@@ -150,33 +141,8 @@ export default function BaseballDirected({
   );
 
   useEffect(() => {
-    if (!canvas.current) return;
-    const s = new DirectedStage(canvas.current, director);
-    stage.current = s;
-    return () => {
-      s.dispose();
-      stage.current = null;
-    };
-  }, [director]);
-
-  useEffect(() => {
-    const el = well.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver((entries) => setHeight(entries[0]?.contentRect.height ?? 0));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
     // The type, laid out once per clip, size and point.
     let labels: { key: unknown; size: string; value: Labels } | null = null;
-    let lastSaid: string | null | undefined = undefined;
-    const report = (next: Said) => {
-      const key = `${next.text ?? ""}|${next.side ?? ""}`;
-      if (key === lastSaid) return;
-      lastSaid = key;
-      setSaid(next);
-    };
     stage.current?.update((ctx, size, pt, _wall, T) => {
       const chain = director.chain;
       chain.sample(T, scratch);
@@ -205,7 +171,6 @@ export default function BaseballDirected({
         playCast(clip.script, clip.scene, clip.beat, clip.batting, fielders, people, numbers, { side: clip.batting, batter: null, pitcher: null, runners: NO_RUNNERS }, `${placement.play ?? "rest"}#${baked.start}`),
       );
       const hits = () => worldFigures(f, world);
-      shown.update(hits());
       const tags = nameTags.frame(cast, tagLabels, { status: saying.text, flip: false, heartbeat: heard != null ? "trailing" : null }, hits);
       const sizeKey = `${size.width}x${size.height}|${pt}`;
       if (labels?.key !== clip || labels.size !== sizeKey) {
@@ -215,7 +180,7 @@ export default function BaseballDirected({
       drawFrame(ctx, f, { scene: clip.scene, script: clip.script, t, teams, ink, labels: labels.value, tags, world });
       report(saying);
     }, reduceMotion);
-  }, [director, scratch, shown, teamsBy, ink, holding, fielders, people, numbers, tagLabels, nameTags, heard, reduceMotion]);
+  }, [director, stage, report, scratch, shown, teamsBy, ink, holding, fielders, people, numbers, tagLabels, nameTags, heard, reduceMotion]);
 
   const tint = said?.side ? (said.side === "top" ? kits.top.color : kits.bottom.color) : null;
   return (

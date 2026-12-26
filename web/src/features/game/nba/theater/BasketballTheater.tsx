@@ -45,9 +45,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cueFor, presetFor } from "../../../../data/celebrations";
 import type { BasketballFeed, Teams } from "../../../../data/liveFeeds/basketball";
-import { dress, type TheaterKits } from "../../../../data/mlb/theaterTeams";
+import { dress, solid, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { Side } from "../../../../data/models";
-import { NEUTRAL, type Scheme, type TeamPalette } from "../../../../data/teamColors";
+import type { TeamPalette } from "../../../../data/teamColors";
 import { beatScript, endsRight, hoopsEnds, restScript, REST_LENGTH, sameLineup, sameRest, type HoopsEnds, type Lineup, type RestSpec } from "../../../../data/theater/basketballBeats";
 import { basketballNext, isMarquee, restAfter, statusBetween, statusDuring, type BasketballUnit, type Said } from "../../../../data/theater/basketballFlow";
 import type { BasketballScene, BasketballTheaterState } from "../../../../data/theater/basketballScene";
@@ -56,11 +56,12 @@ import { basketballBridge, basketballCast, BasketballCelebration, BasketballThea
 import type { RigTrack } from "../../../../data/theater/rig";
 import { beatLeft, bridgeTracks, type BridgePlan } from "../../../../data/theater/theaterBridge";
 import { theaterLabels, type HitFigure, type TheaterPerson } from "../../../../data/theater/theaterNames";
+import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
 import { useSettings } from "../../../../state/settings";
 import { useColorScheme } from "../../../../state/theme";
 import { useChartMoment } from "../../core/moments";
 import { TheaterStage, type StageInputs } from "../../core/theater/TheaterStage";
-import { TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useTheaterFlip } from "../../core/theater/TheaterStatus";
+import { TheaterFlipButton, TheaterHeartbeat, TheaterStatusTag, useTheaterFlip, useWellHeight } from "../../core/theater/TheaterStatus";
 import { accentOf, drawBursts, TheaterType, teamPalette, type Ctx, type Size, type StageBurst } from "../../core/theater/theaterKit";
 import { useTheaterNames, type NamesPose } from "../../core/theater/useTheaterNames";
 import styles from "../../core/theater/TheaterWell.module.css";
@@ -154,7 +155,6 @@ class TheaterFollow {
 }
 
 const none = () => () => {};
-const NO_PEOPLE: Readonly<Record<string, TheaterPerson>> = {};
 const NOTHING: Live = { state: NO_PLAYS, possession: null, period: null, playing: false };
 
 function useTheaterState(feed: BasketballFeed | null, teams: Teams | null): Live {
@@ -163,11 +163,6 @@ function useTheaterState(feed: BasketballFeed | null, teams: Teams | null): Live
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const follow = useMemo(() => (feed && teams ? new TheaterFollow(feed, teams) : null), [feed, key]);
   return useSyncExternalStore(follow ? follow.subscribe : none, follow ? follow.state : () => NOTHING, () => NOTHING);
-}
-
-/** A team's paint (TheaterTeams.solid): its own color, or a gray for one with none. */
-function solid(color: string, scheme: Scheme): string {
-  return color === NEUTRAL || !color.startsWith("#") ? (scheme === "dark" ? "#b8b8b8" : "#808080") : color;
 }
 
 /** The rim the offense attacks: where Reduce Motion's bloom goes. */
@@ -278,7 +273,7 @@ export default function BasketballTheater({
   const [flipped, flip] = useTheaterFlip(eventId);
   const names = useMemo(() => ({ top: topTeam || topName, bottom: bottomTeam || bottomName }), [topTeam, topName, bottomTeam, bottomName]);
   const ends = useCallback((p: number | null | undefined) => hoopsEnds(p ?? gamePeriod, topIsHome, flipped), [gamePeriod, topIsHome, flipped]);
-  const [height, setHeight] = useState(0);
+  const height = useWellHeight(well);
   const [said, setSaid] = useState<Said | null>(null);
 
   // The running order (BasketballStage's showing, resting and told).
@@ -484,14 +479,6 @@ export default function BasketballTheater({
       s.dispose();
       stage.current = null;
     };
-  }, []);
-
-  useEffect(() => {
-    const el = well.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver((entries) => setHeight(entries[0]?.contentRect.height ?? 0));
-    ro.observe(el);
-    return () => ro.disconnect();
   }, []);
 
   useEffect(() => {

@@ -17,6 +17,7 @@ import { periodLabel } from "./format";
 import type { Fetcher } from "./http";
 import { arr, at, bool, has, num, str, type JSONValue } from "./json";
 import { parseMatchCompetition, type MatchCompetition } from "./soccerCompetition";
+import { PITCH_NAMES, PITCH_OFFICIAL } from "./mlb/pitchNames";
 import { baseballFielders, NO_FIELDERS, type BaseballFielders } from "./mlb/fielders";
 import { TheaterPeople, type TheaterPerson } from "./theater/theaterPeople";
 import type { Competitor, CSLive, ScoreEvent, Side, Sport } from "./models";
@@ -130,22 +131,6 @@ export interface Pitch {
   /** Null for a ball, a ball in play, or a strike ESPN doesn't explain (an automatic one). */
   readonly strike: StrikeKind | null;
 }
-
-/** MLB's own names for its pitch codes (Statcast's), preferred over ESPN's shorthand ("Four-seam FB", "Curve") (GameDetail.Pitch.official). */
-export const PITCH_OFFICIAL: Readonly<Record<string, string>> = {
-  FF: "Four-Seam Fastball", FA: "Fastball", FT: "Two-Seam Fastball", SI: "Sinker", FC: "Cutter",
-  SL: "Slider", ST: "Sweeper", SV: "Slurve", CU: "Curveball", KC: "Knuckle Curve", CS: "Slow Curve",
-  CH: "Changeup", FS: "Splitter", FO: "Forkball", SC: "Screwball", KN: "Knuckleball",
-  EP: "Eephus", PO: "Pitchout", IN: "Intentional Ball", UN: "Unknown",
-};
-
-/** The same, shortened for a tight row (GameDetail.Pitch.names). */
-export const PITCH_NAMES: Readonly<Record<string, string>> = {
-  FF: "Four-Seam", FA: "Fastball", FT: "Two-Seam", SI: "Sinker", FC: "Cutter", SL: "Slider",
-  ST: "Sweeper", SV: "Slurve", CU: "Curveball", KC: "Knuckle Curve", CS: "Slow Curve",
-  CH: "Changeup", FS: "Splitter", FO: "Forkball", SC: "Screwball", KN: "Knuckleball",
-  EP: "Eephus", PO: "Pitchout", IN: "Intentional Ball", UN: "Unknown",
-};
 
 /** A pitch's names, longest first: MLB's full name, short, and Statcast's code ("FF") (StrikeZoneView.names). */
 export function pitchNames(pitch: Pitch): readonly [string, string, string] {

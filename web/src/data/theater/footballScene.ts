@@ -1469,3 +1469,13 @@ export function isHome(teams: FootballTeams, letters: string): boolean | null {
   const away = teamKeys(teams.awayAbbreviation, teams.awayName ?? "").has(key);
   return home === away ? null : home;
 }
+
+/** Both depth charts, as ESPN sent them, read (`FootballDepthChart.from`); a side whose chart doesn't read is left out. */
+export function readCharts(raw: Readonly<Partial<Record<Side, JSONValue>>>): DepthCharts {
+  const charts: { top?: FootballDepthChart; bottom?: FootballDepthChart } = {};
+  for (const side of ["top", "bottom"] as const) {
+    const chart = raw[side] != null ? FootballDepthChart.from(raw[side]) : null;
+    if (chart) charts[side] = chart;
+  }
+  return charts;
+}
