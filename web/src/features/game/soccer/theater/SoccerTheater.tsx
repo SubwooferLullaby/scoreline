@@ -253,7 +253,6 @@ export default function SoccerTheater({
   useSlidePitch(state, scene, script);
   const dressed = useMemo(
     () => dress(kits, scheme),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kits, scheme],
   );
   // The attacking team: the moment's, or the one on the ball (home is the top team).
@@ -276,7 +275,6 @@ export default function SoccerTheater({
   );
   const labels = useMemo(
     () => theaterLabels(kits, scheme, { top: topTeam, bottom: bottomTeam }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kits, scheme, topTeam, bottomTeam],
   );
   useEffect(() => {

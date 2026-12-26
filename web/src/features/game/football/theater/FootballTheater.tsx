@@ -323,7 +323,6 @@ export default function FootballTheater({
   const idling = useIdleScript(idle);
   if (idle && idling) shownIdle.current = { idle, key: idleKey, script: idling };
   const yaw = play ? FieldFacing.yaw(play.offense, play.period, flipped) : 0;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const replayScript = useMemo(() => (play ? replayFor(play, yaw) : null), [play, yaw]);
   const script = replayScript ?? idling ?? FootballScript.rest(DEFAULT_REST);
   // The scoring slide lands with this replay's climax.
@@ -332,7 +331,6 @@ export default function FootballTheater({
   const offense: Side = play?.offense ?? idle?.offense ?? "top";
   const dressed = useMemo(
     () => dress(kits, scheme),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kits, scheme],
   );
   // Each side's look with the ball (the idle a replay takes over from may have the other's).
@@ -350,7 +348,6 @@ export default function FootballTheater({
   const cast = useMemo(() => footballCast(script, play, offense, people, play ? `${play.id}|${flipped}` : `idle|${idleKey}`), [script, play, offense, people, idleKey, flipped]);
   const tagLabels = useMemo(
     () => theaterLabels(kits, scheme, { top: topTeam || topName, bottom: bottomTeam || bottomName }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kits, scheme, topTeam, topName, bottomTeam, bottomName],
   );
   const names: StatusNames = useMemo(

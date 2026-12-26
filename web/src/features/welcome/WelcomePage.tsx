@@ -106,7 +106,6 @@ export function WelcomePage() {
   const reached = useRef(0);
   // What the pointer's on in the panel: a sport's row, a team's button.
   const [peek, setPeek] = useState<Peek | null>(null);
-  useEffect(() => setPeek(null), [step]);
 
   // Each step's heading takes focus, so a screen reader starts there.
   useEffect(() => {
@@ -116,6 +115,7 @@ export function WelcomePage() {
 
   const go = (to: number, viaKeyboard: boolean) => {
     setInstant(viaKeyboard);
+    setPeek(null);
     setIndex(Math.max(0, Math.min(STEPS.length - 1, to)));
   };
 

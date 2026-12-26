@@ -49,6 +49,7 @@ import {
 import { intersects } from "../../../../data/theater/theaterKit";
 import { figureOutline, type RigFigure } from "./rigFigure";
 import { statusTagSize } from "./TheaterStatus";
+import { fillTracked, HAS_FONT_STRETCH, measureTracked } from "./type";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -64,33 +65,9 @@ export interface Block {
   readonly draw: (ctx: Ctx) => void;
 }
 
-// The kit's type helpers, kept here (as the baseball theater keeps its own) so its chunk takes the tags without the football and soccer kit.
 /** SF's line box: the ascender and the whole line, as fractions of the font size. */
 const ASCENT = 0.952;
 const LINE = 1.19;
-const HAS_LETTER_SPACING = typeof CanvasRenderingContext2D !== "undefined" && "letterSpacing" in CanvasRenderingContext2D.prototype;
-const HAS_FONT_STRETCH = typeof CanvasRenderingContext2D !== "undefined" && "fontStretch" in CanvasRenderingContext2D.prototype;
-
-/** Letter-spaced text: the context's `letterSpacing` where the browser has it, else character by character. */
-function fillTracked(ctx: Ctx, text: string, x: number, y: number, tracking: number): void {
-  if (tracking === 0) {
-    ctx.fillText(text, x, y);
-    return;
-  }
-  if (HAS_LETTER_SPACING) {
-    ctx.letterSpacing = `${tracking}px`;
-    ctx.fillText(text, x, y);
-    ctx.letterSpacing = "0px";
-    return;
-  }
-  let cursor = x;
-  for (const ch of text) {
-    ctx.fillText(ch, cursor, y);
-    cursor += ctx.measureText(ch).width + tracking;
-  }
-}
-
-const measureTracked = (ctx: Ctx, text: string, tracking: number) => ctx.measureText(text).width + tracking * [...text].length;
 
 // MARK: - Type
 

@@ -17,6 +17,7 @@ import { TheaterBurst } from "../../../../data/theater/theaterKit";
 import type { Uniform } from "../../../../data/mlb/theaterTeams";
 import { criticalSpring, houseCurve, type FieldPoint, type Point } from "../../../../data/mlb/theaterField";
 import { hsb, mixHex, rgba, type RGB, type TheaterInk } from "../../mlb/theater/theaterInk";
+import { fillTracked, HAS_FONT_STRETCH, measureTracked } from "./type";
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -132,32 +133,6 @@ export interface Block {
   readonly width: number;
   readonly height: number;
   readonly draw: (ctx: Ctx) => void;
-}
-
-const HAS_LETTER_SPACING = typeof CanvasRenderingContext2D !== "undefined" && "letterSpacing" in CanvasRenderingContext2D.prototype;
-const HAS_FONT_STRETCH = typeof CanvasRenderingContext2D !== "undefined" && "fontStretch" in CanvasRenderingContext2D.prototype;
-
-/** Letter-spaced text: the context's `letterSpacing` where the browser has it, else character by character. */
-export function fillTracked(ctx: Ctx, text: string, x: number, y: number, tracking: number): void {
-  if (tracking === 0) {
-    ctx.fillText(text, x, y);
-    return;
-  }
-  if (HAS_LETTER_SPACING) {
-    ctx.letterSpacing = `${tracking}px`;
-    ctx.fillText(text, x, y);
-    ctx.letterSpacing = "0px";
-    return;
-  }
-  let cursor = x;
-  for (const ch of text) {
-    ctx.fillText(ch, cursor, y);
-    cursor += ctx.measureText(ch).width + tracking;
-  }
-}
-
-export function measureTracked(ctx: Ctx, text: string, tracking: number): number {
-  return ctx.measureText(text).width + tracking * [...text].length;
 }
 
 /** One run of type in a line: its text, font, color and tracking, measured. */

@@ -125,3 +125,10 @@ export function theaterInk(scheme: "light" | "dark"): TheaterInk {
     yellow,
   };
 }
+
+/** A hex color at an alpha. */
+export function withAlpha(hex: string, a: number): string {
+  if (!hex.startsWith("#") || hex.length < 7) return hex;
+  const v = Number.parseInt(hex.slice(1, 7), 16);
+  return rgba([(v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff], a);
+}

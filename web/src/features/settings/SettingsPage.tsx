@@ -2,7 +2,7 @@
  * Existing form components, appearance tokens and ordering controls are shared. */
 import { requestNotificationPermission } from "../../state/notifications";
 import { Reorder, useDragControls } from "motion/react";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
   FormSection,
@@ -175,13 +175,10 @@ export function MyTeams() {
 /** The enabled leagues in the user's order: drag the handle (a spring reorder), or ↑/↓ on a focused handle (instant). `footer`: a last row in the group. */
 export function YourSports({ footer = null }: { footer?: ReactNode } = {}) {
   const enabled = useSettings((s) => s.enabledLeagues);
-  const [order, setOrder] = useState(enabled);
-  const [dragging, setDragging] = useState(false);
+  // The order as dragged, until it drops; the settings' otherwise.
+  const [dragged, setDragged] = useState<readonly string[] | null>(null);
+  const order = dragged ?? enabled;
   const [announcement, setAnnouncement] = useState("");
-  // Follow the store, except mid-drag (the drag owns the order until it drops).
-  useEffect(() => {
-    if (!dragging) setOrder(enabled);
-  }, [enabled, dragging]);
 
   if (enabled.length === 0) {
     return footer ? (
@@ -204,18 +201,18 @@ export function YourSports({ footer = null }: { footer?: ReactNode } = {}) {
 
   return (
     <GroupBox label="Followed competitions, in order">
-      <Reorder.Group axis="y" values={[...order]} onReorder={setOrder} className={styles.order} as="ul">
+      <Reorder.Group axis="y" values={[...order]} onReorder={setDragged} className={styles.order} as="ul">
         {order.map((id) => {
           const league = leagueWithID(id);
           return league ? (
             <LeagueOrderRow
               key={id}
               league={league}
-              onDragStart={() => setDragging(true)}
+              onDragStart={() => setDragged(enabled)}
               onDragEnd={() => {
-                setDragging(false);
+                setDragged(null);
                 // Commit the drop: each league before the one now after it.
-                settings.set("enabledLeagues", order);
+                settings.set("enabledLeagues", [...order]);
               }}
               onKeyMove={(offset) => moveByKeyboard(id, offset)}
             />

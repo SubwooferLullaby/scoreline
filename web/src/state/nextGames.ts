@@ -64,7 +64,6 @@ export function useRecentLeagues(followed: readonly FollowedTeam[]): readonly st
     })),
   });
   const key = queries.map((q) => (q.data ?? NONE).join(",")).join("|");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => (key.replaceAll("|", ",") ? [...new Set(key.split(/[|,]/).filter(Boolean))].sort() : NONE), [key]);
 }
 

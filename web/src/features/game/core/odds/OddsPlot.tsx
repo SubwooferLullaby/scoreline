@@ -262,7 +262,7 @@ function Head({ data, layout, lines, live, ink }: { data: OddsChartData; layout:
   useLayoutEffect(() => {
     state.current.labelGlide = null;
     paint(performance.now());
-  }, [layout.plot.width, layout.plot.height, layout.labelWidth, ink, lines]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [layout.plot.width, layout.plot.height, layout.labelWidth, ink, lines]);
 
   useLayoutEffect(() => () => cancelAnimationFrame(state.current.raf), []);
 

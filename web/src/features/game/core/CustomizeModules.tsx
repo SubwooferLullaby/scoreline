@@ -36,16 +36,13 @@ export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: Cu
   const layout: ModuleLayout = { folded, hidden: hiddenKeys, order };
   // The Mac's list: every module the sport's pages can show, the timeline on every ESPN sport's.
   const rows = customizeRows(ref, layout);
-  const [drawn, setDrawn] = useState<readonly string[]>(rows.map((r) => r.id));
-  const [dragging, setDragging] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const titleID = useId();
   const sheet = useRef<HTMLDivElement>(null);
-  const rowKey = rows.map((r) => r.id).join();
-  // Follow the settings, except mid-drag (the drag owns the order until it drops).
-  useEffect(() => {
-    if (!dragging) setDrawn(rowKey.split(","));
-  }, [rowKey, dragging]);
+  const saved: readonly string[] = rows.map((r) => r.id);
+  // The order as dragged, until it drops; the settings' otherwise.
+  const [dragged, setDragged] = useState<readonly string[] | null>(null);
+  const drawn = dragged ?? saved;
 
   const close = () => {
     onClose();
@@ -85,7 +82,7 @@ export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: Cu
           {page} Game Pages
         </h2>
         <p className={styles.subtitle}>What shows on every {page} game, and in what order.</p>
-        <Reorder.Group axis="y" values={[...drawn]} onReorder={setDrawn} className={styles.rows} as="ul">
+        <Reorder.Group axis="y" values={[...drawn]} onReorder={setDragged} className={styles.rows} as="ul">
           {drawn.map((id) => {
             const row = byID.get(id as CustomizeRow["id"]);
             return row ? (
@@ -94,10 +91,10 @@ export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: Cu
                 row={row}
                 shown={!isHidden(layout, row.id, kind)}
                 onShown={(on) => settings.setModules((l) => hide(l, row.id, kind, !on))}
-                onDragStart={() => setDragging(true)}
+                onDragStart={() => setDragged(saved)}
                 onDragEnd={() => {
-                  setDragging(false);
-                  if (drawn.join() !== rowKey) save(drawn);
+                  setDragged(null);
+                  if (drawn.join() !== saved.join()) save(drawn);
                 }}
                 onKeyMove={(offset) => moveByKeyboard(id, offset)}
               />

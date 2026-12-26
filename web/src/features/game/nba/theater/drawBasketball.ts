@@ -19,9 +19,9 @@ import { TheaterTagLayout, type TagFrame, type TheaterSpots } from "../../../../
 import { BasketballScript, basketballStamp, Hoops, view, type Player } from "../../../../data/theater/basketballScript";
 import { gait, keyed, mix, over, remainder, Rig, rigArm, rigPose, RigPoses, RigTrack, skeleton, vec, type RigPose, type RigVector } from "../../../../data/theater/rig";
 import { bridgeGhosts, bridgeMix, bridgePose, type FrameBridge } from "../../../../data/theater/theaterBridge";
-import { FieldProjection } from "../../core/theater/fieldProjection";
+import { TurnedProjection } from "../../core/theater/fieldProjection";
 import { drawFigure, figureInks, grip, RigLens, rigFigure, type RigFigure } from "../../core/theater/rigFigure";
-import { hsb, rgba, type RGB, type TheaterInk } from "../../mlb/theater/theaterInk";
+import { hsb, rgba, withAlpha, type RGB, type TheaterInk } from "../../mlb/theater/theaterInk";
 import { drawStems, drawTags, tagRing, type Stems } from "../../core/theater/theaterTags";
 import {
   accentOf,
@@ -34,9 +34,7 @@ import {
   drawTrail,
   ellipse,
   FONT,
-  fillTracked,
   LINE,
-  measureTracked,
   primary,
   run,
   runsWidth,
@@ -46,6 +44,7 @@ import {
   type Ctx,
   type Size,
 } from "../../core/theater/theaterKit";
+import { fillTracked, measureTracked } from "../../core/theater/type";
 
 /** The two teams on the court, always told apart at a glance. */
 export interface BasketballTeams {
@@ -56,43 +55,13 @@ export interface BasketballTeams {
 // MARK: - Projection
 
 /** The court through the camera (HoopProjection): the ballpark's dimetric projection, turned by the yaw, with figures true to the rim. */
-export class HoopProjection {
-  readonly f: FieldProjection;
-  readonly yaw: number;
+export class HoopProjection extends TurnedProjection {
   /** A player standing, in points. */
-  readonly figure: number;
-  private readonly c: number;
-  private readonly s: number;
-
-  constructor(size: Size, camera: CameraFrame, yaw: number) {
-    this.f = new FieldProjection(size, camera);
-    this.yaw = yaw;
-    this.figure = Math.max(Hoops.ground * this.f.scale, 7);
-    this.c = Math.cos(yaw);
-    this.s = Math.sin(yaw);
-  }
-
-  point(p: Point, z = 0): Point {
-    const { f, c, s } = this;
-    const vx = p.x * c + p.y * s;
-    const vy = -p.x * s + p.y * c;
-    return { x: f.size.width / 2 + (vx - f.camera.x) * f.scale, y: f.size.height / 2 - (vy * 0.5 + z * 0.82 - f.camera.y) * f.scale };
-  }
-
-  at(p: FieldPoint): Point {
-    return this.point(p, p.z);
-  }
+  readonly figure = Math.max(Hoops.ground * this.scale, 7);
 
   /** Depth into the view (further is larger): what's drawn first. */
   depth(p: Point): number {
     return view(p, this.yaw).y;
-  }
-
-  get size(): Size {
-    return this.f.size;
-  }
-  get scale(): number {
-    return this.f.scale;
   }
 
   /** The court's lens (RigLens.init(_: HoopProjection, at:)): the gridiron's dimetric view at the hoops' figure height. */
@@ -243,13 +212,6 @@ function polylines(ctx: Ctx, h: HoopProjection, list: readonly Polyline[]): void
       else ctx.lineTo(q.x, q.y);
     });
   }
-}
-
-/** A hex color at an alpha. */
-function withAlpha(hex: string, a: number): string {
-  if (!hex.startsWith("#") || hex.length < 7) return hex;
-  const v = Number.parseInt(hex.slice(1, 7), 16);
-  return rgba([(v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff], a);
 }
 
 /**

@@ -41,3 +41,41 @@ export class FieldProjection {
     return this.point(p, p.z);
   }
 }
+
+/** The same view of a ground turned by a yaw first (GridProjection, HoopProjection): a field that faces the way the play goes. */
+export class TurnedProjection {
+  readonly f: FieldProjection;
+  protected readonly c: number;
+  protected readonly s: number;
+
+  constructor(
+    size: Size,
+    camera: CameraFrame,
+    readonly yaw: number,
+  ) {
+    this.f = new FieldProjection(size, camera);
+    this.c = Math.cos(yaw);
+    this.s = Math.sin(yaw);
+  }
+
+  point(p: Point, z = 0): Point {
+    const { f, c, s } = this;
+    const vx = p.x * c + p.y * s;
+    const vy = -p.x * s + p.y * c;
+    return { x: f.size.width / 2 + (vx - f.camera.x) * f.scale, y: f.size.height / 2 - (vy * 0.5 + z * 0.82 - f.camera.y) * f.scale };
+  }
+
+  at(p: FieldPoint): Point {
+    return this.point(p, p.z);
+  }
+
+  get size(): Size {
+    return this.f.size;
+  }
+  get camera(): CameraFrame {
+    return this.f.camera;
+  }
+  get scale(): number {
+    return this.f.scale;
+  }
+}

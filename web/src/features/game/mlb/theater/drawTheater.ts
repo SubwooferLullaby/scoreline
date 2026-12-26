@@ -27,6 +27,7 @@ import { drawFigure, figureInks, grip, RigLens, rigFigure, type RigFigure } from
 import { drawStems, drawTags, tagRing, type Stems } from "../../core/theater/theaterTags";
 import { TheaterTagLayout, type HitFigure, type TagFrame, type TheaterSpots } from "../../../../data/theater/theaterNames";
 import type { CameraFrame, Rect } from "../../../../data/mlb/playCamera";
+import { fillTracked, HAS_FONT_STRETCH, measureTracked } from "../../core/theater/type";
 import { rgba, type TheaterInk } from "./theaterInk";
 
 // The projection lives on its own so the football theater can share it without this drawing module.
@@ -259,33 +260,6 @@ export interface Block {
   readonly height: number;
   readonly draw: (ctx: Ctx) => void;
 }
-
-const HAS_LETTER_SPACING = typeof CanvasRenderingContext2D !== "undefined" && "letterSpacing" in CanvasRenderingContext2D.prototype;
-
-/** Letter-spaced text: the context's `letterSpacing` where the browser has it, else character by character. */
-function fillTracked(ctx: Ctx, text: string, x: number, y: number, tracking: number): void {
-  if (tracking === 0) {
-    ctx.fillText(text, x, y);
-    return;
-  }
-  if (HAS_LETTER_SPACING) {
-    ctx.letterSpacing = `${tracking}px`;
-    ctx.fillText(text, x, y);
-    ctx.letterSpacing = "0px";
-    return;
-  }
-  let cursor = x;
-  for (const ch of text) {
-    ctx.fillText(ch, cursor, y);
-    cursor += ctx.measureText(ch).width + tracking;
-  }
-}
-
-function measureTracked(ctx: Ctx, text: string, tracking: number): number {
-  return ctx.measureText(text).width + tracking * [...text].length;
-}
-
-const HAS_FONT_STRETCH = typeof CanvasRenderingContext2D !== "undefined" && "fontStretch" in CanvasRenderingContext2D.prototype;
 
 /** Text or glyph color that stays legible on a filled mark (Viz.ink(on:)). */
 const inkOn = (hex: string) => (luminance(hex) > 0.6 ? "rgb(0 0 0 / 0.8)" : "#fff");

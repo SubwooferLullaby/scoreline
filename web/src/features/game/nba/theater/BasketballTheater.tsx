@@ -448,7 +448,6 @@ export default function BasketballTheater({
   useSlideCourt(marquee ? play : null, marquee ? script : null);
   const dressed = useMemo(
     () => dress(kits, scheme),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kits, scheme],
   );
   const offense: Side = script.side ?? possession ?? "top";
@@ -466,7 +465,6 @@ export default function BasketballTheater({
   const cast = useMemo(() => basketballCast(script, play, people, castScope), [script, play, people, castScope]);
   const tagLabels = useMemo(
     () => theaterLabels(kits, scheme, names),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kits, scheme, names],
   );
   const heartbeat = (feed ? live.playing : true) && state.heard != null;

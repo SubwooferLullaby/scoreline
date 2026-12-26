@@ -482,7 +482,6 @@ export function PlayTheater({
   const side: Side = frozenBeat?.beat ? battingSide(frozenBeat.beat, batting) : play ? (play.batting ?? batting ?? "top") : beat ? battingSide(beat.beat, batting) : last ? battingSide(last, batting) : (batting ?? "top");
   const teams = useMemo(
     () => theaterTeams(kits, scheme, side),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kits, scheme, side],
   );
   const ink = useMemo(() => theaterInk(scheme), [scheme]);
@@ -528,7 +527,6 @@ export function PlayTheater({
   // The names over the figures: who each one is in the script drawn (the play's own men, a beat's, the game as it stands now).
   const labels = useMemo(
     () => theaterLabels(kits, scheme, { top: topTeam, bottom: bottomTeam }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [kits, scheme, topTeam, bottomTeam],
   );
   const runnerIDs = situation?.runnerIDs ?? NO_RUNNERS;

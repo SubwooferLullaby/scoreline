@@ -91,7 +91,6 @@ export function useBaseballPage(game: GameContext): SportPage {
       batterID: s.batter == null ? (d?.batterID ?? null) : s.batterID,
       pitcherID: s.pitcher == null ? (d?.pitcherID ?? null) : s.pitcherID,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed.situation, game.raw.detail.baseball]);
   // Broadcasting: the diamond after the last told play (the presented detail's).
   const broadcast = game.broadcast;
@@ -107,7 +106,6 @@ export function useBaseballPage(game: GameContext): SportPage {
     if (broadcast) return detail.battedBalls;
     const known = new Set(detail.battedBalls.map((b) => b.id));
     return [...detail.battedBalls, ...feed.battedBalls.filter((b) => !known.has(b.id))];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [broadcast, detail.battedBalls, feed.battedBalls]);
 
   // The theater: the lane's last play once it has one, else the full load's.

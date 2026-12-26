@@ -18,10 +18,10 @@ import { gait, keyed, mix, over, Rig, rigArm, rigPose, RigPoses, RigTrack, vec, 
 import { bridgeGhosts, bridgeMix, bridgePose, type FrameBridge } from "../../../../data/theater/theaterBridge";
 import { Pace } from "../../../../data/theater/theaterKit";
 import { TheaterTagLayout, type HitFigure, type TagFrame, type TheaterSpots } from "../../../../data/theater/theaterNames";
-import { FieldProjection } from "../../core/theater/fieldProjection";
+import { TurnedProjection } from "../../core/theater/fieldProjection";
 import { drawFigure, figureInks, grip, RigLens, rigFigure, type RigFigure } from "../../core/theater/rigFigure";
 import { drawStems, drawTags, tagRing, type Stems, type TagBall } from "../../core/theater/theaterTags";
-import { hsb, rgba, type TheaterInk } from "../../mlb/theater/theaterInk";
+import { hsb, rgba, withAlpha, type TheaterInk } from "../../mlb/theater/theaterInk";
 import {
   accentOf,
   ASCENT,
@@ -34,10 +34,8 @@ import {
   drawTrail,
   ellipse,
   FONT,
-  fillTracked,
   glow,
   LINE,
-  measureTracked,
   primary,
   run,
   runsWidth,
@@ -48,6 +46,7 @@ import {
   type Ctx,
   type Size,
 } from "../../core/theater/theaterKit";
+import { fillTracked, measureTracked } from "../../core/theater/type";
 
 /** The two teams on the field, always told apart at a glance. */
 export interface FootballTeams {
@@ -64,39 +63,7 @@ export interface EndZone {
 // MARK: - Projection
 
 /** The field's projection through the camera at a yaw (GridProjection): the ground turned, then FieldProjection's dimetric view. */
-export class GridProjection {
-  readonly f: FieldProjection;
-  readonly yaw: number;
-  private readonly c: number;
-  private readonly s: number;
-
-  constructor(size: Size, camera: CameraFrame, yaw: number) {
-    this.f = new FieldProjection(size, camera);
-    this.yaw = yaw;
-    this.c = Math.cos(yaw);
-    this.s = Math.sin(yaw);
-  }
-
-  point(p: Point, z = 0): Point {
-    const { f, c, s } = this;
-    const vx = p.x * c + p.y * s;
-    const vy = -p.x * s + p.y * c;
-    return { x: f.size.width / 2 + (vx - f.camera.x) * f.scale, y: f.size.height / 2 - (vy * 0.5 + z * 0.82 - f.camera.y) * f.scale };
-  }
-
-  at(p: FieldPoint): Point {
-    return this.point(p, p.z);
-  }
-
-  get size(): Size {
-    return this.f.size;
-  }
-  get camera(): CameraFrame {
-    return this.f.camera;
-  }
-  get scale(): number {
-    return this.f.scale;
-  }
+export class GridProjection extends TurnedProjection {
   get figure(): number {
     return this.f.figure;
   }
@@ -317,13 +284,6 @@ function drawPosts(ctx: Ctx, f: GridProjection, ink: TheaterInk): void {
   ctx.stroke();
   ctx.lineCap = "butt";
   ctx.lineJoin = "miter";
-}
-
-/** A hex color at an alpha. */
-function withAlpha(hex: string, a: number): string {
-  if (!hex.startsWith("#") || hex.length < 7) return hex;
-  const v = Number.parseInt(hex.slice(1, 7), 16);
-  return rgba([(v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff], a);
 }
 
 // MARK: - Poses

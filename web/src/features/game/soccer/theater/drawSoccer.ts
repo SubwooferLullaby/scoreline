@@ -30,10 +30,8 @@ import {
   drawBall,
   ellipse,
   FONT,
-  fillTracked,
   glow,
   LINE,
-  measureTracked,
   primary,
   run,
   drawRuns,
@@ -45,6 +43,7 @@ import {
   type Ctx,
   type Size,
 } from "../../core/theater/theaterKit";
+import { fillTracked, measureTracked } from "../../core/theater/type";
 
 /** The two teams on the pitch, always told apart at a glance (dressed by the baseball theater's rule: `dress`). */
 export interface SoccerTeams {

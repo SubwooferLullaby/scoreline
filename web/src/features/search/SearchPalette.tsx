@@ -56,7 +56,7 @@ export default function SearchPalette() {
   const [query, setQuery] = useState(initialQuery);
   const [scope, setScope] = useState<Scope>("all");
   const [parent, setParent] = useState<SearchDoc | null>(null);
-  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<{ readonly key: string | null; readonly search: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const listID = useId();
@@ -90,12 +90,12 @@ export default function SearchPalette() {
   }, [parent, query, typed, index, scope, remote.data]);
   const flat = useMemo(() => groups.flatMap((g) => g.hits), [groups]);
 
-  // The row you're on stays the row you're on as results arrive; else the first.
+  // The row you're on stays the row you're on as results arrive; else, and for a new search, the first.
+  const search = JSON.stringify([typed, scope, parent?.key ?? null]);
+  const activeKey = chosen?.search === search ? chosen.key : null;
   const activeIndex = Math.max(0, activeKey ? flat.findIndex((h) => h.doc.key === activeKey) : 0);
   const active = flat[activeIndex] ?? null;
-  const setActive = useCallback((i: number) => setActiveKey(flat[i]?.doc.key ?? null), [flat]);
-  // A new query starts at the top.
-  useEffect(() => setActiveKey(null), [typed, scope, parent]);
+  const setActive = useCallback((i: number) => setChosen({ key: flat[i]?.doc.key ?? null, search }), [flat, search]);
 
   // Resting on a result loads its page's code.
   useEffect(() => {
