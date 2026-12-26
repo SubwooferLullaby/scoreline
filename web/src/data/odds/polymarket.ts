@@ -19,6 +19,7 @@ import { d, s } from "../profiles/read";
 
 const GAMMA = "https://gamma-api.polymarket.com";
 const CLOB = "https://clob.polymarket.com";
+const DATA = "https://data-api.polymarket.com";
 export const SOCKET = "wss://ws-subscriptions-clob.polymarket.com/ws/market";
 
 /** Polymarket's series per ESPN league path (Gamma's `/sports`, verified 2026-10-28; eng.2 and the World Cup from `/sports` only). */
@@ -53,11 +54,15 @@ export const listingURL = (series: number, date: string) => `${GAMMA}/events?ser
 export const marketURL = (slug: string) => `${GAMMA}/markets/slug/${encodeURIComponent(slug)}`;
 /** The whole event (soccer's three moneyline markets; the fallback elsewhere). */
 export const eventURL = (slug: string) => `${GAMMA}/events/slug/${encodeURIComponent(slug)}`;
-/** A token's price history, one point a minute (`fidelity` minutes), bounded to whole minutes so repeats hit caches. */
-export function historyURL(token: string, from: number, to: number, fidelity = 1): string {
+/**
+ * A token's price history, bounded to whole minutes so repeats hit caches. No
+ * spacing asked for, so Polymarket answers with the densest it still has: a
+ * point a minute for the last week, then one every five (within `GAP`).
+ */
+export function historyURL(token: string, from: number, to: number): string {
   const start = Math.floor(from / 60_000) * 60;
   const end = Math.ceil(to / 60_000) * 60;
-  return `${CLOB}/prices-history?market=${token}&startTs=${start}&endTs=${end}&fidelity=${fidelity}`;
+  return `${DATA}/v2/prices-history?token_id=${token}&start=${start}&end=${end}`;
 }
 export const midpointURL = (token: string) => `${CLOB}/midpoint?token_id=${token}`;
 /** Where "Polymarket ↗" goes. */
@@ -336,12 +341,12 @@ export interface PricePoint {
   readonly p: number;
 }
 
-/** `prices-history` → points in time order, one per moment. */
+/** `prices-history` → points in time order, one per moment. The recorded games are in the shape of the endpoint it replaced (`history`, `t`, `p`; retired December 2026). */
 export function parseHistory(json: JSONValue): PricePoint[] {
   const out: PricePoint[] = [];
-  for (const h of arr(at(json, "history"))) {
-    const t = num(at(h, "t"));
-    const p = num(at(h, "p"));
+  for (const h of [...arr(at(json, "data")), ...arr(at(json, "history"))]) {
+    const t = num(at(h, "timestamp")) ?? num(at(h, "t"));
+    const p = num(at(h, "price")) ?? num(at(h, "p"));
     if (t == null || p == null || p < 0 || p > 1) continue;
     out.push({ t: t * 1000, p });
   }

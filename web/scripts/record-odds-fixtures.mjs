@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "test", "fixtures", "odds");
 const UA = "Scoreline/1.0 (web fixtures; +https://github.com/SubwooferLullaby/scoreline)";
 const GAMMA = "https://gamma-api.polymarket.com";
-const CLOB = "https://clob.polymarket.com";
+const DATA = "https://data-api.polymarket.com";
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
 
 async function get(url) {
@@ -87,10 +87,10 @@ async function game({ name, sport, path, espnID, series, date, slug, from, to, t
 
   const histories = {};
   for (const token of tokens) {
-    const h = await get(`${CLOB}/prices-history?market=${token}&startTs=${unix(from)}&endTs=${unix(to)}&fidelity=1`);
+    const h = await get(`${DATA}/v2/prices-history?token_id=${token}&start=${unix(from)}&end=${unix(to)}`);
     histories[token] = { history: h.history };
   }
-  await save(`pm-${name}-history.json`, { histories }, `${CLOB}/prices-history?market=<token>&startTs=${unix(from)}&endTs=${unix(to)}&fidelity=1`);
+  await save(`pm-${name}-history.json`, { histories }, `${DATA}/v2/prices-history?token_id=<token>&start=${unix(from)}&end=${unix(to)}`);
 
   const summary = await get(`${ESPN}/${path}/summary?event=${espnID}`);
   await save(`espn-${name}-summary.json`, trimSummary(summary, sport), `${ESPN}/${path}/summary?event=${espnID}`);

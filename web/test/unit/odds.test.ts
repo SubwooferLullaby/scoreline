@@ -18,6 +18,8 @@ import {
   displayed,
   dollars,
   EMPTY_QUOTE,
+  GAP,
+  historyURL,
   isMainEvent,
   percent,
   quote,
@@ -162,6 +164,15 @@ describe("the market", () => {
 });
 
 describe("prices", () => {
+  it("reads the Data API's price history: five-minute points for an older game, near enough that its line doesn't break", () => {
+    expect(historyURL("T", Date.parse("2026-10-27T00:00:30Z"), Date.parse("2026-10-27T03:00:30Z"))).toBe("https://data-api.polymarket.com/v2/prices-history?token_id=T&start=1793059200&end=1793070060");
+    const points = parseHistory(fixture("odds/pm-history-v2.json"));
+    expect(points).toHaveLength(47);
+    expect(points[0]).toEqual({ t: 1793053800_000, p: 0.415 });
+    expect(points.at(-1)!.p).toBe(0);
+    expect(points.slice(1).every((x, i) => x.t > points[i]!.t && x.t - points[i]!.t <= GAP)).toBe(true);
+  });
+
   it("parses a token's history into time order (148 points through the game, 0.405 before tip-off to 0.9995 at the end)", () => {
     const h = parseHistory(nbaHistory.histories[WARRIORS]);
     expect(h.length).toBeGreaterThanOrEqual(148);

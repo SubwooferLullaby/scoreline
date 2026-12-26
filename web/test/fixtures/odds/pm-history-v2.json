@@ -1,0 +1,246 @@
+{
+ "_source": "https://data-api.polymarket.com/v2/prices-history?token_id=<token>&start=1793053800&end=1793077200",
+ "data": [
+  {
+   "timestamp": 1793053800,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793054100,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793054400,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793054700,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793055000,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793055300,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793055600,
+   "price": 0.405,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793055900,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793056200,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793056500,
+   "price": 0.415,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793056800,
+   "price": 0.505,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793057100,
+   "price": 0.645,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793057400,
+   "price": 0.655,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793057700,
+   "price": 0.595,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793058000,
+   "price": 0.615,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793058300,
+   "price": 0.615,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793058600,
+   "price": 0.655,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793058900,
+   "price": 0.725,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793059200,
+   "price": 0.735,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793059500,
+   "price": 0.725,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793059800,
+   "price": 0.685,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793060100,
+   "price": 0.705,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793060400,
+   "price": 0.705,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793060700,
+   "price": 0.705,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793061000,
+   "price": 0.695,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793061300,
+   "price": 0.785,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793061600,
+   "price": 0.685,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793061900,
+   "price": 0.645,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793062200,
+   "price": 0.405,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793062500,
+   "price": 0.495,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793062800,
+   "price": 0.435,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793063100,
+   "price": 0.425,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793063400,
+   "price": 0.575,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793063700,
+   "price": 0.735,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793064000,
+   "price": 0.47,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793064300,
+   "price": 0.805,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793064600,
+   "price": 0.775,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793064900,
+   "price": 0.435,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793065200,
+   "price": 0.31,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793065500,
+   "price": 0.315,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793065800,
+   "price": 0.375,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793066100,
+   "price": 0.165,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793066400,
+   "price": 0.005,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793066700,
+   "price": 0.0005,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793067000,
+   "price": 0.0005,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793067300,
+   "price": 0.0005,
+   "resolution_seconds": 300
+  },
+  {
+   "timestamp": 1793067600,
+   "price": 0.0,
+   "resolution_seconds": 0
+  }
+ ],
+ "pagination": {
+  "limit": 10000,
+  "offset": 0,
+  "has_more": false,
+  "next_cursor": null
+ }
+}

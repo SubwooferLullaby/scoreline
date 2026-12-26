@@ -133,7 +133,8 @@ const board = await getJSON("https://site.api.espn.com/apis/site/v2/sports/footb
 | `ifsc.results.info` | `/api/v1/` | the Worker adds the `Referer` the service requires |
 | `statsapi.mlb.com` | `/api/` | Statcast |
 | `gamma-api.polymarket.com` | `/events`, `/markets/slug/` | Direct (CORS `*`). Win Probability's odds: a league's day without its markets (`include_markets=false`), a game's moneyline by slug |
-| `clob.polymarket.com` | `/prices-history`, `/midpoint` | Direct. A token's history, and the midpoint when the socket can't connect |
+| `clob.polymarket.com` | `/midpoint` | Direct. A token's midpoint when the socket can't connect |
+| `data-api.polymarket.com` | `/v2/prices-history` | Direct. A token's price history: a point a minute for the last week, then one every five |
 | `www.fotmob.com` | `/api/data/search/suggest`, `/api/data/teams` | soccer photos, injuries and the current coach (FotMob.swift): enrichment only |
 | `www.youtube.com` | `/@WorldClimbing/live`, `/@WorldClimbing/streams`, exactly (`paths`) | World Climbing's stream on now or next, and its scheduled streams (ClimbingBroadcast.swift, ScheduleProvider `Streams`). Pages, not an API (about 1.3 MB each): asked in English (`Accept-Language: en-US`, the parsers read YouTube's English), with the proxy's own user agent and no cookies. A consent or bot page in their place reads as no answer, never as "nothing scheduled" |
 | `decapi.me` | `/twitch/uptime/`, `/twitch/title/`, `/twitch/game/`, `/twitch/avatar/`, each then a Twitch login (`paths`) | a CS2 co-streamer's Twitch status and avatar as plain text, keyless (CoStream.swift); the owner approved it |

@@ -172,9 +172,9 @@ export function OddsPreview() {
         if (u.pathname === "/events") return recorded.listing;
         if (u.pathname.startsWith("/markets/slug/")) return recorded.market;
         if (u.pathname.startsWith("/events/slug/")) return recorded.event;
-        if (u.pathname === "/prices-history") {
-          const token = u.searchParams.get("market") ?? "";
-          const from = Number(u.searchParams.get("startTs")) * 1000;
+        if (u.pathname === "/v2/prices-history") {
+          const token = u.searchParams.get("token_id") ?? "";
+          const from = Number(u.searchParams.get("start")) * 1000;
           const now = clock();
           return { history: (recorded.histories[token]?.history ?? []).filter((x) => x.t * 1000 >= from && x.t * 1000 <= now) };
         }

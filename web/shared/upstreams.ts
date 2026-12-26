@@ -158,11 +158,19 @@ export const UPSTREAMS: readonly Upstream[] = [
     fallback: SHORT,
   },
   {
-    // Polymarket's order book: a token's price history and its midpoint (the fallback when the socket can't connect).
+    // Polymarket's order book: a token's midpoint (the fallback when the socket can't connect).
     host: "clob.polymarket.com",
-    prefixes: ["/prices-history", "/midpoint"],
+    prefixes: ["/midpoint"],
     direct: true,
-    rules: [[/^\/(prices-history|midpoint)$/, LIVE]],
+    rules: [[/^\/midpoint$/, LIVE]],
+    fallback: LIVE,
+  },
+  {
+    // Polymarket's Data API: a token's price history (the order book's own was retired in December 2026).
+    host: "data-api.polymarket.com",
+    prefixes: ["/v2/prices-history"],
+    direct: true,
+    rules: [[/^\/v2\/prices-history$/, LIVE]],
     fallback: LIVE,
   },
   {
