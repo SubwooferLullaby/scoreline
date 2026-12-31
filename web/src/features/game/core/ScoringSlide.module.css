@@ -39,6 +39,15 @@
   pointer-events: none;
 }
 
+/* The bar in the header's row (DockedScorebar.module.css): the slide follows it up. */
+@container game (min-width: 38rem) {
+  :global([data-lifted="true"]) .dockSlot {
+    z-index: 32;
+    top: calc(-2 * var(--pt));
+    margin-block: calc(-160 * var(--pt)) calc(160 * var(--pt));
+  }
+}
+
 .dockHost {
   position: absolute;
   left: calc(10 * var(--pt));

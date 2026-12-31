@@ -20,6 +20,8 @@ import { playCast } from "../../../../data/mlb/playNames";
 import type { TheaterState } from "../../../../data/mlb/playScene";
 import { theaterTeams, type TheaterKits } from "../../../../data/mlb/theaterTeams";
 import type { ScoreEvent, Side } from "../../../../data/models";
+import { sampleView } from "../../../../data/theater/instantReplay";
+import { DIAMOND_REPLAYS } from "../../../../data/theater/instantReplayRules";
 import { TheaterDirector } from "../../../../data/theater/theaterDirector";
 import { theaterLabels, type TheaterPerson } from "../../../../data/theater/theaterNames";
 import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
@@ -65,6 +67,9 @@ export interface BaseballDirectedProps {
 
 const NO_NAMES: Readonly<Record<string, string>> = {};
 const NO_RUNNERS: readonly [string | null, string | null, string | null] = [null, null, null];
+
+/** An instant replay's: the play without its type. */
+const NO_LABELS: Labels = { pitch: null, stamp: null, banner: null };
 
 /** What the tag says, and in whose color. */
 interface Said {
@@ -127,7 +132,7 @@ export default function BaseballDirected({
   useSlideDirected("plate", cues, (id) => (state?.play?.id === id ? (state.play.measured?.batted ?? null) : null));
   const scheme = useColorScheme();
   const reduceMotion = useReducedMotion();
-  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director);
+  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director, DIAMOND_REPLAYS);
   const [said, report] = useSaid<Said | null>(null, saidKey);
 
   const teamsBy = useMemo(
@@ -143,12 +148,19 @@ export default function BaseballDirected({
   useEffect(() => {
     // The type, laid out once per clip, size and point.
     let labels: { key: unknown; size: string; value: Labels } | null = null;
-    stage.current?.update((ctx, size, pt, _wall, T) => {
-      const chain = director.chain;
-      chain.sample(T, scratch);
+    stage.current?.update((ctx, size, pt, view, T, primary = true) => {
+      const { chain } = view;
+      sampleView(view, T, scratch);
       const drawn = diamondFrame(chain, scratch, size);
       if (!drawn) return;
       const { clip, t, world } = drawn;
+      if (view.replay) {
+        const g = new FieldProjection(size, world.camera);
+        drawField(ctx, g, ink);
+        drawFrame(ctx, g, { scene: clip.scene, script: clip.script, t, teams: teamsBy[clip.batting], ink, labels: NO_LABELS, tags: null, world });
+        if (primary) report({ text: view.replay.words, side: null });
+        return;
+      }
       const baked = chain.plans[scratch.plan]!;
       const plan = baked.plan;
       const placement = plan.placements[drawn.placement]!;
@@ -178,7 +190,7 @@ export default function BaseballDirected({
       }
       drawField(ctx, f, ink);
       drawFrame(ctx, f, { scene: clip.scene, script: clip.script, t, teams, ink, labels: labels.value, tags, world });
-      report(saying);
+      if (primary) report(saying);
     }, reduceMotion);
   }, [director, stage, report, scratch, shown, teamsBy, ink, holding, fielders, people, numbers, tagLabels, nameTags, heard, reduceMotion]);
 

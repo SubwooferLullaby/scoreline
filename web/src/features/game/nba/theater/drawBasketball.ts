@@ -19,6 +19,7 @@ import { TheaterTagLayout, type TagFrame, type TheaterSpots } from "../../../../
 import { BasketballScript, basketballStamp, Hoops, view, type Player } from "../../../../data/theater/basketballScript";
 import { gait, keyed, mix, over, remainder, Rig, rigArm, rigPose, RigPoses, RigTrack, skeleton, vec, type RigPose, type RigVector } from "../../../../data/theater/rig";
 import { bridgeGhosts, bridgeMix, bridgePose, type FrameBridge } from "../../../../data/theater/theaterBridge";
+import { drawBasketball, flightTurn } from "../../core/theater/balls";
 import { TurnedProjection } from "../../core/theater/fieldProjection";
 import { drawFigure, figureInks, grip, RigLens, rigFigure, type RigFigure } from "../../core/theater/rigFigure";
 import { hsb, rgba, withAlpha, type RGB, type TheaterInk } from "../../mlb/theater/theaterInk";
@@ -1103,9 +1104,9 @@ export function drawBasketballFrame(ctx: Ctx, h: HoopProjection, input: FrameInp
   const motion: BasketMotion = { net: script.net, rimHit: script.rimHit, rimStrength: script.rimStrength, t };
   for (const end of [-1, 1]) drawBasket(ctx, h, ink, end, false, motion);
   drawPlayers(ctx, h, input, figures, stems);
-  if (ball?.inHoop) drawBall(ctx, h, input, ball.point);
+  if (ball?.inHoop) drawBall(ctx, h, input, ball);
   for (const end of [-1, 1]) drawBasket(ctx, h, ink, end, true, motion);
-  if (ball && !ball.inHoop) drawBall(ctx, h, input, ball.point);
+  if (ball && !ball.inHoop) drawBall(ctx, h, input, ball);
   drawFlashes(ctx, h, input);
   drawLabels(ctx, h, input);
 }
@@ -1292,34 +1293,34 @@ function drawPlayers(ctx: Ctx, h: HoopProjection, { script, teams, ink, bridge, 
 }
 
 /** Where the ball is drawn: in his hands, or along its flight; and whether it's inside the hoop (then the rim's front and the net go over it). */
-function ballPoint(h: HoopProjection, { script, t, bridge, world }: FrameInputs, figures: readonly Posed[]): { point: Point; inHoop: boolean } | null {
+function ballPoint(h: HoopProjection, { script, t, bridge, world }: FrameInputs, figures: readonly Posed[]): { point: Point; inHoop: boolean; held: boolean } | null {
   if (world) {
     const b = world.ball;
     if (!b) return null;
     if (b.kind === "held") {
-      for (const p of figures) if (p.ball) return { point: p.ball, inHoop: false };
+      for (const p of figures) if (p.ball) return { point: p.ball, inHoop: false, held: true };
       return null;
     }
     const inHoop = [Hoops.rim, { x: Hoops.length - Hoops.rim.x, y: Hoops.rim.y }].some(
       (rim) => Math.hypot(b.at.x - rim.x, b.at.y - rim.y) < 1.1 && b.at.z < Hoops.rimHeight + 0.25 && b.at.z > Hoops.rimHeight - 2.6,
     );
-    return { point: h.at(b.at), inHoop };
+    return { point: h.at(b.at), inHoop, held: false };
   }
   const ball = script.ball(t);
   if (!ball) return null;
   // Mid-bridge, from where the court between plays had it to the replay's.
   const from = bridge?.script.ball(bridge.t);
   const bridged = (p: Point): Point => (bridge && from ? bridgeMix(h.at(from), p, bridge.w) : p);
-  for (const p of figures) if (p.ball) return { point: bridged(p.ball), inHoop: false };
+  for (const p of figures) if (p.ball) return { point: bridged(p.ball), inHoop: false, held: true };
   const inHoop = Math.hypot(ball.x - Hoops.rim.x, ball.y - Hoops.rim.y) < 1.1 && ball.z < Hoops.rimHeight + 0.25 && ball.z > Hoops.rimHeight - 2.6;
-  return { point: bridged(h.at(ball)), inHoop };
+  return { point: bridged(h.at(ball)), inHoop, held: false };
 }
 
 /** The ball's size: a touch larger than life, it's what the eye follows. */
 const ballRadius = (h: HoopProjection) => Math.min(Math.max(0.5 * h.scale, 2.1), Math.max(h.figure * 0.09, 2.1));
 
-/** The basketball: a glowing core with its comet tail while it flies. */
-function drawBall(ctx: Ctx, h: HoopProjection, { script, t, ink, world }: FrameInputs, p: Point): void {
+/** The basketball: glowing, with its comet tail and its backspin while it flies; lifted off the man who has it. */
+function drawBall(ctx: Ctx, h: HoopProjection, { script, t, ink, world }: FrameInputs, { point: p, held }: { readonly point: Point; readonly held: boolean }): void {
   const leather = hoopsInk(ink).leather;
   const r = ballRadius(h);
   // In the world, the clip's flight only while the world has the ball flying (not a hand-off's pass).
@@ -1333,24 +1334,9 @@ function drawBall(ctx: Ctx, h: HoopProjection, { script, t, ink, world }: FrameI
   } else if (t < script.settle) {
     drawGlow(ctx, p, r * 0.8, ink, 0.6);
   }
-  ellipse(ctx, p.x, p.y, r + 0.6, r + 0.6);
-  ctx.fillStyle = ink.ballEdge;
-  ctx.fill();
-  ellipse(ctx, p.x, p.y, r, r);
-  ctx.fillStyle = rgba(leather, 1);
-  ctx.fill();
-  if (r > 2.8) {
-    // The seams.
-    ctx.beginPath();
-    ctx.moveTo(p.x - r, p.y);
-    ctx.lineTo(p.x + r, p.y);
-    ctx.moveTo(p.x + r * 0.58, p.y);
-    ctx.ellipse(p.x, p.y, r * 0.58, r, 0, 0, 2 * Math.PI);
-    ctx.strokeStyle = "rgb(0 0 0 / 0.4)";
-    ctx.lineWidth = Math.max(r * 0.12, 0.5);
-    ctx.lineCap = "butt";
-    ctx.stroke();
-  }
+  // Backspin, about as fast as a shot's: once or twice round on its way.
+  const turn = flight ? flightTurn(flight, t, h.at(flight.from), h.at(flight.to), -2) : null;
+  drawBasketball(ctx, p, r, { dark: ink.dark, held: held && !flight, turn });
 }
 
 function drawFlashes(ctx: Ctx, h: HoopProjection, { script, t, ink }: FrameInputs): void {

@@ -39,3 +39,43 @@ export function drawLayers(ctx: Ctx, frames: readonly (readonly [opacity: number
     ctx.restore();
   });
 }
+
+/** The type's lean (12°), as the status tag and the scoring slide cut theirs. */
+const LEAN = 0.2126;
+
+/**
+ * A broadcast wipe from one frame to another, `u` of the way (0…1): a leaning
+ * bar crosses the well, `under` ahead of it and `over` behind, both softened
+ * by a 2 px blur as they go (an instant replay's way in and out).
+ */
+export function drawWipe(ctx: Ctx, size: { readonly width: number; readonly height: number }, u: number, under: (c: Ctx) => void, over: (c: Ctx) => void): void {
+  const { width, height } = size;
+  const lean = height * LEAN;
+  const bar = Math.max(width * 0.09, 24);
+  // The bar's leading foot: from just off the left to just off the right.
+  const x = -lean + (width + bar + 2 * lean) * u;
+  const slab = (from: number, to: number) => {
+    ctx.beginPath();
+    ctx.moveTo(from + lean, 0);
+    ctx.lineTo(to + lean, 0);
+    ctx.lineTo(to, height);
+    ctx.lineTo(from, height);
+    ctx.closePath();
+  };
+  const half = (from: number, to: number, draw: (c: Ctx) => void) => {
+    ctx.save();
+    slab(from, to);
+    ctx.clip();
+    ctx.filter = "blur(2px)";
+    drawLayers(ctx, [[1, draw]]);
+    ctx.restore();
+  };
+  half(x - bar / 2, width + lean, under);
+  half(-2 * lean - bar, x - bar / 2, over);
+  slab(x - bar, x);
+  ctx.fillStyle = "rgb(15 15 15)";
+  ctx.fill();
+  slab(x - bar * 0.24, x - bar * 0.12);
+  ctx.fillStyle = "rgb(255 255 255)";
+  ctx.fill();
+}

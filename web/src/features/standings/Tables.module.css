@@ -322,3 +322,17 @@
 .columnTitle[data-first="true"] {
   padding-top: calc(6 * var(--pt));
 }
+
+/* "x": what a team has clinched, quiet beside its name. */
+.clinch {
+  flex: none;
+  font-size: var(--text-small);
+  color: var(--label-secondary);
+}
+
+.clinchKey {
+  padding: calc(16 * var(--pt)) var(--gutter) 0;
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+  text-wrap: pretty;
+}

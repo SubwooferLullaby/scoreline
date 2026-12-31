@@ -30,6 +30,8 @@ export class PageGeometry {
   root: HTMLElement | null = null;
   header: HTMLElement | null = null;
   private scroller: HTMLElement | Window = window;
+  /** The hero sits in the header's row, and so does the docked bar. */
+  private lifted = false;
   private step = -1;
   private tuckStep = -1;
   private frame = 0;
@@ -95,16 +97,17 @@ export class PageGeometry {
 
   /** One scroll position: the dock step, the hero's tuck, the sections' visibility. */
   update(): void {
-    // Content under the header: its soft scroll edge shows (written only when it changes).
     const offset = this.scroller instanceof Window ? window.scrollY : this.scroller.scrollTop;
-    const scrolled = String(offset > 1);
-    if (this.header && this.header.dataset.scrolled !== scrolled) this.header.dataset.scrolled = scrolled;
     const top = this.viewportTop();
     const reduce = prefersReducedMotion();
     if (this.hero) {
       const rect = this.hero.getBoundingClientRect();
-      // How far the hero has gone under the header: the Mac's scroll offset against its frame.
-      const step = dockStep(0, rect.height, top - rect.top);
+      // A hero lifted into the header's row leaves past the page's top; any other goes under the header.
+      const base = this.scroller instanceof Window ? 0 : this.scroller.getBoundingClientRect().top;
+      this.lifted = rect.top - base + offset < (top - base) / 2;
+      const edge = this.lifted ? base : top;
+      // How far the hero has gone under that edge: the Mac's scroll offset against its frame.
+      const step = dockStep(0, rect.height, edge - rect.top);
       if (step !== this.step) {
         this.step = step;
         const p = step / 64;
@@ -123,7 +126,7 @@ export class PageGeometry {
         }
       }
       // The hero shrinks 6% toward its top edge and fades as it tucks (opacity only with Reduce Motion).
-      const minY = rect.top - top;
+      const minY = rect.top - edge;
       const t = Math.min(Math.max(-minY / (0.75 * rect.height), 0), 1);
       const tuckStep = Math.round(t * 64);
       if (tuckStep !== this.tuckStep && this.tuck) {
@@ -133,9 +136,12 @@ export class PageGeometry {
         this.tuck.style.transform = reduce || tuckStep === 0 ? "" : `scale(${tuck.scale})`;
       }
     }
-    // Once docked, the bar covers the top of the viewport.
+    // Content under the header: its soft scroll edge shows (written only when it changes), once a lifted hero has left the row.
+    const scrolled = String(this.lifted ? this.step >= 32 : offset > 1);
+    if (this.header && this.header.dataset.scrolled !== scrolled) this.header.dataset.scrolled = scrolled;
+    // Once docked, the bar covers the top of the viewport (in the header's row, it covers nothing more).
     const pt = parseFloat(getComputedStyle(document.documentElement).fontSize) / 13 || 1;
-    const inset = this.step >= 32 ? DOCK_INSET * pt : 0;
+    const inset = this.dockInset() * pt;
     const bottom = this.viewportBottom();
     let changed = false;
     if (this.root) {
@@ -165,6 +171,11 @@ export class PageGeometry {
   /** Whether the docked scorebar is down (it covers the top of the viewport). */
   docked(): boolean {
     return this.step >= 32;
+  }
+
+  /** What the docked bar covers under the header right now (pt): nothing when it's in the header's row. */
+  dockInset(): number {
+    return this.docked() && !this.lifted ? DOCK_INSET : 0;
   }
 
   /** Scrolls a section to the top of the visible area, `inset` px under it (smooth; instant with Reduce Motion). */
@@ -200,7 +211,7 @@ export class PageGeometry {
    */
   reveal(el: HTMLElement, inset: number, animated: boolean): void {
     const pt = parseFloat(getComputedStyle(document.documentElement).fontSize) / 13 || 1;
-    const top = this.viewportTop() + (DOCK_INSET + inset) * pt;
+    const top = this.viewportTop() + ((this.lifted ? 0 : DOCK_INSET) + inset) * pt;
     const bottom = this.viewportBottom();
     const r = el.getBoundingClientRect();
     const delta = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;

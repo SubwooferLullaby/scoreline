@@ -11,6 +11,8 @@
  * plays, and in Selected Teams a click picks it (a checkmark) for this
  * competition alone; otherwise a row opens its team.
  */
+import { hasLeaders } from "../../data/leaders";
+import { bracketPath, leadersPath, leagueBracket } from "../../data/schedule";
 import { useParams } from "react-router";
 import { competitionPath } from "../../data/soccerCompetition";
 import { ChoiceRow, FormSection, GroupBox, PageHeader, SegmentedControl, ToggleRow, formStyles } from "../../design/components";
@@ -57,14 +59,17 @@ export function LeaguePage() {
 function Explore({ league }: { league: League }) {
   const soccer = league.sport === "soccer";
   const table = !soccer && hasTable(league);
-  if (!table && !soccer && league.id !== "college-football" && league.id !== "mlb") return null;
+  const bracket = leagueBracket(league.id, Date.now());
+  const leaders = hasLeaders(league);
+  if (!table && !soccer && !bracket && !leaders) return null;
   return (
     <FormSection title={soccer ? "Season" : "Explore"} icon={soccer ? "calendar" : "compass"}>
       <GroupBox>
         {soccer ? <NavRow to={competitionPath(league.id)} title="Fixtures and Results" /> : null}
         {table ? <NavRow to={`/standings/${league.id}`} title="Standings" /> : null}
         {league.id === "college-football" ? <NavRow to="/rankings/college-football" title="Top 25" /> : null}
-        {league.id === "mlb" ? <NavRow to={`/bracket/mlb/${new Date().getFullYear()}`} title="Postseason Bracket" /> : null}
+        {leaders ? <NavRow to={leadersPath(league.id)} title={soccer ? "Top Scorers" : "League Leaders"} /> : null}
+        {bracket ? <NavRow to={bracketPath(bracket.source)} title={`${bracket.title} Bracket`} /> : null}
       </GroupBox>
     </FormSection>
   );

@@ -25,6 +25,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { Icon, TeamLogo } from "../../design/components";
+import { dayOnlyWords, startWords } from "../../data/format";
 import { competitors, type ScoreEvent } from "../../data/models";
 import { KIND_TITLE, type SearchDoc, type SearchKind } from "../../data/search/docs";
 import { actionsFor, groupHits, rank, rankActions, type Group, type Hit, type Scope } from "../../data/search/rank";
@@ -541,17 +542,13 @@ function Highlighted({ text, ranges }: { readonly text: string; readonly ranges:
   return out;
 }
 
-/** A game's line, live from the scoreboard: "KC 17 – 10 BUF · Q2 7:12", "Final · 27–17", "Sun 1:00 PM". */
+/** A game's line, live from the scoreboard: "KC 17 – 10 BUF · Q2 7:12", "Final · 27–17", "Sunday 1:00 PM". */
 function gameLine(event: ScoreEvent): string {
   const [top, bottom] = competitors(event);
   if (event.state === "scheduled" || !top || !bottom) {
-    const when = new Date(event.start);
-    const day = new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(when);
-    const time = new Intl.DateTimeFormat(undefined, {
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(when);
-    return `${day} ${time}${event.caption ? ` · ${event.caption}` : ""}`;
+    // With its date when it's further off than a week: "Fri" alone read as this one.
+    const now = Date.now();
+    return [dayOnlyWords(event, now) ?? startWords(event, now), event.caption].filter(Boolean).join(" · ");
   }
   const score = `${top.abbreviation} ${top.score ?? "–"} – ${bottom.score ?? "–"} ${bottom.abbreviation}`;
   return event.state === "live" ? `${score}${event.detail ? ` · ${event.detail}` : ""}` : `${event.detail ?? "Final"} · ${score}`;

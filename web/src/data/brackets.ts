@@ -3,7 +3,8 @@
  * postseason rebuilt from ESPN's daily scoreboards, and CS2 tournaments
  * (a Swiss stage and a playoff tree) from bo3.gg, S-tier like everything
  * else. The model, the parsers, the tree's layout and the reading of it are
- * pure; fetching takes a `Fetcher`.
+ * pure; fetching takes a `Fetcher`. The NFL, the NBA, the WNBA and college
+ * football are in playoffs.ts.
  */
 import { arr, at, bool, int, str, type JSONValue } from "./json";
 import type { Fetcher } from "./http";
@@ -18,6 +19,8 @@ export interface BracketTeam {
   readonly name: string;
   readonly abbreviation: string;
   readonly logo: string | null;
+  /** Before the name. */
+  readonly seed?: number;
 }
 
 export type BracketSide = "top" | "bottom";
@@ -38,6 +41,10 @@ export interface BracketMatch {
   readonly feeders: readonly string[];
   /** A place in a round that hasn\'t been drawn: no teams, and no line to it. */
   readonly pending: boolean;
+  /** Its game's page; for a series, the game that's live, next or last. */
+  readonly href?: string;
+  /** Its feeders sit before it, but nobody has said which winner plays here (the NFL reseeds): no line until a team is through. */
+  readonly loose?: boolean;
 }
 
 export function bracketMatch(m: Partial<BracketMatch> & Pick<BracketMatch, "id">): BracketMatch {
@@ -58,6 +65,12 @@ export interface Bracket {
   readonly columns?: readonly (readonly string[])[];
   /** Played outside the tree (a 3rd-place match). */
   readonly extra: readonly { readonly title: string; readonly match: BracketMatch }[];
+  /** What the extra matchups are together ("Play-In"). */
+  readonly extraTitle?: string;
+  /** The final's two halves, named over each ("AFC", "NFC"). */
+  readonly halves?: readonly [string, string];
+  /** Drawn from today's seeds, before the field is set. */
+  readonly projected?: boolean;
 }
 
 export interface SwissRow {
@@ -88,6 +101,7 @@ export interface TournamentBrackets {
 
 /** One game, as much as the bracket needs. */
 export interface PostseasonGame {
+  readonly id: string;
   /** "ALWC", "NLCS", "World Series" */
   readonly round: string;
   /** As listed. */
@@ -180,6 +194,7 @@ function postseasonGame(e: JSONValue, day: string): PostseasonGame | null {
     if (id) wins[id] = int(at(s, "wins")) ?? 0;
   }
   return {
+    id: str(at(e, "id")) ?? "",
     round,
     teams,
     wins,
@@ -218,6 +233,7 @@ export function postseasonBracket(games: readonly PostseasonGame[]): Bracket | n
         winner: game.completed && topScore != null && bottomScore != null && topScore !== bottomScore ? (topScore > bottomScore ? "top" : "bottom") : null,
         live: game.live,
         note: game.summary ? shortSummary(game.summary) : null,
+        href: `/game/espn-${game.id}?league=mlb`,
       }),
     );
   }
@@ -255,7 +271,7 @@ export function postseasonBracket(games: readonly PostseasonGame[]): Bracket | n
   }
   const final = list("World Series")[0] ?? bracketMatch({ id: "WS" });
   matches[final.id] = { ...final, feeders: championships };
-  return { rounds: ["Wild Card", "Division Series", "Championship", "World Series"], matches, finalID: final.id, extra: [] };
+  return { rounds: ["Wild Card", "Division Series", "Championship", "World Series"], matches, finalID: final.id, extra: [], halves: ["American League", "National League"] };
 }
 
 // MARK: - CS2 tournaments (CSTournament)
@@ -506,16 +522,17 @@ export function spokenSwissRow(row: SwissRow, stage: SwissStage, opponents: bool
 // MARK: - Layout (BracketLayout, BracketView's sizes)
 
 export const BRACKET = {
-  cellHeight: 38,
-  spacing: 10,
-  gap: 12,
-  header: 16,
-  /** Widest a matchup gets: wider only spreads two short rows apart. */
-  maxCell: 180,
-  /** Narrowest a matchup gets: a crest, a four-letter code and a score. Below it the tree scrolls. */
-  minCell: 96,
-  /** From here a cell has room for "White Sox" or "Natus Vincere". */
-  namesFrom: 120,
+  /** The status line over two teams. */
+  cellHeight: 64,
+  spacing: 12,
+  gap: 20,
+  header: 24,
+  /** A half's name, over it. */
+  half: 24,
+  /** Widest a matchup gets: wider only spreads a name from its score. */
+  maxCell: 240,
+  /** Narrowest a matchup gets: a crest, a seed, "Notre Dame" and a score. Below it the tree scrolls. */
+  minCell: 128,
 } as const;
 
 export interface BracketSlot {
@@ -526,6 +543,8 @@ export interface BracketSlot {
 export interface BracketLayout {
   readonly slots: Readonly<Record<string, BracketSlot>>;
   readonly height: number;
+  /** Each half's name, from the top (`Bracket.halves`). */
+  readonly labels: readonly { readonly name: string; readonly top: number }[];
 }
 
 /**
@@ -535,15 +554,25 @@ export interface BracketLayout {
 export function bracketLayout(bracket: Bracket): BracketLayout {
   const slots: Record<string, BracketSlot> = {};
   let nextLeaf = 0;
+  // The halves' names push what's under them down.
+  let pushed = 0;
+  const labels: { name: string; top: number }[] = [];
   const step = BRACKET.cellHeight + BRACKET.spacing;
   const place = (id: string, column: number): number => {
     const feeders = bracket.matches[id]?.feeders ?? [];
     let center: number;
     if (feeders.length === 0 || column === 0) {
-      center = nextLeaf * step + BRACKET.cellHeight / 2;
+      center = nextLeaf * step + pushed + BRACKET.cellHeight / 2;
       nextLeaf += 1;
     } else {
-      const centers = feeders.map((f) => place(f, column - 1));
+      const centers = feeders.map((f, i) => {
+        const name = id === bracket.finalID ? bracket.halves?.[i] : undefined;
+        if (name) {
+          labels.push({ name, top: nextLeaf * step + pushed });
+          pushed += BRACKET.half;
+        }
+        return place(f, column - 1);
+      });
       center = (centers[0]! + centers[centers.length - 1]!) / 2;
     }
     slots[id] = { column, center };
@@ -571,7 +600,7 @@ export function bracketLayout(bracket: Bracket): BracketLayout {
   } else {
     place(bracket.finalID, bracket.rounds.length - 1);
   }
-  return { slots, height: Math.max(nextLeaf * step - BRACKET.spacing, BRACKET.cellHeight) };
+  return { slots, labels, height: Math.max(nextLeaf * step - BRACKET.spacing, BRACKET.cellHeight) + pushed };
 }
 
 /** Each round's column width in `width` points of room. */
@@ -643,14 +672,6 @@ export function spokenMatch(match: BracketMatch, round: string): string {
   else if (match.live) line += " Live.";
   if (match.note) line += ` ${match.note}.`;
   return line;
-}
-
-/** The pointed-at matchup's readout: the score (or the names) and the rest. */
-export function readout(match: BracketMatch): { lead: string; detail: string } {
-  if (match.pending) return { lead: "Draw pending", detail: "" };
-  const names = `${match.top?.name ?? "TBD"} v ${match.bottom?.name ?? "TBD"}`;
-  const score = match.topScore != null && match.bottomScore != null ? `${match.topScore}–${match.bottomScore}` : null;
-  return { lead: score ?? names, detail: [score == null ? null : names, match.note].filter(Boolean).join(" · ") };
 }
 
 export function spokenBracket(bracket: Bracket): string {

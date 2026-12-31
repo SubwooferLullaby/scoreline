@@ -275,6 +275,16 @@ function ScheduledStatus({ event }: { event: ScoreEvent }) {
       </>
     );
   }
+  if (event.timeTBA) {
+    return (
+      <>
+        <span className={styles.time} title="Start time not announced yet">
+          TBA
+        </span>
+        <span className={styles.day}>{dayName(event.start, now) ?? "Today"}</span>
+      </>
+    );
+  }
   if (event.start < now) {
     // Past its listed start but not underway: a late start, or a round without a published time.
     return (

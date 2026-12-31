@@ -1,31 +1,30 @@
 /**
- * The tree (Brackets.swift `BracketView`, `BracketCell`): round names over
- * their columns, connector lines from each matchup to the one its winner
- * plays in (a decided matchup's line drawn stronger: the winner's path), and
- * a readout of the pointed-at matchup underneath, in place of the legend.
- * Columns share the width up to 180pt each, from the section's leading edge,
- * under its title. Cells from 120pt show team names instead of
- * abbreviations. Below 96pt (four rounds on a phone) the tree scrolls
- * sideways by whole columns, opening with the round being played in view; the
- * lines run on into the gutter and fade wherever there's more.
+ * The tree, whole: round names over their columns, a card for each matchup
+ * (its status or time over two teams), and a line from each to the one its
+ * winner plays in. Pointing at a team lights its way through the rounds,
+ * and nothing else moves. Columns share the width up to 240pt each; when
+ * they can't have 128pt (a phone) the tree scrolls sideways by whole
+ * columns, two at a time, opening on the round being played, and the lines
+ * run on into the gutter and fade wherever there's more.
  *
  * Every matchup is its own focusable element, in reading order (round by
- * round, top to bottom), labeled in words. The geometry is worked out once
- * per bracket, never on a hover: a hover re-renders the two cells it lights
- * and the footer, never the tree or its lines.
+ * round, top to bottom), labeled in words; one with a game opens it. The
+ * geometry is worked out once per bracket, never on a hover: a hover
+ * re-renders the cards the team is on and one line.
  */
-import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { LiveDot, TeamLogo } from "../../design/components";
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Link } from "react-router";
+import { Icon, LiveDot, TeamLogo } from "../../design/components";
 import { useWidth } from "../../design/useWidth";
 import {
   BRACKET,
   bracketLayout,
   cellWidth,
   focusColumn,
+  hasTeam,
   isRinged,
   maxTreeWidth,
   readingOrder,
-  readout,
   spokenBracket,
   spokenMatch,
   treeWidth,
@@ -37,12 +36,9 @@ import {
 } from "../../data/brackets";
 import styles from "./Brackets.module.css";
 
-/** Narrowest a scrolled matchup gets, so a phone shows three whole rounds: still a crest, a four-letter code and a score. */
-const SCROLLED_MIN = 90;
-
 /** A scrolled tree shows whole columns only, sharing the width between the gutters. */
 function wholeColumns(width: number): number {
-  return Math.max(1, Math.floor((width + BRACKET.gap) / (SCROLLED_MIN + BRACKET.gap)));
+  return Math.max(1, Math.floor((width + BRACKET.gap) / (BRACKET.minCell + BRACKET.gap)));
 }
 
 /** Which ends have more past them: those edges fade. Written straight to the element, so a scroll never re-renders the tree. */
@@ -58,13 +54,13 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
   const width = useWidth(frame);
   const layout = useMemo(() => bracketLayout(bracket), [bracket]);
   const order = useMemo(() => readingOrder(layout), [layout]);
-  const [hovered, setHovered] = useState<string | null>(null);
+  // The team pointed at.
+  const [lit, setLit] = useState<string | null>(null);
   const rounds = bracket.rounds.length;
   const fitted = cellWidth(width, rounds);
   const scrolls = fitted < BRACKET.minCell;
   const whole = wholeColumns(width);
   const cell = scrolls ? Math.min(cellWidth(width, whole), BRACKET.maxCell) : fitted;
-  const names = cell >= BRACKET.namesFrom;
   const anyRinged = useMemo(() => Object.values(bracket.matches).some((m) => isRinged(m, ring)), [bracket, ring]);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -85,7 +81,6 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
     if (scrolls && scroller.current) markEnds(scroller.current);
   }, [scrolls, bracket, cell, width]);
 
-  const hoveredMatch = hovered ? bracket.matches[hovered] : undefined;
   const tree = (
     <div className={styles.tree} style={{ width: px(treeWidth(cell, rounds)), height: px(BRACKET.header + layout.height) }}>
       {bracket.rounds.map((name, i) => (
@@ -93,7 +88,13 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
           {name}
         </span>
       ))}
+      {layout.labels.map(({ name, top }) => (
+        <span key={name} className={styles.half} style={{ transform: `translateY(${px(BRACKET.header + top)})` }} aria-hidden="true">
+          {name}
+        </span>
+      ))}
       <Connectors bracket={bracket} layout={layout} cell={cell} />
+      {lit ? <TeamPath team={lit} bracket={bracket} layout={layout} cell={cell} /> : null}
       {order.map((id) => {
         const match = bracket.matches[id];
         const slot = layout.slots[id];
@@ -104,12 +105,12 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
             match={match}
             round={bracket.rounds[slot.column] ?? ""}
             ringed={isRinged(match, ring)}
-            hovered={hovered === id}
-            names={names}
+            lit={lit != null && hasTeam(match, lit) ? lit : null}
+            final={id === bracket.finalID}
             width={cell}
             x={slot.column * (cell + BRACKET.gap)}
             y={BRACKET.header + slot.center - BRACKET.cellHeight / 2}
-            onHover={setHovered}
+            onLight={setLit}
           />
         );
       })}
@@ -127,139 +128,172 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
           tree
         )}
       </div>
-      <Footer readout={hoveredMatch ? readout(hoveredMatch) : null} ringed={anyRinged} />
-      {bracket.extra.map(({ title, match }) => (
-        <div key={match.id} className={styles.extra}>
-          <span className={styles.extraTitle}>{title}</span>
-          {/* Names when the tree shows them, so the two read alike. */}
-          <BracketCell match={match} round={title} ringed={isRinged(match, ring)} hovered={hovered === match.id} names={names} width={150} onHover={setHovered} />
-        </div>
-      ))}
+      {anyRinged ? (
+        <p className={styles.legend}>
+          <span className={styles.ringSwatch} />
+          This matchup
+        </p>
+      ) : null}
+      {bracket.extra.length > 0 ? (
+        <>
+          {bracket.extraTitle ? <h3 className={styles.extraHeading}>{bracket.extraTitle}</h3> : null}
+          <div className={styles.extras} style={{ maxWidth: px(treeWidth(cell, 3)) }}>
+            {bracket.extra.map(({ title, match }) => (
+              <div key={match.id} className={styles.extra}>
+                <span className={styles.extraTitle}>{title}</span>
+                <BracketCell match={match} round={title} ringed={isRinged(match, ring)} lit={lit != null && hasTeam(match, lit) ? lit : null} width={cell} onLight={setLit} />
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
 
-/** The lines, drawn once per bracket and width: hovering never redraws them. */
-const Connectors = memo(function Connectors({ bracket, layout, cell }: { bracket: Bracket; layout: BracketLayout; cell: number }) {
-  const paths: { d: string; decided: boolean }[] = [];
+interface Line {
+  readonly d: string;
+  readonly from: BracketMatch;
+  readonly to: BracketMatch;
+}
+
+/** A line from each matchup to the one its winner plays in, its corners rounded. */
+function linesOf(bracket: Bracket, layout: BracketLayout, cell: number): Line[] {
   const x = (column: number) => column * (cell + BRACKET.gap);
+  const lines: Line[] = [];
   for (const [id, slot] of Object.entries(layout.slots)) {
-    const match = bracket.matches[id];
-    if (!match) continue;
-    for (const feeder of match.feeders) {
-      const from = layout.slots[feeder];
-      const feederMatch = bracket.matches[feeder];
-      if (!from || !feederMatch) continue;
-      const sx = x(from.column) + cell;
-      const sy = BRACKET.header + from.center;
-      const ex = x(slot.column);
-      const ey = BRACKET.header + slot.center;
+    const to = bracket.matches[id];
+    for (const feeder of to?.feeders ?? []) {
+      const start = layout.slots[feeder];
+      const from = bracket.matches[feeder];
+      if (!to || !start || !from) continue;
+      const through = from.winner && from[from.winner];
+      if (to.loose && !(through && hasTeam(to, through.id))) continue;
+      const [sx, sy] = [x(start.column) + cell, BRACKET.header + start.center];
+      const [ex, ey] = [x(slot.column), BRACKET.header + slot.center];
       const mid = sx + BRACKET.gap / 2;
-      // A decided matchup's line carries its winner forward.
-      paths.push({ d: `M${sx} ${sy}H${mid}V${ey}H${ex}`, decided: feederMatch.winner != null });
+      const down = Math.sign(ey - sy);
+      const r = Math.min(6, Math.abs(ey - sy) / 2);
+      lines.push({ d: down === 0 ? `M${sx} ${sy}H${ex}` : `M${sx} ${sy}H${mid - r}Q${mid} ${sy} ${mid} ${sy + down * r}V${ey - down * r}Q${mid} ${ey} ${mid + r} ${ey}H${ex}`, from, to });
     }
   }
-  const w = treeWidth(cell, bracket.rounds.length);
-  const h = BRACKET.header + layout.height;
+  return lines;
+}
+
+function Lines({ bracket, layout, cell, children }: { bracket: Bracket; layout: BracketLayout; cell: number; children: ReactNode }) {
+  const [w, h] = [treeWidth(cell, bracket.rounds.length), BRACKET.header + layout.height];
   return (
     <svg className={styles.lines} viewBox={`0 0 ${w} ${h}`} style={{ width: px(w), height: px(h) }} aria-hidden="true" focusable="false">
-      {paths.map((p, i) => (
-        <path key={i} d={p.d} className={p.decided ? styles.path : styles.line} />
-      ))}
+      {children}
     </svg>
+  );
+}
+
+/** The lines, drawn once per bracket and width: hovering never redraws them. A decided matchup's carries its winner forward. */
+const Connectors = memo(function Connectors({ bracket, layout, cell }: { bracket: Bracket; layout: BracketLayout; cell: number }) {
+  return (
+    <Lines bracket={bracket} layout={layout} cell={cell}>
+      {linesOf(bracket, layout, cell).map((line) => (
+        <path key={line.from.id} d={line.d} className={line.from.winner ? styles.path : styles.line} />
+      ))}
+    </Lines>
   );
 });
 
-/** One matchup: two rows (crest, short name, maps or games won), the winner in full weight, the loser stepping back, a live one marked. */
+/** The way the pointed-at team has come, over the lines. */
+function TeamPath({ team, bracket, layout, cell }: { team: string; bracket: Bracket; layout: BracketLayout; cell: number }) {
+  const way = linesOf(bracket, layout, cell).filter(({ from, to }) => from.winner && from[from.winner]?.id === team && hasTeam(to, team));
+  return way.length === 0 ? null : (
+    <Lines bracket={bracket} layout={layout} cell={cell}>
+      {way.map((line) => (
+        <path key={line.from.id} d={line.d} className={styles.lit} />
+      ))}
+    </Lines>
+  );
+}
+
+/** One matchup: when it is or how it stands, then two teams (crest, seed, name, score), the loser stepping back. */
 const BracketCell = memo(function BracketCell({
   match,
   round,
   ringed,
-  hovered,
-  names,
+  lit,
+  final = false,
   width,
   x,
   y,
-  onHover,
+  onLight,
 }: {
   match: BracketMatch;
   round: string;
   ringed: boolean;
-  hovered: boolean;
-  names: boolean;
+  /** The pointed-at team, when it's on this card. */
+  lit: string | null;
+  /** The title: its winner has a trophy. */
+  final?: boolean;
   /** Points. With `x` and `y`, placed in the tree; without, in the flow (a 3rd-place match). */
   width: number;
   x?: number;
   y?: number;
-  onHover: (id: string | null) => void;
+  onLight: (team: string | null) => void;
 }) {
-  const style: CSSProperties =
-    x != null && y != null
-      ? { width: px(width), height: px(BRACKET.cellHeight), transform: `translate(${px(x)}, ${px(y)})` }
-      : { position: "relative", width: px(width), height: px(BRACKET.cellHeight) };
-  return (
-    <div
-      className={styles.cell}
-      style={style}
-      data-ringed={ringed}
-      data-hovered={hovered}
-      data-pending={match.pending || undefined}
-      tabIndex={0}
-      role="group"
-      aria-label={spokenMatch(match, round)}
-      onPointerEnter={() => onHover(match.id)}
-      onPointerLeave={() => onHover(null)}
-      onFocus={() => onHover(match.id)}
-      onBlur={() => onHover(null)}
-    >
-      {match.pending ? <span className={styles.pending}>Draw pending</span> : <>
-        <Side team={match.top} score={match.topScore} side="top" winner={match.winner} names={names} />
-        <span className={styles.divider} />
-        <Side team={match.bottom} score={match.bottomScore} side="bottom" winner={match.winner} names={names} />
-      </>}
-      {match.live ? (
-        <span className={styles.live}>
-          <LiveDot />
+  const size: CSSProperties = { width: px(width), height: px(BRACKET.cellHeight) };
+  const cell = {
+    className: styles.cell,
+    style: x != null && y != null ? { ...size, transform: `translate(${px(x)}, ${px(y)})` } : { ...size, position: "relative" as const },
+    "data-ringed": ringed,
+    "data-pending": match.pending || undefined,
+    "aria-label": spokenMatch(match, round),
+    onPointerLeave: () => onLight(null),
+  };
+  const side = (which: BracketSide) => (
+    <Side team={match[which]} score={which === "top" ? match.topScore : match.bottomScore} won={match.winner === which} lost={match.winner != null && match.winner !== which} lit={lit != null && match[which]?.id === lit} narrow={width < 150} champion={final && match.winner === which} onLight={onLight} />
+  );
+  const content = match.pending ? (
+    <span className={styles.pending}>Draw pending</span>
+  ) : (
+    <>
+      {match.note || match.live ? (
+        <span className={styles.note} data-live={match.live || undefined} title={match.note ?? undefined}>
+          {match.live ? <LiveDot /> : null}
+          <span>{match.note ?? "Live"}</span>
         </span>
       ) : null}
+      {side("top")}
+      {side("bottom")}
+    </>
+  );
+  return match.href ? (
+    <Link to={match.href} {...cell}>
+      {content}
+    </Link>
+  ) : (
+    <div tabIndex={0} role="group" {...cell}>
+      {content}
     </div>
   );
 });
 
-function Side({ team, score, side, winner, names }: { team: BracketTeam | null; score: number | null; side: BracketSide; winner: BracketSide | null; names: boolean }) {
-  const won = winner === side;
-  const lost = winner != null && !won;
+/** Past this many letters a name is cut on a phone's card: its code instead. */
+const NARROW_NAME = 11;
+
+function Side({ team, score, won, lost, lit, narrow, champion, onLight }: { team: BracketTeam | null; score: number | null; won: boolean; lost: boolean; lit: boolean; narrow: boolean; champion: boolean; onLight: (team: string | null) => void }) {
   return (
-    <span className={styles.side} data-won={won} data-lost={lost} data-tbd={team == null} title={team?.name}>
-      {team ? <TeamLogo url={team.logo} size={12} /> : <span className={styles.placeholder} />}
-      <span className={styles.team}>{(names ? team?.name : team?.abbreviation) ?? "TBD"}</span>
+    <span
+      className={styles.side}
+      data-won={won}
+      data-lost={lost}
+      data-tbd={team == null}
+      data-lit={lit || undefined}
+      title={team?.name}
+      // A finger opens the game: only a pointer that hovers lights a team.
+      onPointerEnter={(e) => (e.pointerType === "touch" ? undefined : onLight(team?.id ?? null))}
+    >
+      {team ? <TeamLogo url={team.logo} size={16} /> : <span className={styles.placeholder} />}
+      {team?.seed != null ? <span className={styles.seed}>{team.seed}</span> : null}
+      <span className={styles.team}>{team == null ? "TBD" : narrow && team.name.length > NARROW_NAME && team.abbreviation ? team.abbreviation : team.name}</span>
+      {champion ? <Icon name="trophy" size={11} className={styles.trophy} /> : null}
       {score != null ? <span className={styles.score}>{score}</span> : null}
     </span>
-  );
-}
-
-/** The pointed-at matchup, else the legend (which keeps its space). */
-function Footer({ readout, ringed }: { readout: { lead: string; detail: string } | null; ringed: boolean }) {
-  return (
-    <div className={styles.footer}>
-      <div className={styles.legend} data-hidden={readout != null} aria-hidden={readout != null}>
-        {ringed ? (
-          <span className={styles.legendItem}>
-            <span className={styles.ringSwatch} />
-            This matchup
-          </span>
-        ) : null}
-        <span className={styles.legendItem}>
-          <span className={styles.pathSwatch} />
-          Winner's path
-        </span>
-      </div>
-      {readout ? (
-        <p className={styles.readout}>
-          <span className={styles.readoutLead}>{readout.lead}</span>
-          {readout.detail ? <span className={styles.readoutDetail}>{readout.detail}</span> : null}
-        </p>
-      ) : null}
-    </div>
   );
 }

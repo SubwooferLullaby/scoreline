@@ -123,8 +123,8 @@ describe("the football section plan", () => {
   it("puts the Live View first while live, Win Probability under it, then the field", () => {
     expect(sectionOrder(ref, "live").slice(0, 4)).toEqual(["liveView", "winProbability", "timeline", "field"]);
     // Final: how the odds moved; before the game: the market's last day.
-    expect(sectionOrder(ref, "final")).toEqual(["winProbability", "timeline", "linescore", "moments", "stats", "table", "plays"]);
-    expect(sectionOrder(ref, "scheduled")).toEqual(["winProbability", "table", "whereToWatch"]);
+    expect(sectionOrder(ref, "final")).toEqual(["winProbability", "timeline", "linescore", "moments", "stats", "bracket", "table", "plays"]);
+    expect(sectionOrder(ref, "scheduled")).toEqual(["winProbability", "bracket", "table", "whereToWatch"]);
   });
 
   it("from 680pt, the drive on the left; the quarters beside the scoring plays they light", () => {

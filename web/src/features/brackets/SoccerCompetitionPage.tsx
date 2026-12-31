@@ -93,7 +93,7 @@ export function SoccerCompetitionPage() {
               ) : null}
             </div>
             {data.bracket ? (
-              <Section title="Bracket" caption="The score in each tie, over both legs or a whole series where there's more than one game. Lines carry each winner to the next round.">
+              <Section title="Bracket" caption="The score in each tie, over both legs or a whole series where there's more than one game.">
                 <BracketView bracket={data.bracket} ring={ring} />
               </Section>
             ) : null}

@@ -87,6 +87,14 @@ describe("what people type", () => {
     ["champions", "Champions League"],
     ["la liga", "LaLiga"],
     ["cfb", "College Football"],
+    ["college football playoffs", "College Football Playoff"],
+    ["college football playoff", "College Football Playoff"],
+    ["cfp", "College Football Playoff"],
+    ["mlb playoffs", "MLB Postseason"],
+    ["nfl playoffs", "NFL Playoffs"],
+    ["nba bracket", "NBA Playoffs"],
+    ["nba finals", "NBA Playoffs"],
+    ["super bowl", "NFL Playoffs"],
     ["world cup", "FIFA World Cup"],
     ["cs", "Counter-Strike 2"],
     ["chiefs", "Kansas City Chiefs"],
@@ -171,7 +179,7 @@ describe("intents", () => {
     expect(actions.map((a) => a.doc.title)).toEqual(["Los Angeles Lakers", "Roster", "Team Stats", "Schedule", "Results", "NBA Standings"]);
     expect(rankActions(actions, "res").map((a) => a.doc.title)).toEqual(["Results"]);
     const nfl = DOCS.find((d) => d.key === "competition:nfl")!;
-    expect(actionsFor(nfl).map((a) => a.doc.title)).toEqual(["NFL", "Schedule", "Results"]);
+    expect(actionsFor(nfl).map((a) => a.doc.title)).toEqual(["NFL", "Schedule", "Results", "Standings"]);
     expect(actionsFor(DOCS.find((d) => d.key === "competition:eng.1")!).map((a) => a.doc.title)).toContain("Standings");
   });
 });

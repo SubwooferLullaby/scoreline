@@ -12,7 +12,8 @@ import { isSupportedTeam, teamRef, type PlayerRef, type TeamRef } from "../profi
 import { playerHref, teamHref } from "../profiles/routes";
 import { HOMETOWN_LEAGUES, hometownHref, placeText, townieRef, type HometownIndex } from "../profiles/hometowns";
 import type { TeamOption } from "../providers/teams";
-import { schedulePath, scopeFor, standingsPath, rankingsPath } from "../schedule";
+import { hasLeaders } from "../leaders";
+import { bracketPath, leadersPath, leagueBracket, schedulePath, scopeFor, standingsPath, rankingsPath } from "../schedule";
 import { competitionPath } from "../soccerCompetition";
 import { LEAGUE_ALIASES, TEAM_ALIASES } from "./aliases";
 import { prepare, type Prepared } from "./match";
@@ -119,6 +120,23 @@ const page = (key: string, title: string, href: string, icon: IconName, aliases:
   weight: 20,
 });
 
+/** What people look for leaders by. */
+const LEADER_ALIASES: Partial<Record<Sport, readonly string[]>> = {
+  football: ["Passing Leaders", "Rushing Leaders", "Receiving Leaders", "Sack Leaders"],
+  basketball: ["Scoring Leaders", "Rebound Leaders", "Assist Leaders"],
+  baseball: ["Home Run Leaders", "Batting Leaders", "ERA Leaders", "Strikeout Leaders"],
+  soccer: ["Goals", "Golden Boot", "Assists", "Goalscorers"],
+};
+
+/** What else people call a league's bracket. */
+const BRACKET_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  nfl: ["NFL Playoff Bracket", "NFL Bracket", "Super Bowl", "Wild Card"],
+  nba: ["NBA Playoff Bracket", "NBA Bracket", "NBA Finals"],
+  wnba: ["WNBA Playoff Bracket", "WNBA Bracket", "WNBA Finals"],
+  mlb: ["MLB Playoffs", "MLB Bracket", "Baseball Playoffs", "World Series", "Postseason Bracket"],
+  "college-football": ["College Football Playoffs", "College Football Bracket", "CFP", "CFP Bracket", "CFB Playoffs"],
+};
+
 /** The app's own pages, and each competition's schedule, results and table. */
 export function pageDocs(catalog: readonly League[]): SearchDoc[] {
   const fixed = [
@@ -142,6 +160,9 @@ export function pageDocs(catalog: readonly League[]): SearchDoc[] {
     ];
     if (hasTable(league)) out.push({ ...page(`standings:${league.id}`, `${league.shortName} Standings`, standingsPath(league.id), "list", [`${league.name} Standings`, `${league.shortName} Table`, `${league.name} Table`]), sport: league.sport, weight: LEAGUE_WEIGHT[league.id] ?? 20 });
     if (league.id === "college-football") out.push({ ...page("rankings", "Top 25", rankingsPath(), "trophy", ["AP Poll", "College Football Rankings", "CFB Rankings", "AP Top 25"]), sport: "football", weight: 30 });
+    if (hasLeaders(league)) out.push({ ...page(`leaders:${league.id}`, `${league.shortName} ${league.sport === "soccer" ? "Top Scorers" : "Leaders"}`, leadersPath(league.id), "trophy", [`${league.name} Leaders`, `${league.shortName} Stats`, `${league.shortName} Leaders`, ...(LEADER_ALIASES[league.sport] ?? []).map((a) => `${league.shortName} ${a}`)]), sport: league.sport, weight: (LEAGUE_WEIGHT[league.id] ?? 20) - 1 });
+    const bracket = leagueBracket(league.id, Date.now());
+    if (bracket) out.push({ ...page(`bracket:${league.id}`, bracket.title, bracketPath(bracket.source), "trophy", BRACKET_ALIASES[league.id], "Bracket"), sport: league.sport, weight: (LEAGUE_WEIGHT[league.id] ?? 20) + 2 });
     return out;
   });
   return [...fixed, ...perLeague];

@@ -7,6 +7,7 @@
  * Live feeds through the local Worker, so the assertions check structure
  * (rows, headings, the outline's state), not standings.
  */
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -60,7 +61,7 @@ for (const size of WIDTHS) {
               timeout: 30_000,
             });
           } else {
-            await page.waitForFunction((n) => document.querySelectorAll('main [role="group"][tabindex="0"]').length >= n || document.querySelector('main [role="alert"]') != null, p.cells, {
+            await page.waitForFunction((n) => document.querySelectorAll('main [class*="_cell_"]').length >= n || document.querySelector('main [role="alert"]') != null, p.cells, {
               timeout: 30_000,
             });
           }
@@ -88,3 +89,31 @@ for (const size of WIDTHS) {
     });
   }
 }
+
+test("league leaders: from the league's page to a player, a list opening in place", async ({ page }) => {
+  const boards = JSON.parse(readFileSync(new URL("../fixtures/leaders.json", import.meta.url), "utf8")) as Record<string, unknown>;
+  await page.route("**/sports/basketball/nba/leaders**", (route) => route.fulfill({ json: boards.nba }));
+  await page.goto("/sports/competition/nba");
+  await page.getByRole("link", { name: "League Leaders" }).click();
+  await expect(page).toHaveURL(/\/leaders\/nba$/);
+  const points = page.getByRole("region", { name: "Points", exact: true });
+  await expect(points.getByRole("listitem")).toHaveCount(5);
+  await points.getByRole("button", { name: "Top 10" }).click();
+  await expect(points.getByRole("listitem")).toHaveCount(10);
+  // The address itself answers (the Worker keeps its own list of the app's pages).
+  expect((await page.goto("/leaders/nba"))!.status()).toBe(200);
+  await points.getByRole("link", { name: /Luka Doncic/ }).click();
+  await expect(page).toHaveURL(/\/player\/nba-3945274/);
+});
+
+test("the NFL's standings: divisions, then the race with its line; a team opens its page", async ({ page }) => {
+  const recorded = JSON.parse(readFileSync(new URL("../fixtures/standings-records.json", import.meta.url), "utf8")) as Record<string, unknown>;
+  await page.route("**/sports/football/nfl/standings**", (route) => route.fulfill({ json: recorded.nfl }));
+  await page.goto("/standings/nfl");
+  await expect(page.locator("main h2")).toHaveText(["AFC East", "AFC North", "AFC South", "AFC West", "NFC East", "NFC North", "NFC South", "NFC West"]);
+  await page.getByText("Playoff Race").click();
+  await expect(page.locator("main h2")).toHaveText(["AFC", "NFC"]);
+  await expect(page.locator("main").getByText("Outside the playoffs")).toHaveCount(2);
+  await page.locator("main").getByRole("link", { name: /^1st, Bills, 13 and 2, Clinched Division/ }).click();
+  await expect(page).toHaveURL(/\/team\/espn-football-2/);
+});

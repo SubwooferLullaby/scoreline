@@ -9,6 +9,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const OUT = process.env.SCORELINE_SCREENSHOTS ?? join("test-results", "screenshots");
@@ -91,4 +92,64 @@ test.describe("1440 MLB series game", () => {
     await expect(page.getByText(/wins \d–\d/)).toHaveCount(0);
     await page.locator('[class*="_heroWrap_"]').first().screenshot({ path: join(OUT, "1440-light-mlb-series-game3.png") });
   });
+});
+
+/** The hero beside the sidebar: in the header's row, between its corner buttons; under Back on a phone, or under a path. */
+test("the hero takes the header's empty row", async ({ browser }) => {
+  for (const [width, lifted] of [[1440, true], [1024, true], [390, false]] as const) {
+    const page = await (await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: "reduce" })).newPage();
+    await page.goto("/game/espn-401908044?demo&mlb=6");
+    const card = page.locator('[class*="_heroWrap_"] [class*="_card_"]').first();
+    await expect(page.locator("[data-section]").first()).toBeVisible({ timeout: 30_000 });
+    const box = (await card.boundingBox())!;
+    const share = (await page.getByRole("button", { name: "Open in Browser" }).boundingBox())!;
+    if (lifted) {
+      const toggle = (await page.locator('[aria-controls="sidebar"]').first().boundingBox())!;
+      expect(Math.abs(box.y - share.y)).toBeLessThan(2);
+      expect(box.x).toBeGreaterThan(toggle.x + toggle.width);
+      expect(box.x + box.width).toBeLessThan(share.x);
+      // The header lies over it: the hero's own buttons still take the click.
+      await card.getByRole("button", { name: /^Follow/ }).first().click({ trial: true });
+    } else expect(box.y).toBeGreaterThan(share.y + share.height);
+    await page.context().close();
+  }
+});
+
+test("the College Football Playoff: found by search, each game a click away", async ({ page, context }) => {
+  const board = readFileSync(join(import.meta.dirname, "..", "fixtures", "playoffs-cfp-2025.json"), "utf8");
+  await context.route("**/api/site.api.espn.com/**/college-football/scoreboard**week=999**", (route) => route.fulfill({ contentType: "application/json", body: board }));
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Search/ }).first().click();
+  const search = page.getByRole("combobox").first();
+  await search.pressSequentially("college football playoffs", { delay: 30 });
+  await expect(page.getByRole("option").first()).toContainText("College Football Playoff");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/bracket\/college-football\/\d{4}$/);
+  await expect(page.getByRole("link", { name: "Championship: Indiana 27, Miami 21. Indiana won. Final." })).toBeVisible();
+  await expect(page.locator('a[class*="_cell_"]')).toHaveCount(11);
+  // Pointing at a team lights it on every card it reached, and its way between them.
+  await page.locator('[class*="_side_"][title="Miami"]').first().hover();
+  await expect(page.locator('[class*="_side_"][data-lit]')).toHaveCount(4);
+  await expect(page.locator('path[class*="_lit_"]')).toHaveCount(3);
+  await page.getByRole("link", { name: /^First Round: Oklahoma 24, Alabama 34/ }).click();
+  await expect(page).toHaveURL(/\/game\/espn-401779840/);
+});
+
+test("a scrolled game's score sits in the header's row, clear of its buttons; its link copies", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL: baseURL!, viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await context.newPage();
+  await page.goto("/game/espn-401909869?demo&league=nba");
+  const share = page.locator("main").getByRole("button", { name: "Copy Link" });
+  await expect(share).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('main [data-section="box"]')).toBeVisible({ timeout: 25_000 });
+  await page.evaluate(() => document.getElementById("main")!.scrollTo(0, 500));
+  const bar = page.locator('[class*="DockedScorebar"], [class*="_host_"]').first();
+  await expect(bar).toBeVisible();
+  const [b, s] = [(await bar.boundingBox())!, (await share.boundingBox())!];
+  expect(b.x + b.width).toBeLessThanOrEqual(s.x);
+  expect(Math.abs(b.y + b.height / 2 - (s.y + s.height / 2))).toBeLessThan(4);
+  await share.click();
+  await expect(page.locator("main").getByRole("button", { name: "Link Copied" })).toBeVisible();
+  expect(new URL(await page.evaluate(() => navigator.clipboard.readText())).pathname).toBe("/game/espn-401909869");
+  await context.close();
 });

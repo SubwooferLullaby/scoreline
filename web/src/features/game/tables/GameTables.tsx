@@ -21,13 +21,13 @@
 import { memo, useMemo, useRef } from "react";
 import { Link } from "react-router";
 import { Icon } from "../../../design/components";
-import { isKnockout, type League, type ScoreEvent } from "../../../data/models";
-import { collegeWindow, liveScores, liveTable, nbaWindow, projectNBA, widthClassOf, type LiveStandingsRow, type StandingsRow } from "../../../data/standings";
+import { isKnockout, type League, type ScoreEvent, type Sport } from "../../../data/models";
+import { collegeWindow, liveScores, liveTable, nbaWindow, projectRecords, recordGroups, widthClassOf, type LiveStandingsRow, type StandingsRow } from "../../../data/standings";
 import { rankingsPath, standingsPath } from "../../../data/schedule";
 import { useWidth, WIDTH } from "../../../design/useWidth";
 import { useScoreboard } from "../../../state/scores";
 import { useStandings } from "../../../state/standings";
-import { ConferenceTable, HighlightWord, NBAStandingsTable, StandingsTable } from "../../standings/Tables";
+import { ConferenceTable, HighlightWord, NBAStandingsTable, RecordTable, StandingsTable } from "../../standings/Tables";
 
 /** The highlighted rows on a game page are the two teams playing, not necessarily yours. */
 const inThisMatch = () => "in this match";
@@ -113,7 +113,7 @@ export const SoccerTableWindow = memo(function SoccerTableWindow({ league, rows,
 });
 
 export const NBATableWindow = memo(function NBATableWindow({ rows, live, ids }: { rows: readonly StandingsRow[]; live: readonly ScoreEvent[]; ids: readonly string[] }) {
-  const projectedRows = useMemo(() => projectNBA(rows, live), [rows, live]);
+  const projectedRows = useMemo(() => projectRecords(rows, live), [rows, live]);
   const window = useMemo(() => nbaWindow(projectedRows, new Set(ids)), [projectedRows, ids]);
   const projected = projectedRows.some((r) => r.liveScore != null);
   if (window.length === 0) return null;
@@ -133,6 +133,32 @@ export const NBATableWindow = memo(function NBATableWindow({ rows, live, ids }: 
     </DetailSection>
   );
 });
+
+/** Each team's division, whole, re-ranked live (the NFL). */
+export function DivisionWindow({ rows, ids, leagueID, sport }: { rows: readonly StandingsRow[]; ids: readonly (string | null)[]; leagueID: string; sport: Sport }) {
+  const box = useRef<HTMLDivElement>(null);
+  const width = useWidth(box, 360);
+  const highlight = useMemo(() => new Set(ids.filter((id): id is string => id != null)), [ids]);
+  const events = useScoreboard({ poll: false }).results[leagueID]?.events;
+  const groups = useMemo(() => recordGroups(projectRecords(rows, events ?? []), highlight), [rows, events, highlight]);
+  const projected = groups.some((g) => g.rows.some((r) => r.liveScore != null));
+  if (groups.length === 0) return null;
+  return (
+    <DetailSection id="table" title="Standings" caption={projected ? "Projected if live scores hold." : "By division, from ESPN."} accessory={projected ? "live" : undefined}>
+      <div ref={box} className={styles.divisions}>
+        <HighlightWord.Provider value={inThisMatch}>
+          {groups.map((g) => (
+            <section key={g.title} aria-label={g.title}>
+              <h3 className={styles.division}>{g.title}</h3>
+              <RecordTable rows={g.rows} highlight={highlight} width={widthClassOf(width)} sport={sport} />
+            </section>
+          ))}
+        </HighlightWord.Provider>
+      </div>
+      <FullTableLink to={standingsPath(leagueID, ids)} label="Full Standings" />
+    </DetailSection>
+  );
+}
 
 /** College's conference table (DetailView.swift `.table` for college): the conference window, then Full Standings and Top 25. */
 export function CollegeTableWindow({ rows, ids, ranks, leagueID }: { rows: readonly StandingsRow[]; ids: readonly (string | null)[]; ranks: Readonly<Record<string, number>>; leagueID: string }) {

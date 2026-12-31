@@ -25,24 +25,32 @@
 				<li>Your account. A passkey account has no name or email: it's called "Scoreline user". If you continue with Google, we keep the name, email address and picture Google shares.</li>
 				<li>Your passkeys' public keys, with each one's name and the date you added it. The private key never leaves your device or password manager.</li>
 				<li>Your settings: the teams and leagues you follow and your other choices, so they follow you to every device you sign in on.</li>
+				<li>If you turn on alerts: for each browser you turn them on in, the address its maker gave us to reach it and the keys that encrypt alerts to it, and a list of the teams your alerts are for.</li>
 				<li>A session cookie that keeps you signed in. It's the only cookie Scoreline sets.</li>
-				<li>Usage events: which pages are opened and which features are used, counted by Scoreline itself, and for visits to this site the referring site, the country and the kind of device. We store no IP addresses.</li>
+				<li>Usage events: which pages are opened and which features are used, counted by Scoreline itself, and for visits to this site the referring site, the country and the kind of device. We store no IP addresses and no browser details beyond the kind of device. If your browser sends Global Privacy Control or Do Not Track, these are counted without anything that ties them to you.</li>
+				<li>Error reports: when a page breaks, the error, the kind of page it was on, and your account, so it can be fixed.</li>
+				<li>A random ID in your browser's storage that tells one browser's visits apart, and a copy of your settings and recent scores there.</li>
 			</ul>
 
 			<h2>What we don't do</h2>
 			<p>No third-party trackers, ad pixels or analytics scripts. We don't sell or share what we store.</p>
 			<p>Some data loads in your browser straight from where it lives: team logos and player photos from the sports feeds' image servers, and some scores and odds from ESPN and Polymarket. Those services see the request as they would on their own sites.</p>
 
+			<p>Alerts that arrive while Scoreline is closed go through your browser maker's own service: Google's, Apple's, Mozilla's or Microsoft's. They're encrypted, so only your browser can read them.</p>
+
 			<h2>Where it's kept</h2>
 			<p>On Cloudflare, which runs Scoreline.</p>
 
+			<h2>How long</h2>
+			<p>Usage events for 180 days and error reports for 30, then they're deleted. Your account and settings for as long as you keep the account. Signing in lasts 60 days from your last visit.</p>
+
 			<h2>Deleting it</h2>
-			<p>Delete your account in Settings → Account. That removes your account, passkeys, settings and the usage events tied to you, at once. A passkey stays in your password manager until you remove it there.</p>
+			<p>Delete your account in Settings → Account. That removes your account, passkeys, settings, alert subscriptions and the usage events tied to you, and takes you off any error report, at once. Turning alerts off or signing out removes that browser's alert subscription, and so does 60 days without a visit from it. A passkey stays in your password manager until you remove it there.</p>
 
 			<h2>Questions</h2>
-			<p>Open an issue on <a href="https://github.com/SubwooferLullaby/scoreline/issues">GitHub</a>.</p>
+			<p>Open an issue on <a href="https://github.com/SubwooferLullaby/scoreline/issues">GitHub</a>. Issues are public, so leave out anything personal.</p>
 
-			<p class="updated">Updated 26 November 2026.</p>
+			<p class="updated">Updated 31 December 2026.</p>
 		</main>
 
 		<footer class="footer">

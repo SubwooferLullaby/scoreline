@@ -17,6 +17,7 @@ import { TheaterBurst } from "../../../../data/theater/theaterKit";
 import type { Uniform } from "../../../../data/mlb/theaterTeams";
 import { criticalSpring, houseCurve, type FieldPoint, type Point } from "../../../../data/mlb/theaterField";
 import { hsb, mixHex, rgba, type RGB, type TheaterInk } from "../../mlb/theater/theaterInk";
+import { drawSoccerBall, type BallTurn } from "./balls";
 import { fillTracked, HAS_FONT_STRETCH, measureTracked } from "./type";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -110,19 +111,14 @@ export function drawGlow(ctx: Ctx, p: Point, r: number, ink: TheaterInk, alpha =
   }
 }
 
-/** The ball: a bright core in a soft glow, with its comet tail while it's fast. */
-export function drawBall(ctx: Ctx, p: Point, r: number, trail: readonly Point[], ink: TheaterInk, opacity: number): void {
+/** The soccer ball in a soft glow, with its comet tail while it's fast; turned with its flight, lifted off the keeper who holds it. */
+export function drawBall(ctx: Ctx, p: Point, r: number, trail: readonly Point[], ink: TheaterInk, opacity: number, turn: BallTurn | null = null, held = false): void {
   if (!(opacity > 0.01)) return;
   ctx.save();
   ctx.globalAlpha = opacity;
   drawTrail(ctx, trail, p, r, ink.ball);
   drawGlow(ctx, p, r, ink);
-  ellipse(ctx, p.x, p.y, r + 0.6, r + 0.6);
-  ctx.fillStyle = ink.ballEdge;
-  ctx.fill();
-  ellipse(ctx, p.x, p.y, r, r);
-  ctx.fillStyle = rgba(ink.ball, 1);
-  ctx.fill();
+  drawSoccerBall(ctx, p, r, { dark: ink.dark, held, turn });
   ctx.restore();
 }
 

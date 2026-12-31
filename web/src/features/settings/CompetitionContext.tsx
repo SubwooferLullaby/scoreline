@@ -3,7 +3,7 @@ import type { ScoreEvent } from "../../data/models";
 import { competitionLine, competitionPath, type MatchCompetition } from "../../data/soccerCompetition";
 import styles from "./Settings.module.css";
 
-/** The link over a game's hero: where it was played, and the way to it (null when there's none). The hero leaves out a caption it repeats. */
+/** The link at the top of a game's hero: where it was played, and the way to it (null when there's none). The hero leaves out a caption it repeats. */
 export function competitionLink(event: ScoreEvent, competition: MatchCompetition | null): { href: string; name: string; note: string | null } | null {
   const ref = event.ref;
   const ring = event.content.kind === "match" ? [event.content.top.id, event.content.bottom.id].map((id) => id?.split("-").pop() ?? null) : [];

@@ -33,6 +33,9 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 // Your settings follow your account (state/settingsSync.ts): read after the first paint, never in its way.
 afterLoad(() => void import("./state/settingsSync").then((m) => m.startSettingsSync()));
 
+// Alerts with no tab open (state/push.ts): on while alerts are, wherever the browser can.
+afterLoad(() => void import("./state/push").then((m) => m.startPush()));
+
 // A page open across a deploy asks for chunks the new deploy doesn't have
 // (404s, worker/index.ts): load the new version once rather than fail. The
 // flag stops a loop if the chunk is missing for another reason.

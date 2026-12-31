@@ -4,8 +4,9 @@ import { pollingIDs } from "../data/following";
  * polled on ScoreStore's cadence, merged poll over poll, and derived into
  * the page's sections, tile board and live count.
  *
- * - Cadence (ScoreStore.pollInterval): 30s while anything the user sees is
- *   live, 60s before a start, otherwise 5 minutes. A failing league retries
+ * - Cadence (ScoreStore.pollInterval), each league by its own games
+ *   (`leagueInterval`): 30s while one the user sees is live, 60s before a
+ *   start, otherwise 5 minutes. A failing league retries
  *   at 5, 15 and 30s, then waits for the next poll; its last good games stay
  *   on screen marked failed. Polling stops while the tab is hidden and
  *   catches up on return if the data is older than 30s.
@@ -41,6 +42,7 @@ import {
   computeSections,
   involvesFollowed,
   keepIdentity,
+  leagueInterval,
   liveCount as countLive,
   mergePoll,
   pollInterval,
@@ -55,15 +57,16 @@ import { laneScoresVersion, subscribeLaneScores, withLaneScores } from "./laneSc
 import { useLogoColorsVersion, wearColors } from "./logoColors";
 import { useNextGames, useRecentLeagues } from "./nextGames";
 import { pin, usePinnedID } from "./pin";
-import { hasFailed } from "./retry";
+import { forgetBoards } from "../data/providers/espn";
+import { hasFailed, isRefusal } from "./retry";
 import { getSettings, useSettings, type Settings } from "./settings";
 import { useStreams } from "./streams";
 
-/** Retry up to `times`, but not while the browser knows it's offline (a page then says so at once; reconnecting refetches). */
+/** Retry up to `times`, but not a refusal, nor while the browser knows it's offline (a page then says so at once; reconnecting refetches). */
 export const retryOnline =
   (times: number) =>
-  (failures: number): boolean =>
-    failures < times && (typeof navigator === "undefined" || navigator.onLine !== false);
+  (failures: number, error?: unknown): boolean =>
+    failures < times && !isRefusal(error) && (typeof navigator === "undefined" || navigator.onLine !== false);
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -189,8 +192,8 @@ export function useScoreboard({ poll = true, background = false }: ScoreboardOpt
   const recentIDs = useRecentLeagues(settings.followed);
   // A team's next game can be in any competition ESPN has a board for.
   const leagues = [...new Set([...pollingIDs(settings), ...nextIDs, ...recentIDs])].flatMap(id => leagueResolving(id) ?? []);
-  // The cadence is read when each poll lands, from the latest results.
-  const interval = useRef(300);
+  // Each league's cadence is read when its poll lands, from the latest results.
+  const intervals = useRef<Readonly<Record<string, number>>>({});
 
   // Register a visible-cadence poller; an "auto" reader watches the register and the tab.
   useEffect(() => {
@@ -212,7 +215,7 @@ export function useScoreboard({ poll = true, background = false }: ScoreboardOpt
     queries: leagues.map((league) => ({
       queryKey: scoresKey(league.id, countries),
       queryFn: ({ signal, queryKey }: { signal: AbortSignal; queryKey: readonly unknown[] }) => pollLeague(league, countries, signal, queryKey),
-      refetchInterval: polling ? () => interval.current * 1000 : (false as const),
+      refetchInterval: polling ? () => (intervals.current[league.id] ?? 60) * 1000 : (false as const),
       refetchIntervalInBackground: auto,
     })),
   });
@@ -252,7 +255,7 @@ export function useScoreboard({ poll = true, background = false }: ScoreboardOpt
     const leagueOf = (id: string) => owner.get(id);
     const event = (id: string) => byID.get(id);
     const matters = (e: ScoreEvent) => e.id === pinnedID || involvesFollowed(settings, e);
-    const cadence = hidden ? backgroundInterval(results, matters, now) : pollInterval(results, settings, now);
+    const cadence = (only: typeof results) => (hidden ? backgroundInterval(only, matters, now) : pollInterval(only, settings, now));
     const answered = Object.keys(results).length > 0 || leagues.length === 0;
     const settled = leagues.every((_, i) => results[leagues[i]!.id] != null);
     const quiet = findQuiet(results, settings, now);
@@ -268,20 +271,23 @@ export function useScoreboard({ poll = true, background = false }: ScoreboardOpt
       lastUpdated: queries.reduce<number | null>((t, q) => (q.dataUpdatedAt > 0 ? Math.max(t ?? 0, q.dataUpdatedAt) : t), null),
       leagueOf,
       event,
-      cadence,
+      cadences: Object.fromEntries(leagues.map((l) => [l.id, leagueInterval(results[l.id], cadence, l.id)])),
     };
     // `version` stands for the queries' data; `leagues` and `countries` follow `settings`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version, settings, minute, colors, pinnedID, nextGames, hidden, lanes, climbingStream]);
 
   useEffect(() => {
-    interval.current = derived.cadence;
-  }, [derived.cadence]);
+    intervals.current = derived.cadences;
+  }, [derived.cadences]);
 
   return {
     settings,
     ...derived,
     fetching,
-    refresh: () => queryClient.refetchQueries({ queryKey: ["scores"], type: "active" }),
+    refresh: () => {
+      forgetBoards();
+      return queryClient.refetchQueries({ queryKey: ["scores"], type: "active" });
+    },
   };
 }

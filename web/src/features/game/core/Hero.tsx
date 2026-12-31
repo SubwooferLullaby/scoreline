@@ -22,7 +22,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { TeamLink, teamRefFrom } from "../../profiles/ProfileLinks";
 import { GlassCard, Icon, LiveStatus, ScoreDigits, Skeleton, TeamLogo } from "../../../design/components";
 import { glintProgress, pillOpacity, popScale, sample, washPulse } from "../../../data/celebrations";
-import { countdown, countdownClock, dayAndTime, enDash, spokenStatus } from "../../../data/format";
+import { countdown, countdownClock, enDash, spokenStatus, startWords } from "../../../data/format";
 import { dayKeyOf, mediumDayLabel } from "../../../data/days";
 import type { HeroBeats, Surface } from "../../../data/matchRules";
 import { stepsBack, type Competitor, type GameClock, type ScoreEvent, type Side } from "../../../data/models";
@@ -67,6 +67,8 @@ export interface HeroProps {
   /** The spoken summary, the page's heading. */
   readonly spoken: string;
   readonly caption: string | null;
+  /** The competition's link, the card's first line. */
+  readonly competition?: ReactNode;
   /** The live clock (a fast lane's reading, else the scoreboard's). */
   readonly clock?: GameClock | null;
   /** A trophy: beside a series winner's name, or before a decided final's winner line. */
@@ -80,7 +82,7 @@ export interface HeroProps {
   readonly overlay?: ReactNode;
 }
 
-export function Hero({ event, palette, identity = null, scores, beats, surface, clockFallback, clock, liveSecond, stoppage = null, behind = null, possession, possessionInAir = false, chip = null, note = null, staleSince, spoken, caption, trophy = null, badge = null, heroRef, tuckRef, overlay = null }: HeroProps) {
+export function Hero({ event, palette, identity = null, scores, beats, surface, clockFallback, clock, liveSecond, stoppage = null, behind = null, possession, possessionInAir = false, chip = null, note = null, staleSince, spoken, caption, competition = null, trophy = null, badge = null, heroRef, tuckRef, overlay = null }: HeroProps) {
   const glint = useRef<HTMLSpanElement>(null);
   const level = useSettings((s) => s.celebrationLevel);
   const reduce = useReducedMotion();
@@ -107,6 +109,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
     event.content.kind === "match" && palette ? (
       <div className={styles.hero}>
         <h1 className="visually-hidden">{spoken}</h1>
+        {competition}
         {caption ? <p className={styles.caption}>{caption}</p> : null}
         <div className={styles.scoreboard}>
           <TeamColumn event={event} side="top" c={event.content.top} size={nameSize} columnRef={nameColumn} color={(identity ?? palette).top} hasBall={possession === "top"} inAir={possessionInAir} trophy={trophy === "top" ? beats.trophies : null} />
@@ -126,6 +129,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
       </div>
     ) : event.content.kind === "field" ? (
       <div className={styles.fieldHero}>
+        {competition}
         {caption ? <p className={styles.caption} style={{ padding: 0 }}>{caption}</p> : null}
         <h1 className={styles.fieldTitle}>{event.content.title}</h1>
         {event.content.summary ? (
@@ -400,7 +404,7 @@ function HeroStatus({
         </div>
       );
     case "scheduled": {
-      const clock = countdownClock(event.start, now);
+      const clock = event.timeTBA ? null : countdownClock(event.start, now);
       return (
         <div className={styles.status}>
           {event.detail === "Delayed" && event.start < now ? (
@@ -410,9 +414,9 @@ function HeroStatus({
           ) : clock ? (
             <span className={styles.countdown}>Starts in {clock}</span>
           ) : (
-            <span className={styles.countdown}>{countdown(event.start, now) ?? "Upcoming"}</span>
+            <span className={styles.countdown}>{(event.timeTBA ? null : countdown(event.start, now)) ?? "Upcoming"}</span>
           )}
-          <span className={styles.statusSecond}>{dayAndTime(event.start, now)}</span>
+          <span className={styles.statusSecond}>{startWords(event, now)}</span>
         </div>
       );
     }

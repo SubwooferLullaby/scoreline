@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { isNotable } from "../../src/data/basketballWords";
 import {
+  fetchESPN,
   footballSpot,
+  forgetBoards,
   makeEvent,
   nbaListLine,
   parseBoards,
@@ -10,7 +12,9 @@ import {
   shortSeriesSummary,
 } from "../../src/data/providers/espn";
 import { fetchLeagueEvents } from "../../src/data/providers";
+import { startWords } from "../../src/data/format";
 import { leagueWithID } from "../../src/data/leagues";
+import { tabTitle } from "../../src/data/tabScore";
 import type { ScoreEvent } from "../../src/data/models";
 import { events, fixture, replay } from "./fixtures";
 
@@ -39,6 +43,52 @@ describe("ESPN scoreboard URLs", () => {
   });
 });
 
+describe("quiet boards", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const game = (id: string, state: string, start: number) => ({ id, date: new Date(start).toISOString(), status: { type: { state } } });
+
+  it("asks every poll only for boards with a game on or about to start, and for the rest every five minutes", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const asked: string[] = [];
+    let tomorrow = [game("3", "pre", NOW + 24 * 3_600_000)];
+    const fetcher = async (url: string) => {
+      const day = url.split("dates=")[1] ?? "undated";
+      asked.push(day);
+      if (day === "20261026") return { events: [game("1", "post", NOW - 86_400_000)] };
+      if (day === "20261028") return { events: tomorrow };
+      return { events: [game("2", "in", NOW - 3_600_000)] };
+    };
+    const poll = async () => {
+      asked.length = 0;
+      await fetchESPN("soccer/eng.1", false, "soccer", fetcher);
+      return [...asked].sort();
+    };
+    const every = ["20261026", "20261027", "20261028", "undated"];
+    expect(await poll()).toEqual(every);
+    vi.setSystemTime(NOW + 30_000);
+    expect(await poll()).toEqual(["20261027", "undated"]);
+    // The Refresh button asks for them all.
+    forgetBoards();
+    tomorrow = [game("3", "pre", NOW + 10 * 60_000)];
+    expect(await poll()).toEqual(every);
+    // A start coming up is asked for every time.
+    vi.setSystemTime(NOW + 120_000);
+    expect(await poll()).toEqual(["20261027", "20261028", "undated"]);
+    // And a quiet league's own poll, five minutes on, always asks.
+    vi.setSystemTime(NOW + 330_000);
+    expect(await poll()).toEqual(every);
+  });
+
+  it("never holds an answer without a list of games", async () => {
+    let calls = 0;
+    const fetcher = async () => ((calls += 1), {});
+    await fetchESPN("football/nfl", true, "football", fetcher);
+    await fetchESPN("football/nfl", true, "football", fetcher);
+    expect(calls).toBe(2);
+  });
+});
+
 describe("ESPN events", () => {
   it("lists away first in North American sports and keeps the score, records and colors", () => {
     const [e] = parseBoards([fixture("espn-nfl-scoreboard.json")], "football/nfl", "football", NOW);
@@ -54,6 +104,26 @@ describe("ESPN events", () => {
     expect(e!.link).toContain("/nfl/game/");
     expect(e!.ref).toEqual({ kind: "espn", path: "football/nfl", id: "401873010", sport: "football" });
     expect(e!.snapshot).toBeNull();
+  });
+
+  it("reads a time not set yet as its Eastern day, not midnight Eastern as a kickoff", () => {
+    // Spring training's opener: ESPN says 2027-02-19T05:00Z with `timeValid: false`, which is 9 PM on the 18th in California.
+    const raw = structuredClone((fixture("espn-nfl-scoreboard.json") as { events: Record<string, unknown>[] }).events[0]!) as { date: string; status: { type: object }; competitions: { timeValid: boolean }[] };
+    raw.date = "2027-02-19T05:00Z";
+    raw.status.type = { name: "STATUS_SCHEDULED", state: "pre", completed: false, shortDetail: "TBD" };
+    raw.competitions[0]!.timeValid = false;
+    const e = makeEvent(raw as never, "baseball", "baseball/mlb", NOW)!;
+    expect(e.timeTBA).toBe(true);
+    // Sorts after the day's timed games, and stays listed until the day is over.
+    expect(e.start).toBe(new Date(2027, 1, 19, 23, 59, 59).getTime());
+    expect(startWords(e, NOW)).toBe("Feb 19, time TBA");
+    expect(startWords(e, new Date(2027, 1, 19, 9).getTime())).toBe("Today, time TBA");
+    expect(tabTitle(e)).toMatch(/ · TBA$/);
+    // A summary has no `timeValid`, only the status.
+    delete (raw.competitions[0] as { timeValid?: boolean }).timeValid;
+    expect(makeEvent(raw as never, "baseball", "baseball/mlb", NOW)?.timeTBA).toBe(true);
+    raw.competitions[0]!.timeValid = true;
+    expect(makeEvent(raw as never, "baseball", "baseball/mlb", NOW)).toMatchObject({ start: Date.parse("2027-02-19T05:00Z") });
   });
 
   it("lists the home side first in soccer", () => {

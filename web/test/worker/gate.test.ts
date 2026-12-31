@@ -114,12 +114,19 @@ describe("the landing's per-request edits", () => {
   const html = `<a href="${DEFAULT_ORIGIN}/">x</a><!-- google --><button>Continue with Google</button><!-- /google -->`;
 
   it("cuts the Google button when Google isn't configured", () => {
-    expect(personalize(html, { google: false, origin: DEFAULT_ORIGIN })).not.toContain("Google");
-    expect(personalize(html, { google: true, origin: DEFAULT_ORIGIN })).toContain("Continue with Google");
+    expect(personalize(html, { google: false, push: false, origin: DEFAULT_ORIGIN })).not.toContain("Google");
+    expect(personalize(html, { google: true, push: true, origin: DEFAULT_ORIGIN })).toContain("Continue with Google");
+  });
+
+  it("says of alerts what's true", () => {
+    const alerts = "When your team scores, <!-- no push -->in a tab.<!-- /no push --><!-- push -->even closed.<!-- /push -->";
+    const said = (push: boolean) => personalize(alerts, { google: false, push, origin: DEFAULT_ORIGIN }).replace(/<!--.*?-->/g, "");
+    expect(said(true)).toBe("When your team scores, even closed.");
+    expect(said(false)).toBe("When your team scores, in a tab.");
   });
 
   it("names the site's own origin", () => {
-    expect(personalize(html, { google: false, origin: "https://scoreline.example" })).toContain('href="https://scoreline.example/"');
+    expect(personalize(html, { google: false, push: false, origin: "https://scoreline.example" })).toContain('href="https://scoreline.example/"');
   });
 });
 

@@ -4,6 +4,7 @@ import {
   board,
   computeSections,
   filtered,
+  leagueInterval,
   liveCount,
   mergePoll,
   myTeamsEvents,
@@ -178,6 +179,10 @@ describe("live count and polling", () => {
     expect(pollInterval({ "eng.1": ok([game("l", "live", NOW)]) }, prefs(), NOW)).toBe(30);
     expect(pollInterval({ "eng.1": ok([game("s", "scheduled", NOW + 10 * 60_000)]) }, prefs(), NOW)).toBe(60);
     expect(pollInterval({ "eng.1": ok([game("late", "scheduled", NOW - 2 * HOUR)]) }, prefs(), NOW)).toBe(300);
+    // Each league by its own games: a live one doesn't hurry the quiet ones.
+    const results = { "eng.1": ok([game("l", "live", NOW)]), "uefa.champions": ok([]), nfl: { events: [], failed: true } };
+    const every = (id: string) => leagueInterval((results as Record<string, LeagueResult>)[id], (only) => pollInterval(only, prefs(), NOW), id);
+    expect(["eng.1", "uefa.champions", "nfl", "mlb"].map(every)).toEqual([30, 300, 60, 60]);
     expect([1, 2, 3, 4, 9].map(retryDelay)).toEqual([5, 15, 30, 60, 60]);
   });
 });

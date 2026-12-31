@@ -6,7 +6,7 @@
  * stats queries themselves on a seeded database.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { adminStats, deviceClass, ingest, isAdmin, queryStats, readBatch, recordLandingView, type CurrentUser } from "../../worker/analytics";
+import { adminStats, deviceClass, ingest, isAdmin, KEEP_ERRORS_DAYS, KEEP_EVENTS_DAYS, prune, queryStats, readBatch, recordLandingView, type CurrentUser } from "../../worker/analytics";
 import { utcDay } from "../../shared/stats";
 import { testD1, type TestD1 } from "./d1";
 
@@ -21,6 +21,7 @@ const ctx = () => ({ waitUntil: (p: Promise<unknown>) => void waits.push(p), pas
 
 beforeEach(() => {
   d1 = testD1();
+  d1.addUser("user-1", "owner@example.com", new Date());
   waits = [];
 });
 
@@ -132,9 +133,44 @@ describe("the ingest", () => {
     expect(d1.rows("events")).toHaveLength(0);
   });
 
-  it("rate limits one browser past 30 batches a minute", async () => {
-    for (let i = 0; i < 35; i++) await send(batch([{ name: "sign_in_start", path: "/" }], { anon: "ratelimit-test-0001" }), null);
-    expect(d1.rows("events")).toHaveLength(30);
+  it("keeps at most five events from a signed-out batch", async () => {
+    await send(batch(Array.from({ length: 50 }, () => ({ name: "sign_in_start", path: "/" }))), null);
+    expect(d1.rows("events")).toHaveLength(5);
+  });
+
+  it("never brings back a deleted account's ID, from a session its other device still remembers", async () => {
+    d1.sqlite.prepare(`DELETE FROM "user"`).run();
+    await send(batch([{ name: "page_view", path: "/" }, { name: "error", message: "Boom" }]));
+    expect(d1.rows("events")).toEqual([expect.objectContaining({ name: "page_view", user_id: null })]);
+    expect(d1.rows("client_errors")).toEqual([expect.objectContaining({ message: "Boom", user_id: null })]);
+  });
+
+  it("drops the control characters a terminal would act on", async () => {
+    await send(batch([{ name: "error", message: "\u001b[2JBoom\u009b", stack: "a\n\tat b" }]));
+    expect(d1.rows("client_errors")[0]).toMatchObject({ message: "[2JBoom", stack: "a\n\tat b" });
+  });
+});
+
+describe("retention", () => {
+  it("drops what's past keeping, and expired sessions and challenges, and nothing else", async () => {
+    const now = Date.now();
+    const day = (ago: number) => utcDay(now - ago * 86_400_000);
+    const event = d1.sqlite.prepare(`INSERT INTO events (ts, day, name) VALUES (0, ?, 'page_view')`);
+    const error = d1.sqlite.prepare(`INSERT INTO client_errors (day, hash, ts, message) VALUES (?, 'h', 0, 'm')`);
+    for (const ago of [0, KEEP_EVENTS_DAYS, KEEP_EVENTS_DAYS + 1]) event.run(day(ago));
+    for (const ago of [0, KEEP_ERRORS_DAYS, KEEP_ERRORS_DAYS + 1]) error.run(day(ago));
+    const iso = (ms: number) => new Date(now + ms).toISOString();
+    const session = d1.sqlite.prepare(`INSERT INTO "session" ("id", "token", "expiresAt", "createdAt", "updatedAt", "userId") VALUES (?1, ?1, ?2, '', '', 'user-1')`);
+    session.run("live", iso(60_000));
+    session.run("gone", iso(-60_000));
+    const challenge = d1.sqlite.prepare(`INSERT INTO "verification" ("id", "identifier", "value", "expiresAt", "createdAt", "updatedAt") VALUES (?1, ?1, '', ?2, '', '')`);
+    challenge.run("live", iso(60_000));
+    challenge.run("gone", iso(-60_000));
+    await prune(d1.db, now);
+    expect(d1.rows("events").map((r) => r.day)).toEqual([day(0), day(KEEP_EVENTS_DAYS)]);
+    expect(d1.rows("client_errors").map((r) => r.day)).toEqual([day(0), day(KEEP_ERRORS_DAYS)]);
+    expect(d1.rows('"session"').map((r) => r.id)).toEqual(["live"]);
+    expect(d1.rows('"verification"').map((r) => r.id)).toEqual(["live"]);
   });
 });
 
@@ -195,6 +231,7 @@ describe("the admin stats", () => {
   it("reports totals, active users, the landing funnel, rankings, retention and errors from a seeded database", async () => {
     const now = Date.now();
     const at = (daysAgo: number) => now - daysAgo * 86_400_000;
+    d1.sqlite.prepare(`DELETE FROM "user"`).run();
     // Three sign-ups: 10 days ago (back the next day and a week on), 8 days ago (back the next day), today.
     d1.addUser("u1", "u1@example.com", new Date(at(10)));
     d1.addUser("u2", "u2@example.com", new Date(at(8)));

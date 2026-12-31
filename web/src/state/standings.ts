@@ -17,7 +17,9 @@ import type { League } from "../data/models";
 import { fetchStandings, tableKind } from "../data/standings";
 import { fetchRankings } from "../data/college";
 import { loadPostseason, loadTournament, type TournamentBrackets } from "../data/brackets";
+import { loadPlayoffs } from "../data/playoffs";
 import type { BracketSource } from "../data/schedule";
+import { fetchLeaders, hasLeaders } from "../data/leaders";
 import { retrying } from "./retry";
 
 const TEN_MINUTES = 10 * 60_000;
@@ -42,6 +44,16 @@ export function useRankings(path: string | null) {
   });
 }
 
+export function useLeaders(league: League | undefined) {
+  return useQuery({
+    queryKey: ["leaders", league?.id ?? ""],
+    queryFn: ({ signal }) => fetchLeaders(league!, getJSON, signal),
+    enabled: league != null && hasLeaders(league),
+    staleTime: TEN_MINUTES,
+    ...retrying(),
+  });
+}
+
 function hasLive(data: TournamentBrackets | undefined): boolean {
   if (!data) return false;
   const tree = data.bracket ? Object.values(data.bracket.matches).some((m) => m.live) || data.bracket.extra.some((e) => e.match.live) : false;
@@ -50,9 +62,9 @@ function hasLive(data: TournamentBrackets | undefined): boolean {
 
 export function useBracket(source: BracketSource | null) {
   return useQuery({
-    queryKey: ["bracket", source?.kind ?? "", source?.kind === "espnPostseason" ? `${source.path}:${source.year}` : (source?.slug ?? "")],
+    queryKey: ["bracket", source?.kind ?? "", source?.kind === "espnPostseason" ? `${source.path}:${source.year}` : source?.kind === "playoff" ? `${source.league}:${source.year}` : (source?.slug ?? "")],
     queryFn: ({ signal }) =>
-      source!.kind === "espnPostseason" ? loadPostseason(source!.path, source!.year, getJSON, Date.now(), signal) : loadTournament(source!.slug, getJSON, Date.now(), signal),
+      source!.kind === "espnPostseason" ? loadPostseason(source!.path, source!.year, getJSON, Date.now(), signal) : source!.kind === "playoff" ? loadPlayoffs(source!.league, source!.year, getJSON, Date.now(), signal) : loadTournament(source!.slug, getJSON, Date.now(), signal),
     enabled: source != null,
     staleTime: 60_000,
     ...retrying<TournamentBrackets>({ every: (query) => (hasLive(query.state.data as TournamentBrackets | undefined) ? 60_000 : false) }),

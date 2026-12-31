@@ -11,7 +11,7 @@ import { memo, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { eventHref } from "../../data/gameHref";
 import { Icon, LiveStatus, ScoreDigits, SPORT_ICON } from "../../design/components";
-import { countdown, countdownClock, clockTime, dayAndTime, dayName, dayOnlyStatus, enDash, isDelayed, spokenSummary, unplayed } from "../../data/format";
+import { countdown, countdownClock, clockTime, dayAndTime, dayName, dayOnlyStatus, enDash, isDelayed, spokenSummary, startWords, unplayed } from "../../data/format";
 import { eventSport, stepsBack, type BaseState, type Competitor, type League, type ScoreEvent, type Side } from "../../data/models";
 import { lastGoalLine } from "../../data/soccer";
 import { sameEvent, type TileSize } from "../../data/scoreboard";
@@ -199,7 +199,8 @@ function TileStatus({ event, large, stale }: { event: ScoreEvent; large: boolean
     case "scheduled": {
       const day = dayOnlyStatus(event, now);
       if (day) return <span>{day}</span>;
-      if (large) return <span>{dayAndTime(event.start, now)}</span>;
+      if (large) return <span>{startWords(event, now)}</span>;
+      if (event.timeTBA) return <span>{dayName(event.start, now) ?? "Today"}</span>;
       if (isDelayed(event, now)) return <span>{clockTime(event.start)}</span>;
       if (event.start < now) return null;
       if (event.start - now < 3 * 3_600_000) return <span>{clockTime(event.start)}</span>;
@@ -340,7 +341,7 @@ function NextUpLarge(props: FaceProps) {
       <span className={styles.faceoff}>
         {column(top)}
         <span className={[styles.center, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style}>
-          <NextUpCountdown start={event.start} field={false} delayed={event.detail === "Delayed"} />
+          {event.timeTBA ? <span className={styles.countdown}>Time TBA</span> : <NextUpCountdown start={event.start} field={false} delayed={event.detail === "Delayed"} />}
         </span>
         {column(bottom)}
       </span>
@@ -405,6 +406,7 @@ function SmallCenter({ event, top, bottom }: { event: ScoreEvent; top: Competito
     return <TileScore event={event} top={top} bottom={bottom} large={false} />;
   }
   if (isDelayed(event, now)) return <span className={`${styles.note} ${styles.delayed}`}>Delayed</span>;
+  if (event.timeTBA) return <span className={styles.note}>TBA</span>;
   if (event.start < now) return <span className={styles.note}>Starting soon</span>;
   const soon = event.start - now < 3 * 3_600_000 ? countdown(event.start, now) : null;
   if (soon) return <span className={styles.smallCountdown}>{soon}</span>;

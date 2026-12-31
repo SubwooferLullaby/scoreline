@@ -21,7 +21,7 @@
  * Customize.
  */
 import { autoscrollSpeed, DRAG_THRESHOLD, move as moveTo, permute, slot as slotFor } from "../../../data/modules";
-import { DOCK_INSET, type PageGeometry } from "./geometry";
+import type { PageGeometry } from "./geometry";
 import { pointSize, prefersReducedMotion } from "./useMedia";
 
 /** Dragging a module's header moves it: the page as it's arranged right now. */
@@ -243,7 +243,7 @@ export class ModuleDrag {
     if (this.phase !== "dragging") return this.stopAutoscroll();
     const view = this.geometry.viewport();
     const pt = pointSize();
-    this.speed = autoscrollSpeed((this.pointerY - view.top) / pt, (view.bottom - view.top) / pt, this.geometry.docked() ? DOCK_INSET : 0) * pt;
+    this.speed = autoscrollSpeed((this.pointerY - view.top) / pt, (view.bottom - view.top) / pt, this.geometry.dockInset()) * pt;
     if (this.speed === 0) return this.stopAutoscroll();
     if (this.frame) return;
     this.lastTick = performance.now();

@@ -6,10 +6,11 @@
  */
 import { isNotable, plain } from "../basketballWords";
 import { broadcaster } from "../broadcasters";
+import { dayKeyIn, EASTERN, endOfDay } from "../days";
 import { stoppage, stoppageWords } from "../broadcast/stoppage";
 import { enDash, periodLabel } from "../format";
 import { arr, at, bool, int, num, str, text, type JSONValue } from "../json";
-import type { Fetcher } from "../http";
+import type { Fetcher } from "../fetcher";
 import type {
   BaseState,
   Competitor,
@@ -50,10 +51,48 @@ export function scoreboardURLs(path: string, weekly: boolean, now: number): stri
   return [base, ...[-1, 0, 1].map((offset) => `${base}?dates=${espnDay(now + offset * 86_400_000)}`)];
 }
 
-/** Fetches a league's boards in parallel; a single failing day doesn't blank the league. */
+/** How long a quiet board stands: under the quiet cadence (300 s), so a quiet league's own poll always asks. */
+const HOLD_MS = 270_000;
+/** Each fetcher's quiet boards by URL (the app has one fetcher). */
+let held = new WeakMap<Fetcher, Map<string, { readonly board: JSONValue; readonly at: number }>>();
+
+/** The next poll asks for every board again (the Refresh button). */
+export function forgetBoards(): void {
+  held = new WeakMap();
+}
+
+/** Nothing on it is being played, or due to start before it's asked for again. */
+export function isQuietBoard(board: JSONValue, now: number): boolean {
+  if (!Array.isArray(at(board, "events"))) return false;
+  return arr(at(board, "events")).every((e) => {
+    const state = str(at(e, "status", "type", "state"));
+    if (state === "post") return true;
+    const start = parseDate(str(at(e, "date")));
+    return state === "pre" && start != null && start > now + 2 * HOLD_MS;
+  });
+}
+
+/**
+ * Fetches a league's boards in parallel; a single failing day doesn't blank
+ * the league. A daily league has four, and while a game is on, the league
+ * polls every 30 s: a board with nothing on it (yesterday's results,
+ * tomorrow's fixtures) is asked for every five minutes instead.
+ */
 export async function fetchESPN(path: string, weekly: boolean, sport: Sport, fetcher: Fetcher, signal?: AbortSignal): Promise<ScoreEvent[]> {
-  const urls = scoreboardURLs(path, weekly, Date.now());
-  const settled = await Promise.allSettled(urls.map((url) => fetcher(url, { signal })));
+  const now = Date.now();
+  const urls = scoreboardURLs(path, weekly, now);
+  const kept = held.get(fetcher) ?? new Map<string, { readonly board: JSONValue; readonly at: number }>();
+  held.set(fetcher, kept);
+  for (const [url, { at: then }] of kept) if (now - then >= HOLD_MS) kept.delete(url);
+  const load = async (url: string): Promise<JSONValue> => {
+    const quiet = kept.get(url);
+    if (quiet && isQuietBoard(quiet.board, now)) return quiet.board;
+    const board = await fetcher(url, { signal });
+    if (isQuietBoard(board, now)) kept.set(url, { board, at: now });
+    else kept.delete(url);
+    return board;
+  };
+  const settled = await Promise.allSettled(urls.map(load));
   const boards = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   if (boards.length === 0) throw new Error(`Couldn't load any ${path} scoreboard`);
   return parseBoards(boards, path, sport, Date.now());
@@ -78,18 +117,22 @@ export function parseBoards(boards: readonly JSONValue[], path: string, sport: S
 /** One scoreboard event, or null when it lacks a date or either side. */
 export function makeEvent(e: JSONValue, sport: Sport, path: string, now: number): ScoreEvent | null {
   const id = str(at(e, "id"));
-  const start = parseDate(str(at(e, "date")));
+  const date = parseDate(str(at(e, "date")));
   const competition = at(e, "competitions", 0);
   const comps = arr(at(competition, "competitors"));
   const home = comps.find((c) => str(at(c, "homeAway")) === "home");
   const away = comps.find((c) => str(at(c, "homeAway")) === "away");
-  if (!id || start == null || !home || !away) return null;
+  if (!id || date == null || !home || !away) return null;
 
   const statusType = at(e, "status", "type");
   const rawState = str(at(statusType, "state"));
   const state = rawState === "in" ? "live" : rawState === "post" ? "final" : "scheduled";
   const completed = bool(at(statusType, "completed"));
   const statusName = str(at(statusType, "name"));
+  // A time not set yet comes as midnight Eastern, the evening before in the west: only its Eastern day is real.
+  // A game's summary leaves `timeValid` out: its status still says "TBD" (the NFL's last week and its playoffs).
+  const timeTBA = state === "scheduled" && !(bool(at(competition, "timeValid")) ?? str(at(statusType, "shortDetail")) !== "TBD");
+  const start = timeTBA ? endOfDay(dayKeyIn(date, EASTERN)) : date;
   // One spelling, on every surface: ESPN's "HT" is the app's "Half-time" (the broadcast's word for the break too).
   const shortDetail = str(at(statusType, "shortDetail")) === "HT" ? "Half-time" : str(at(statusType, "shortDetail"));
 
@@ -185,6 +228,7 @@ export function makeEvent(e: JSONValue, sport: Sport, path: string, now: number)
     content,
     state,
     start,
+    ...(timeTBA ? { timeTBA } : {}),
     // A delayed start stays "pre" for hours: say so, rather than a start time that has passed.
     detail: state === "scheduled" && statusName === "STATUS_DELAYED" ? "Delayed" : shortDetail === "FT-Pens" ? "Pens" : (shortDetail ?? null),
     caption,

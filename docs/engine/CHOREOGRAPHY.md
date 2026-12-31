@@ -966,6 +966,12 @@ Today every made basket is "a replay" (a fresh staging after the fact). In the n
   - the 2.5 s before the decisive moment at 1×, the 1.8 s around it at 0.5×, then 0.6 s at 1×.
 - **What runs underneath.** The live world continues during the replay; it is in a stoppage by construction. The stinger out lands on it with no catch-up.
 - **Reduce Motion:** no replays.
+- **As built (web, `instantReplay.ts`):**
+  - The replay is the plans that drew the play, kept 60 s after the chain drops them and sampled again, so it's what was shown.
+  - Its camera leans to the ball (the live one leads the play, which from behind is the wrong way). Soccer's reverse is its camera behind the net. Baseball's park doesn't turn, so it's always tight.
+  - It starts once the headline is gone and the play has had 3 s to end.
+  - What the plan still has to tell counts as live too: a touchdown's try has no time of its own in the data.
+  - Red-card fouls aren't replayed: ESPN tells the card after the foul's plans are gone.
 
 #### 5.6.5 Cues timed to the decisive moment
 

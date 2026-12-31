@@ -23,6 +23,7 @@ import { umpire, type TheaterTeams, type Uniform } from "../../../../data/mlb/th
 import { keyed, minus, mirrored, mix, over, plus, Rig, RigPoses, RigTrack, gait, times, type RigPose } from "../../../../data/theater/rig";
 import { bridgeGhosts, bridgeMix, bridgePose, type FrameBridge } from "../../../../data/theater/theaterBridge";
 import { luminance } from "../../../../data/teamColors";
+import { drawBaseball, flightTurn } from "../../core/theater/balls";
 import { drawFigure, figureInks, grip, RigLens, rigFigure, type RigFigure } from "../../core/theater/rigFigure";
 import { drawStems, drawTags, tagRing, type Stems } from "../../core/theater/theaterTags";
 import { TheaterTagLayout, type HitFigure, type TagFrame, type TheaterSpots } from "../../../../data/theater/theaterNames";
@@ -1230,7 +1231,7 @@ function ballSpot(f: FieldProjection, input: FrameInputs): { point: Point; radiu
   return { point: f.at(ball), radius: Math.min(Math.max(0.42 * f.scale, 1.7), Math.max(f.figure * 0.12, 1.7)), opacity: o };
 }
 
-/** A bright core in a soft glow, a short comet tail while it's fast, and its shadow on the grass (drawn with the shadows). */
+/** The baseball in a soft glow, turning and with a short comet tail while it's fast, and its shadow on the grass (drawn with the shadows). */
 function drawBall(ctx: Ctx, f: FieldProjection, input: FrameInputs): void {
   const { script, t, ink } = input;
   const spot = ballSpot(f, input);
@@ -1274,12 +1275,12 @@ function drawBall(ctx: Ctx, f: FieldProjection, input: FrameInputs): void {
     ctx.fillStyle = rgba(ink.glow, ink.glowAlpha * strength);
     ctx.fill();
   }
-  ellipse(ctx, p.x, p.y, r + 0.6, r + 0.6);
-  ctx.fillStyle = ink.ballEdge;
-  ctx.fill();
-  ellipse(ctx, p.x, p.y, r, r);
-  ctx.fillStyle = rgba(ink.ball, 1);
-  ctx.fill();
+  // Backspin off a hand or a bat, forward along the ground; run to the bag, it's in his hand.
+  const carried = flight?.arc.kind === "straight";
+  const turn = flight && !carried ? flightTurn(flight, t, f.at(flight.from), f.at(flight.to), flight.arc.kind === "bounce" ? 3 : -3) : null;
+  // Off its flights and off the grass, it's in somebody's hand or glove.
+  const held = (!flight || carried) && (ballPoint(input)?.z ?? 0) > 1;
+  drawBaseball(ctx, p, r, { dark: ink.dark, held, turn });
   ctx.restore();
 }
 

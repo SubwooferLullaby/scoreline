@@ -25,7 +25,7 @@ Some details can't live in a public repo: account IDs, history that must never b
 
 ## Direction (owner, 2026-11-04)
 
-The web app comes first. It runs much smoother than the Mac app, which has grown slow. Mac 1.0.33 also crashes when opening a game: EXC_BREAKPOINT, a Swift runtime trap inside a SwiftUI view body. Release builds are stripped, so the crash isn't symbolicated yet. The reports are on the `data` draft release.
+The web app comes first. It runs much smoother than the Mac app, which has grown slow. Mac 1.0.33 also crashes when opening a game: EXC_BREAKPOINT, a Swift runtime trap inside a SwiftUI view body. The cause is found (`docs/MAC-WEB-SPLIT.md`); the fix hasn't shipped. The reports are on the `data` draft release.
 
 The plan is to invest in the web app and later make a stripped-back Mac menu bar app. Don't pile new features onto the Mac app in the meantime.
 
@@ -102,7 +102,7 @@ That's the owner's name for the play theaters: PlayTheater, FootballTheater and 
   - Officials appear only while they're doing something.
   - A player's tag shows number, SURNAME and position on hover, and only the key player's surname at rest.
   - No shirt numbers anywhere else.
-- **Next up (not built):** instant replays in dead time. Big plays only, labeled "Replay · Timeout" and played in slow motion.
+- **Instant replays** in dead time (web only): big plays only, labeled "Replay · Timeout" and played in slow motion. Each sport's list is in `web/src/data/theater/instantReplayRules.ts`.
 
 ### Timelines and charts
 
@@ -159,13 +159,13 @@ The Win Probability section shows Polymarket's price against ESPN's win probabil
 
 ## Open work
 
-- Find and fix the 1.0.33 crash when opening a game.
-- Port the recent Mac work to the web: the football redo with its new ball, and the timing engine.
+- Slim the Mac app: `docs/MAC-WEB-SPLIT.md` has the plan, and the 1.0.33 crash's cause and patch (not applied).
 - Engine items:
   - NBA overspeed and teleports
   - bake cost
   - checking soccer goal lanes and sparse NBA key plays against real data
   - a basketball replay held at its end that fades its players
-- Redraw the other sports' balls. Only football's was redone, in 1.0.33.
-- Build instant replays (see Isometric views).
+- Redraw the Mac's other balls. Only football's was redone, in 1.0.33; the web has all four (`core/theater/balls.ts`).
+- **Capacity:** the Cloudflare account is on Workers Free (100,000 requests a day, reset at 00:00 UTC). A list open on a busy night asks about 520 times an hour, an NFL game page about 760, so it holds some 40 to 65 people for a three-hour evening. Workers Paid (from $5 a month, the owner's call) includes 10 million a month; deploy again after upgrading, because the CPU limit is set at upload. ESPN rejects date ranges, so a daily league can't be read in one request.
+- `web/scripts/scrub-sessions.sql` clears the browser details and Google tokens stored before 2026-12-31. It erases for good, so it waits for the owner's yes.
 - Before charging money: Developer ID signing and notarization, pricing, and data licensing.

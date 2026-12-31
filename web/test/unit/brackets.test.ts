@@ -41,6 +41,7 @@ import { fixture, replay } from "./fixtures";
 
 const team = (id: string): BracketTeam => ({ id, name: id, abbreviation: id, logo: null });
 const game = (round: string, a: string, b: string, wa: number, wb: number, done: boolean): PostseasonGame => ({
+  id: `${round}-${a}-${b}`,
   round,
   teams: [team(a), team(b)],
   wins: { [a]: wa, [b]: wb },
@@ -243,13 +244,13 @@ describe("reading a tree", () => {
     expect(focusColumn(bracket, bracketLayout(bracket))).toBe(0);
   });
 
-  it("cell widths: shared up to 180, names from 120, scrolling under 96", () => {
-    expect(cellWidth(312, 4)).toBe(69);
-    expect(cellWidth(732, 4)).toBe(174);
-    expect(cellWidth(732, 3)).toBe(180);
-    expect(maxTreeWidth(3)).toBe(564);
-    expect(cellWidth(312, 5)).toBeLessThan(BRACKET.minCell);
-    expect(cellWidth(560, 4)).toBeGreaterThanOrEqual(BRACKET.namesFrom);
+  it("cell widths: shared up to 240, scrolling under 128", () => {
+    expect(cellWidth(860, 4)).toBe(200);
+    expect(cellWidth(1400, 4)).toBe(BRACKET.maxCell);
+    expect(maxTreeWidth(3)).toBe(3 * 240 + 2 * 20);
+    expect(cellWidth(312, 3)).toBeLessThan(BRACKET.minCell);
+    // A phone's width has room for two whole columns.
+    expect(cellWidth(300, 2)).toBeGreaterThanOrEqual(BRACKET.minCell);
   });
 
   it("speaks each matchup", () => {

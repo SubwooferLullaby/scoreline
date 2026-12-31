@@ -19,7 +19,7 @@ import { CompetitionContext, competitionLink } from "../settings/CompetitionCont
 import { Suspense, use, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { Button, EmptyState, ErrorState, IconButton, PageHeader } from "../../design/components";
-import { spokenStatus, scoreLine } from "../../data/format";
+import { spokenStatus, scoreLine, startWords } from "../../data/format";
 import { Accessory, beatFinal, beatScore, beatScoreRose, finalAnnouncement, NO_BEATS, winner, type AccessoryTier, type HeroBeats } from "../../data/matchRules";
 import { decisive, scorer, Tier } from "../../data/moments";
 import { stepsBack, type ScoreEvent } from "../../data/models";
@@ -31,7 +31,7 @@ import { NEUTRAL, type TeamPalette } from "../../data/teamColors";
 import { eventColors, identityPalette, listsHomeFirst, matchPalette, type MatchColors } from "../../data/matchColors";
 import { useColorScheme } from "../../state/theme";
 import { useSplit, type NavState } from "../../app/layout";
-import { useGoBack, useOwnBackTitle } from "../../app/navigation";
+import { useBack, useGoBack, useOwnBackTitle } from "../../app/navigation";
 import { PageBack } from "../../app/PageBack";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { announce } from "./core/announce";
@@ -57,6 +57,7 @@ import { useGame, type GameData } from "./core/useGame";
 import { EMPTY_DETAIL } from "../../data/gameDetail";
 import { useWidth } from "../../design/useWidth";
 import { ErrorCopy } from "../../design/components";
+import { canShare, shareGame } from "../scores/share";
 import { sportPage } from "./sportPages";
 import styles from "./GamePage.module.css";
 
@@ -69,6 +70,9 @@ export function GamePage() {
   const [search] = useSearchParams();
   const split = useSplit();
   const goBack = useGoBack();
+  // Nothing in the header's row but its corner buttons: the hero takes the row, between them (GamePage.module.css).
+  const { visible: pathShown } = useBack();
+  const lifted = split && !pathShown;
   // Beside the sidebar, the sidebar's list polls; on a phone this page does.
   const game = useGame(id, { poll: !split, league: search.get("league") });
   const event = game.event;
@@ -94,16 +98,23 @@ export function GamePage() {
     <PageHeader
       className={styles.header}
       leading={<PageBack />}
-      trailing={event?.link ? <IconButton icon="external" label="Open in Browser" onClick={() => window.open(event.link!, "_blank", "noopener,noreferrer")} /> : null}
+      trailing={
+        event ? (
+          <>
+            <ShareButton event={event} />
+            {event.link ? <IconButton icon="external" label="Open in Browser" onClick={() => window.open(event.link!, "_blank", "noopener,noreferrer")} /> : null}
+          </>
+        ) : null
+      }
     />
   );
 
   if (!event) {
     return (
-      <div className={styles.page}>
+      <div className={styles.page} data-lifted={lifted && game.status === "loading"}>
         {header}
         {game.status === "loading" ? (
-          <HeroSkeleton />
+          <HeroPlaceholder />
         ) : game.status === "failed" ? (
           <ErrorState level={1} subject="Game" retriesAutomatically retrying={game.retrying} onRetry={game.refresh} elsewhere={id.startsWith("ifsc-") ? <ChannelLink /> : null} />
         ) : (
@@ -127,14 +138,25 @@ export function GamePage() {
   return (
     <Suspense
       fallback={
-        <div className={styles.page}>
+        <div className={styles.page} data-lifted={lifted}>
           {header}
-          <HeroSkeleton />
+          <HeroPlaceholder />
         </div>
       }
     >
-      <GameBody key={`${event.id}|${pageKind(event.ref)}`} game={game} event={event} header={header} split={split} />
+      <GameBody key={`${event.id}|${pageKind(event.ref)}`} game={game} event={event} header={header} split={split} lifted={lifted} />
     </Suspense>
+  );
+}
+
+/** The hero's outline, where the hero will be. */
+function HeroPlaceholder() {
+  return (
+    <div className={styles.inner} data-columns="true">
+      <div className={styles.heroSlot}>
+        <HeroSkeleton />
+      </div>
+    </div>
   );
 }
 
@@ -152,7 +174,7 @@ function statusLineShort(event: ScoreEvent): string {
   return event.state === "live" ? `${line} (${event.detail ?? "Live"})` : line;
 }
 
-function GameBody({ game, event, header, split }: { game: GameData; event: ScoreEvent; header: ReactNode; split: boolean }) {
+function GameBody({ game, event, header, split, lifted }: { game: GameData; event: ScoreEvent; header: ReactNode; split: boolean; lifted: boolean }) {
   const scheme = useColorScheme();
   const viaKeyboard = (useLocation().state as NavState | null)?.viaKeyboard === true;
   const moments = useMomentSlot();
@@ -210,6 +232,7 @@ function GameBody({ game, event, header, split }: { game: GameData; event: Score
     <article
       className={styles.page}
       data-entrance={viaKeyboard ? "none" : "stack"}
+      data-lifted={lifted}
       ref={(el) => {
         geometry.root = el;
       }}
@@ -329,13 +352,12 @@ function Loaded({ game, event: raw, palette, identity, colors, columns, geometry
   // The page's modules: what this state's plan has to show, less what the sport hides, in the sport's order (or a drag's proposal).
   const modules = usePageModules(event, sport, geometry, columns, { detail, palette, names: context.names, scores });
   useRemeasure(geometry, `${modules.placed.map((p) => p.section).join()}|${columns}|${modules.foldKey}`);
-  // The link over the hero already names a CS2 match's tournament: the card doesn't say it twice.
+  // The link in the hero already names a CS2 match's tournament: the card doesn't say it twice.
   const caption = event.caption ?? detail.roundName;
   const heroCaption = caption != null && caption === competitionLink(event, game.detail?.competition ?? null)?.name ? null : caption;
 
   return (
     <>
-      <CompetitionContext event={event} competition={game.detail?.competition ?? null} />
       <div className={styles.heroSlot}>
         <Hero
           event={heroEvent}
@@ -356,6 +378,7 @@ function Loaded({ game, event: raw, palette, identity, colors, columns, geometry
           staleSince={game.staleSince}
           spoken={spokenHero(heroEvent, scores, fallback, [stoppage, sport.heroSpoken ?? null, behind ? behindLiveSpoken(page.broadcast) : null].filter(Boolean).join(". ") || null)}
           caption={heroCaption}
+          competition={<CompetitionContext event={event} competition={game.detail?.competition ?? null} />}
           trophy={sport.trophy ?? null}
           badge={sport.heroBadge ?? null}
           heroRef={(el) => {
@@ -516,8 +539,19 @@ function spokenHero(event: ScoreEvent, scores: { top: string | null; bottom: str
     parts.push(spokenStatus(event.detail ?? "Final"));
     const won = stepsBack(event, bottom) ? top : stepsBack(event, top) ? bottom : null;
     if (won) parts.push(`${won.name} won`);
-  } else parts.push(new Intl.DateTimeFormat(undefined, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(event.start));
+  } else parts.push(startWords(event, Date.now()));
   if (event.caption) parts.push(event.caption);
   if (extra) parts.push(extra);
   return `${parts.join(". ")}.`;
+}
+
+/** The game's link: the share sheet on a phone, copied elsewhere, a check standing in for the icon until it's read. */
+function ShareButton({ event }: { event: ScoreEvent }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return <IconButton icon={copied ? "check" : "share"} label={copied ? "Link Copied" : canShare() ? "Share" : "Copy Link"} onClick={() => void shareGame(event).then(setCopied)} />;
 }

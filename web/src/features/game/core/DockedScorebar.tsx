@@ -22,7 +22,7 @@
  */
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LiveStatus, TeamLogo } from "../../../design/components";
-import { countdownClock, dayAndTime } from "../../../data/format";
+import { countdownClock, startWords } from "../../../data/format";
 import { Accessory, finalText, newsLineShows, type AccessoryTier, type HeroBeats, type Surface } from "../../../data/matchRules";
 import { captioned, type LiveMoment } from "../../../data/moments";
 import { stepsBack, type GameClock, type ScoreEvent, type Side } from "../../../data/models";
@@ -239,9 +239,9 @@ function Status({
     case "scheduled": {
       const detail = event.detail?.toLowerCase() ?? "";
       if (["postpon", "cancel", "suspend", "delay"].some((w) => detail.includes(w))) return <span className={styles.statusQuiet}>{event.detail}</span>;
-      const clock = countdownClock(event.start, now);
+      const clock = event.timeTBA ? null : countdownClock(event.start, now);
       if (clock) return <span className={styles.countdown}>Starts in {clock}</span>;
-      return <span className={styles.statusQuiet}>{event.start < now ? "Starting soon" : dayAndTime(event.start, now)}</span>;
+      return <span className={styles.statusQuiet}>{event.start < now && !event.timeTBA ? "Starting soon" : startWords(event, now)}</span>;
     }
   }
 }

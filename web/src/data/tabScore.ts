@@ -77,7 +77,7 @@ export function tabTitle(event: ScoreEvent): string {
       status = event.detail ?? "Final";
       break;
     case "scheduled":
-      status = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(event.start);
+      status = event.timeTBA ? "TBA" : new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(event.start);
       break;
   }
   const tidy = status.replaceAll(" - ", " ").trim();

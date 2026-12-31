@@ -84,7 +84,7 @@ export function leagueResolving(hint: string): League | undefined {
 
 /** Whether it publishes a table: every soccer competition but a cup, and the two others the app draws one for. */
 export function hasTable(l: League): boolean {
-  return l.sport === "soccer" ? l.kind !== "cup" : ["nba", "college-football"].includes(l.id);
+  return l.sport === "soccer" ? l.kind !== "cup" : ["nba", "college-football", "nfl", "mlb", "wnba"].includes(l.id);
 }
 
 /** What Sports says a competition is. */

@@ -7,12 +7,14 @@
  * - Sounds: the game pages' celebration sounds (`celebrationSounds`; game/core/sound.ts), unlocking the browser's audio as it's switched on.
  * - Notifications: the toggle is on only when the browser allows alerts, and
  *   turning it on is the one place the app asks (never on load). The
- *   browser's answer shows under it, kept current.
+ *   browser's answer shows under it, kept current, and whether alerts reach
+ *   it with Scoreline closed (state/push.ts).
  * - Keyboard: the bare-key commands (pointer devices only).
  * - Credits: where the data comes from.
  */
 import { FormSection, GroupBox, Icon, ToggleRow, formStyles } from "../../design/components";
-import { requestNotificationPermission, useNotificationPermission, type NotificationPermissionState } from "../../state/notifications";
+import { homeScreenFirst, requestNotificationPermission, useNotificationPermission, type NotificationPermissionState } from "../../state/notifications";
+import { usePush } from "../../state/push";
 import { settings, useSettings } from "../../state/settings";
 import { unlockAudio } from "../game/core/sound";
 import styles from "./Settings.module.css";
@@ -52,21 +54,27 @@ const PERMISSION: Readonly<Record<NotificationPermissionState, { label: string; 
   granted: { label: "Allowed", note: null, tone: "ok" },
   default: { label: "Not Asked Yet", note: "Your browser asks when you turn alerts on.", tone: "neutral" },
   denied: { label: "Blocked", note: "Blocked in this browser's settings for this site, so alerts can't appear. Allow notifications there, then come back.", tone: "warning" },
-  unsupported: { label: "Unavailable", note: "This browser can't show notifications. On iPhone and iPad, add Scoreline to your Home Screen first.", tone: "warning" },
+  unsupported: { label: "Unavailable", note: "This browser can't show notifications.", tone: "warning" },
 };
+
+/** iPhone and iPad show alerts only for an app on the Home Screen. */
+export const homeScreenSteps = (device: "iPhone" | "iPad") => `To get alerts on your ${device}, add Scoreline to your Home Screen: tap Share, then Add to Home Screen. Open it from there and turn alerts on.`;
 
 export function NotificationsSection() {
   const notify = useSettings((s) => s.notifyFollowed);
   const hasTeams = useSettings((s) => s.followed.length > 0);
   const permission = useNotificationPermission();
-  const state = PERMISSION[permission];
+  const pushed = usePush();
+  const homeScreen = homeScreenFirst();
+  const state = homeScreen ? { label: "Add to Home Screen", note: homeScreenSteps(homeScreen), tone: "neutral" as const } : PERMISSION[permission];
   const on = notify && permission === "granted";
   const toggle = async (next: boolean) => {
     settings.set("notifyFollowed", next);
     if (next) await requestNotificationPermission();
   };
   // One caption: what's in the way, else when alerts arrive; and until a team is followed, how to get them.
-  const caption = [state.note ?? "Alerts arrive while Scoreline is open in a tab, even one in the background.", hasTeams ? null : "Follow a team to get alerts for its games."]
+  const arrive = pushed ? "Alerts arrive even when Scoreline is closed." : "Alerts arrive while Scoreline is open in a tab, even one in the background.";
+  const caption = [state.note ?? arrive, hasTeams ? null : "Follow a team to get alerts for its games."]
     .filter(Boolean)
     .join(" ");
   return (

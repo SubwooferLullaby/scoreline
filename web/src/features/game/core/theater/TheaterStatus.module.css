@@ -123,3 +123,8 @@
     opacity: 0;
   }
 }
+
+/* An instant replay on screen (directedStage.ts): it isn't live, and it has its own angle. */
+:global([data-replaying]) > :is(.heartbeat, .flip) {
+  visibility: hidden;
+}

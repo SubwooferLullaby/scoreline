@@ -37,7 +37,7 @@ export interface RunResult<Clip extends TheaterClip> {
   readonly hash: number;
 }
 
-type FrameHook<Clip extends TheaterClip> = (T: PTime, chain: PlanChain<Clip>, scratch: FrameScratch) => void;
+type FrameHook<Clip extends TheaterClip> = (T: PTime, chain: PlanChain<Clip>, scratch: FrameScratch, at: { readonly wall: PTime; readonly nextLive: PTime | null }) => void;
 
 /** The session, its plans and its frames into the meter: EngineRun.run's `replan` and `frames(through:)`. */
 class EngineLoop<Clip extends TheaterClip, Play, Facts, Context> {
@@ -108,7 +108,7 @@ class EngineLoop<Clip extends TheaterClip, Play, Facts, Context> {
     if (last && T > last.horizon - 15) this.replan(w);
     const chain = session.chain;
     chain.sample(T, scratch);
-    this.frame?.(T, chain, scratch);
+    this.frame?.(T, chain, scratch, { wall: w, nextLive: session.nextLive(w) });
     let change: MeterChange = "same";
     if (T <= this.declaredUntil) change = "declared";
     // The theater's time itself jumped (a declared jump or a wake: T moves with p): a declared cut, not a glide.

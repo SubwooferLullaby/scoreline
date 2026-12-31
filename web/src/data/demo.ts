@@ -740,9 +740,17 @@ const demo: Fetcher = async (url) => {
   }
   // Tables and polls: recorded, so live games re-rank them (features/standings).
   if (u.host === "site.api.espn.com" && path.endsWith("/standings")) {
+    const records = path.includes("football/nfl") ? "nfl" : path.includes("baseball/mlb") ? "mlb" : path.includes("basketball/wnba") ? "wnba" : null;
+    if (records) return (await fixture("standings-records.json"))[records];
     if (path.includes("soccer/eng.1")) return fixture("standings-eng1.json");
     if (path.includes("basketball/nba")) return fixture("standings-nba.json");
     if (path.includes("college-football")) return fixture("standings-college.json");
+  }
+  // The season's leaders, recorded.
+  if (u.host === "site.api.espn.com" && /\/(leaders|statistics)$/.test(path)) {
+    const boards = await fixture("leaders.json");
+    const league = path.includes("football/nfl") ? "nfl" : path.includes("basketball/nba") ? "nba" : path.includes("baseball/mlb") ? "mlb" : path.includes("soccer/eng.1") ? "epl" : null;
+    return league ? boards[league] : {};
   }
   if (u.host === "site.api.espn.com" && path.endsWith("/rankings")) return fixture("standings-rankings.json");
   // The CS2 page's replay, once its page has opened (the scores list's race until then).

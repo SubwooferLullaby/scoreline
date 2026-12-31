@@ -16,7 +16,7 @@ import { collapsedByDefault, lastName, ROSTER_GROUP_TITLE, type DepthChart, type
 import { teamRef, type TeamRef } from "../../data/profiles/models";
 import { teamResult } from "../../data/results";
 import type { ScheduleItem, TeamSeason } from "../../data/schedule";
-import { liveTable, nbaWindow, projectNBA, teamWindow, type StandingsRow } from "../../data/standings";
+import { liveTable, nbaWindow, projectRecords, teamWindow, type StandingsRow } from "../../data/standings";
 import { profileGameLeague } from "../../data/profiles/routes";
 import type { Sport } from "../../data/models";
 import { useNow } from "../../state/clock";
@@ -24,7 +24,7 @@ import { usePageSession, type TeamProfile } from "../../state/profiles";
 import { useScoreboard } from "../../state/scores";
 import { gameHref } from "./ProfileCharts";
 import { FormReadout, FormStrip, hrefOf, itemHref, TeamResultRow } from "../schedule/ResultRows";
-import { ConferenceTable, HighlightWord, NBAStandingsTable, StandingsTable, TableSelf } from "../standings/Tables";
+import { ConferenceTable, HighlightWord, NBAStandingsTable, RecordTable, StandingsTable, TableSelf } from "../standings/Tables";
 import { linkNameClass, PlayerLink, rowLinkClass } from "./ProfileLinks";
 import { SectionLink } from "../seasons/parts";
 import { useGoToTeam } from "./GoToMenu";
@@ -98,7 +98,7 @@ function GameTrailing({ game, eventID }: { readonly game: GameRef; readonly even
  */
 export function TeamResultsSection({ season, sport, details, allResults }: { readonly season: TeamSeason; readonly sport: Sport | null; readonly details: boolean; readonly allResults: string }) {
   const [hovered, setHovered] = useState<string | null>(null);
-  const caption = sport === "soccer" ? "All competitions, newest first." : sport === "esports" ? "From bo3.gg." : "This season, newest first.";
+  const caption = sport === "soccer" ? "All competitions, newest first." : sport === "esports" ? "From bo3.gg." : season.isCurrent ? "This season, newest first." : `${season.season} season, newest first.`;
   const marks = season.form.slice(-5);
   return (
     <DetailSection id="results" title="Results" caption={caption}>
@@ -358,8 +358,11 @@ export function TeamTable({ rows, teamID, sport, width }: { readonly rows: reado
   const table = useMemo(() => {
     switch (sport) {
       case "basketball":
-        return { kind: "nba" as const, rows: nbaWindow(projectNBA(rows, []), ids, 3) };
+        return { kind: "nba" as const, rows: nbaWindow(projectRecords(rows, []), ids, 3) };
+      case "baseball":
+        return { kind: "records" as const, rows: projectRecords(teamWindow(rows, teamID), []) };
       case "football":
+        if (!teamID.startsWith("espn-ncaaf-")) return { kind: "records" as const, rows: projectRecords(teamWindow(rows, teamID), []) };
         return { kind: "college" as const, rows: teamWindow(rows, teamID) };
       default:
         return { kind: "soccer" as const, rows: liveTable(teamWindow(rows, teamID), []) };
@@ -370,6 +373,8 @@ export function TeamTable({ rows, teamID, sport, width }: { readonly rows: reado
       <HighlightWord.Provider value={thisTeam}>
         {table.kind === "nba" ? (
           <NBAStandingsTable rows={table.rows} highlight={ids} />
+        ) : table.kind === "records" ? (
+          <RecordTable rows={table.rows} highlight={ids} width={width} sport={sport!} />
         ) : table.kind === "college" ? (
           <ConferenceTable group={table.rows[0]?.group ?? ""} rows={table.rows} highlight={ids} ranks={NO_RANKS} live={NO_RANKS} width={width} />
         ) : (

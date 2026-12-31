@@ -7,7 +7,7 @@
  * The page logic that works on these (Agenda, ResultsNavigation, rounds,
  * windows) lives in `agenda.ts` and `results.ts`; parsers in `providers/`.
  */
-import { startOfDay, type DayKey } from "./days";
+import { endOfDay, startOfDay, type DayKey } from "./days";
 import { leagueWithID } from "./leagues";
 import type { Competitor, EventRef, EventState, League, ScoreEvent, Sport } from "./models";
 
@@ -137,7 +137,14 @@ export function itemTeams(item: ScheduleItem): ScheduleTeam[] {
 
 /** Timed games by time; games without one sort after their day's timed games. */
 export function sortDate(item: ScheduleItem): number {
-  return startDate(item.start) ?? startOfDay(item.day) + 86_399_000;
+  return startDate(item.start) ?? endOfDay(item.day);
+}
+
+/** A game listed for its day only has no time to show or count down to; a field event's day stands on its own (`dayOnlyStatus`). */
+function eventStart(item: ScheduleItem, state: EventState): Pick<ScoreEvent, "start" | "timeTBA"> {
+  const date = startDate(item.start);
+  if (date != null) return { start: date };
+  return state === "scheduled" && !isField(item) ? { start: sortDate(item), timeTBA: true } : { start: startOfDay(item.day) };
 }
 
 /** The app's `ScoreEvent`, for the match page, links and live lookup (Swift `ScheduleItem.event()`). */
@@ -175,7 +182,7 @@ export function itemEvent(item: ScheduleItem): ScoreEvent {
     id: item.id,
     content: item.top && item.bottom ? { kind: "match", top: competitor(item.top), bottom: competitor(item.bottom) } : { kind: "field", title: item.title ?? "", summary: item.subtitle ?? "" },
     state,
-    start: startDate(item.start) ?? startOfDay(item.day),
+    ...eventStart(item, state),
     detail,
     caption: caption || null,
     link: item.link,
@@ -659,8 +666,34 @@ export function rankingsPath(league = "college-football"): string {
   return `/rankings/${encodeURIComponent(league)}`;
 }
 
-/** A bracket: the MLB postseason of a year, or a CS2 tournament; `ring` lights the originating match's teams. */
-export type BracketSource = { readonly kind: "espnPostseason"; readonly path: string; readonly year: number } | { readonly kind: "csTournament"; readonly slug: string; readonly name: string };
+/** `/leaders/nba`: a league's leaders by category. */
+export function leadersPath(league: string): string {
+  return `/leaders/${encodeURIComponent(league)}`;
+}
+
+/** The first College Football Playoff seeded straight from the rankings, the 12-team tree the bracket draws. */
+export const FIRST_PLAYOFF = 2025;
+
+/** The leagues whose playoffs data/playoffs.ts draws. */
+export type PlayoffLeague = "nfl" | "nba" | "wnba" | "college-football";
+
+export const PLAYOFF_TITLE: Readonly<Record<PlayoffLeague, string>> = { nfl: "NFL Playoffs", nba: "NBA Playoffs", wnba: "WNBA Playoffs", "college-football": "College Football Playoff" };
+
+export const isPlayoffLeague = (id: string | null | undefined): id is PlayoffLeague => id != null && id in PLAYOFF_TITLE;
+
+/** The bracket a league shows on a day: this season's, or the last one's until the next begins. Null for a league without one here. */
+export function leagueBracket(leagueID: string | null | undefined, ms: number): { readonly source: BracketSource; readonly title: string } | null {
+  const day = new Date(ms);
+  const [year, month] = [day.getFullYear(), day.getMonth() + 1];
+  if (leagueID === "mlb") return { source: { kind: "espnPostseason", path: "baseball/mlb", year: month < 4 ? year - 1 : year }, title: "MLB Postseason" };
+  if (!isPlayoffLeague(leagueID)) return null;
+  // Football's seasons run into the next year; ESPN names the NBA's for the year it ends.
+  const season = leagueID === "nba" ? (month >= 10 ? year + 1 : year) : leagueID === "wnba" ? (month < 5 ? year - 1 : year) : month < 7 ? year - 1 : year;
+  return { source: { kind: "playoff", league: leagueID, year: season }, title: PLAYOFF_TITLE[leagueID] };
+}
+
+/** A bracket: the MLB postseason of a year, a league's playoffs, or a CS2 tournament; `ring` lights the originating match's teams. */
+export type BracketSource = { readonly kind: "espnPostseason"; readonly path: string; readonly year: number } | { readonly kind: "playoff"; readonly league: PlayoffLeague; readonly year: number } | { readonly kind: "csTournament"; readonly slug: string; readonly name: string };
 
 export function bracketPath(source: BracketSource, ring: readonly (string | null)[] = []): string {
   const params = new URLSearchParams();
@@ -669,6 +702,8 @@ export function bracketPath(source: BracketSource, ring: readonly (string | null
   let path: string;
   if (source.kind === "espnPostseason") {
     path = `/bracket/${source.path.split("/").pop() ?? "mlb"}/${source.year}`;
+  } else if (source.kind === "playoff") {
+    path = `/bracket/${source.league}/${source.year}`;
   } else {
     path = `/bracket/cs2/${encodeURIComponent(source.slug)}`;
     params.set("name", source.name);

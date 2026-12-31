@@ -106,7 +106,7 @@ export class GridClip implements TheaterClip {
     readonly stoppage: FootballStoppage | null = null,
   ) {
     this.kind = idle == null ? "replay" : "idle";
-    this.right = GridWorld.right(script.yaw);
+    this.right = GridWorld.right(script.facing ?? script.yaw);
     this.figures = script.players.map((p, i) => {
       const group = p.team === "offense" ? (offense === "top" ? 0 : 1) : p.team === "defense" ? (offense === "top" ? 1 : 0) : 2;
       const credit = script.credits.get(i);
@@ -131,7 +131,8 @@ export class GridClip implements TheaterClip {
     });
     this.still = idle == null ? script.leadIn : 0;
     this.decisive = idle == null ? GridClip.decisiveOf(script) : null;
-    this.essential = idle == null ? Math.min(this.length, (this.decisive ?? 0) + 1.2) : 0;
+    // A scorer drawn at a man's speed is over the line a second or so after his script: the ball's his until then, not on the try's spot.
+    this.essential = idle == null ? Math.min(this.length, (this.decisive ?? 0) + (scene?.scoring === "touchdown" ? 2.7 : 1.2)) : 0;
   }
 
   /** The ball dead: the score, else the hit or the catch that ends it, else the incompletion's landing. */

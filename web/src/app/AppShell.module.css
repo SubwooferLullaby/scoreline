@@ -45,7 +45,8 @@
   position: relative;
   /* Its sticky headers stack inside it, under the toggle. */
   isolation: isolate;
-  overflow-y: auto;
+  /* Down only: a profile's glow reaches past the edge and mustn't make the page slide sideways. */
+  overflow: hidden auto;
   overscroll-behavior: contain;
 }
 

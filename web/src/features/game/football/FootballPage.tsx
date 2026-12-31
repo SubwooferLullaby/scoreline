@@ -34,7 +34,7 @@ import { useCommonSections } from "../core/useCommonSections";
 import { useModuleOpen } from "../core/usePageModules";
 import { fieldGlance, glanceText } from "../../../data/modules";
 import { useReplaySync } from "../core/replay/useReplaySync";
-import { CollegeTableWindow } from "../tables/GameTables";
+import { CollegeTableWindow, DivisionWindow } from "../tables/GameTables";
 import { FootballField } from "./FootballField";
 import { useNameLinker } from "./names";
 import { FieldTheater } from "./theater/FieldTheater";
@@ -149,11 +149,15 @@ export function useFootballPage(game: GameContext): SportPage {
   // College: the conference table with AP ranks, and the polls and full standings a click away.
   // Today's table says nothing about a game from another season.
   const college = ref?.path.endsWith("college-football") ? leagueWithID("college-football") : undefined;
-  const standings = useStandings(college);
+  const nfl = ref?.path.endsWith("/nfl") ? leagueWithID("nfl") : undefined;
+  const standings = useStandings(college ?? nfl);
   const polls = useRankings(college && college.source.kind === "espn" ? college.source.path : null);
   const ranks = useMemo(() => apRanks(polls.data ?? []), [polls.data]);
   const ids = useMemo(() => [top?.id ?? null, bottom?.id ?? null], [top?.id, bottom?.id]);
   const rows = standings.data;
+  if (nfl && rows && detail.seasonIsCurrent !== false && rows.some((r) => ids.includes(r.id))) {
+    sections.table = <DivisionWindow rows={rows} ids={ids} leagueID={nfl.id} sport="football" />;
+  }
   if (college && rows && detail.seasonIsCurrent !== false && rows.some((r) => ids.includes(r.id))) {
     sections.table = <CollegeTableWindow rows={rows} ids={ids} ranks={ranks} leagueID={college.id} />;
   }

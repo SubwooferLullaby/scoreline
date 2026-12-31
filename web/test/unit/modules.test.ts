@@ -327,9 +327,9 @@ describe("the user's order", () => {
 
   it("a final's ranking carries to the live page (the Live View still leads Win Probability); a live one to the final, without what only a live page has", () => {
     const finalRanking = ["box", "flow", "court", "winProbability", "linescore", "leaders", "moments", "stats", "table"];
-    expect(arrange(sectionOrder(nbaRef, "live"), finalRanking)).toEqual(["box", "flow", "court", "liveView", "winProbability", "timeline", "linescore", "leaders", "moments", "stats", "plays", "table", "injuries", "whereToWatch"]);
+    expect(arrange(sectionOrder(nbaRef, "live"), finalRanking)).toEqual(["box", "flow", "court", "liveView", "winProbability", "timeline", "linescore", "leaders", "moments", "stats", "bracket", "plays", "table", "injuries", "whereToWatch"]);
     const liveRanking = ["box", ...sectionOrder(nbaRef, "live").filter((s) => s !== "box")];
-    expect(arrange(sectionOrder(nbaRef, "final"), liveRanking)).toEqual(["box", "winProbability", "timeline", "court", "flow", "linescore", "leaders", "moments", "stats", "table"]);
+    expect(arrange(sectionOrder(nbaRef, "final"), liveRanking)).toEqual(["box", "winProbability", "timeline", "court", "flow", "linescore", "leaders", "moments", "stats", "bracket", "table"]);
   });
 
   it("a page's new order folds into the ranking without dropping what isn't on it", () => {
@@ -382,9 +382,9 @@ describe("the order on the page", () => {
     const l = placed.filter((p) => p.column === "left").map((p) => p.section);
     const r = placed.filter((p) => p.column === "right").map((p) => p.section);
     expect(new Set(l)).toEqual(new Set(["liveView", "court", "winProbability", "timeline", "flow", "linescore", "moments", "plays"]));
-    expect(new Set(r)).toEqual(new Set(["box", "leaders", "stats", "table", "injuries", "whereToWatch"]));
+    expect(new Set(r)).toEqual(new Set(["box", "leaders", "stats", "bracket", "table", "injuries", "whereToWatch"]));
     expect(l).toEqual(["moments", "court", "liveView", "winProbability", "timeline", "flow", "linescore", "plays"]);
-    expect(r).toEqual(["box", "table", "injuries", "whereToWatch", "stats", "leaders"]);
+    expect(r).toEqual(["box", "table", "injuries", "whereToWatch", "stats", "bracket", "leaders"]);
     expect(wideArrangement(order, widePlan(nbaRef, "live")).map((p) => p.section)).toEqual(wideArrangement(sectionOrder(nbaRef, "live"), widePlan(nbaRef, "live")).map((p) => p.section));
   });
 

@@ -60,6 +60,13 @@ const GLYPHS = {
       <path fill="currentColor" d="M11 5 8.9 8.9 5 11l2.1-3.9z" />
     </g>
   ),
+  // The system's share mark: an arrow leaving a tray.
+  share: (
+    <g {...stroke} strokeWidth={1.4}>
+      <path d="M5.3 6.4H4.4c-.95 0-1.7.75-1.7 1.7v4.4c0 .95.75 1.7 1.7 1.7h7.2c.95 0 1.7-.75 1.7-1.7V8.1c0-.95-.75-1.7-1.7-1.7h-.9" />
+      <path d="M8 10V1.9M5.3 4.4 8 1.8l2.7 2.6" />
+    </g>
+  ),
   copy: (
     <g {...stroke} strokeWidth={1.4}>
       <rect x="2.4" y="4.6" width="8.2" height="9.6" rx="1.7" />

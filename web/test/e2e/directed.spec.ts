@@ -254,3 +254,42 @@ test.describe("the diamond on the director", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("instant replays", () => {
+  test("a touchdown is shown again while the ball's dead, tagged a replay with no Live beside it, then the live field is back", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    await page.goto("/dev/theater/directed?sport=football&at=408&d=50");
+    const well = page.locator("[data-directed]");
+    const replaying = page.locator("[data-replaying]");
+    await expect(replaying).toHaveCount(1, { timeout: 45_000 });
+    const began = Date.now();
+    await expect(well.getByText("REPLAY · TOUCHDOWN")).toBeVisible();
+    await expect(well.getByText(/^Live · /)).toBeHidden();
+    await well.screenshot({ path: join(OUT, "directed-replay.png") });
+    await expect(replaying).toHaveCount(0, { timeout: 10_000 });
+    // 5.8 s and the way out: never cut short here, never stuck.
+    expect(Date.now() - began).toBeGreaterThan(4_000);
+    await expect(well.getByText("REPLAY · TOUCHDOWN")).toHaveCount(0);
+    await expect(well.getByText(/^Live · /)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("with Reduce Motion, none", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/dev/theater/directed?sport=football&at=408&d=50");
+    await expect(page.locator("[data-directed] canvas")).toBeVisible();
+    await expect(page.locator("[data-replaying]")).toHaveCount(0);
+    // Past where the other test's begins (about 12 s in).
+    const seen = await page.evaluate(
+      () =>
+        new Promise<boolean>((done) => {
+          const o = new MutationObserver(() => document.querySelector("[data-replaying]") && done(true));
+          o.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-replaying"] });
+          setTimeout(() => done(false), 22_000);
+        }),
+    );
+    expect(seen).toBe(false);
+  });
+});
