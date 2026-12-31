@@ -96,14 +96,14 @@ export const LinescoreGrid = memo(function LinescoreGrid({ linescore, topName, b
       <div ref={scroller} className={styles.lsScroller} data-leading={edges.leading} data-trailing={edges.trailing} aria-hidden="true">
         <div className={styles.lsPeriods} style={{ gridTemplateColumns: `repeat(${periods.length}, minmax(calc(20 * var(--pt)), 1fr))` }}>
           {periods.map((h, i) => (
-            <span key={`h${i}`} className={styles.lsHead} title={HEADER_HELP[h] ?? (Number.isFinite(Number(h)) ? `Period ${h}` : h)} style={{ paddingLeft: Number.isFinite(Number(h)) ? undefined : "calc(5 * var(--pt))" }}>
+            <span key={`h${i}`} className={styles.lsHead} title={HEADER_HELP[h] ?? (Number.isFinite(Number(h)) ? `Period ${h}` : h)} >
               {h}
             </span>
           ))}
           {rows.map((r) => periods.map((_, i) => <PeriodCell key={`${r.side}${i}`} value={r.values[i] ?? ""} period={i + 1} side={r.side} />))}
         </div>
       </div>
-      <div className={styles.lsTotals} style={{ gridTemplateColumns: `repeat(${totalHeaders.length}, minmax(calc(20 * var(--pt)), auto))` }} aria-hidden="true">
+      <div className={styles.lsTotals} style={{ gridTemplateColumns: `repeat(${totalHeaders.length}, minmax(calc(${totalHeaders.length > 1 ? 23 : 26} * var(--pt)), auto))` }} aria-hidden="true">
         {totalHeaders.map((h) => (
           <span key={h} className={styles.lsHead} title={HEADER_HELP[h] ?? h}>
             {h}
@@ -171,6 +171,9 @@ export function spokenLinescore(line: Linescore, totals: number, top: string, bo
 
 // MARK: - Win probability
 
+/** A full-width capsule slid by a share of the bar, and by the gap (`side` of it). */
+const slid = (share: number, side: -1 | 0 | 1) => `translateX(calc(${share * 100}% + ${side} * var(--gap)))`;
+
 export const WinProbability = memo(function WinProbability({ topShare, draw, topName, bottomName, palette, spokenTop, spokenBottom }: {
   topShare: number;
   draw: number | null;
@@ -183,9 +186,10 @@ export const WinProbability = memo(function WinProbability({ topShare, draw, top
   const bottomShare = Math.max(1 - topShare - (draw ?? 0), 0);
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const label = `Win probability from ESPN: ${spokenTop} ${pct(topShare)}${draw != null ? `, draw ${pct(draw)}` : ""}, ${spokenBottom} ${pct(bottomShare)}.`;
-  // Each side is a full-width capsule slid into place, so a change glides on the compositor.
-  const topEnd = topShare;
-  const bottomStart = topShare + (draw ?? 0);
+  // A chance that reads 0% draws nothing, so its neighbor closes the bar (no sliver, no gap).
+  const drawn = (v: number) => Math.round(v * 100) > 0;
+  const bottomStart = !drawn(bottomShare) ? 1 : !drawn(topShare) && !drawn(draw ?? 0) ? 0 : 1 - bottomShare;
+  const topEnd = !drawn(topShare) ? 0 : !drawn(draw ?? 0) ? bottomStart : topShare;
   return (
     <div className={styles.winProb} role="img" aria-label={label}>
       <div className={styles.wpLabels} aria-hidden="true">
@@ -211,11 +215,12 @@ export const WinProbability = memo(function WinProbability({ topShare, draw, top
         </span>
       </div>
       <div className={styles.wpTrack} aria-hidden="true">
-        <span className={styles.wpBar} style={{ ...mark(palette.top), transform: `translateX(calc(${(topEnd - 1) * 100}% - var(--gap)))` }} />
-        {draw != null ? (
-          <span className={styles.wpDraw} style={{ left: `calc(${topEnd * 100}% + var(--gap))`, width: `calc(${draw * 100}% - 2 * var(--gap))` }} />
-        ) : null}
-        <span className={styles.wpBar} style={{ ...mark(palette.bottom), transform: `translateX(calc(${bottomStart * 100}% + var(--gap)))` }} />
+        <span className={styles.wpBars}>
+          {/* Each side is a full-width capsule slid into place, so a change glides on the compositor. */}
+          <span className={styles.wpBar} style={{ ...mark(palette.top), transform: slid(topEnd - 1, topEnd === 1 ? 0 : -1) }} />
+          {bottomStart > topEnd ? <span className={styles.wpDraw} style={{ left: `calc(${topEnd * 100}% + ${topEnd === 0 ? 0 : 1} * var(--gap))`, right: `calc(${(1 - bottomStart) * 100}% + ${bottomStart === 1 ? 0 : 1} * var(--gap))` }} /> : null}
+          <span className={styles.wpBar} style={{ ...mark(palette.bottom), transform: slid(bottomStart, bottomStart === 0 ? 0 : 1) }} />
+        </span>
         <span className={styles.wpTick} />
       </div>
     </div>
@@ -302,8 +307,10 @@ export const MomentList = memo(function MomentList({ moments, topName, bottomNam
   }
   const wide = moments.every((m) => shortClock(m.clock).length <= 6) ? 38 : 52;
   const showsIcons = moments.some((m) => m.kind !== "score" && m.kind !== "other");
+  // The score column is as wide as the longest score, so the crests beside it line up.
+  const scoreLength = Math.max(3, ...moments.map((m) => (m.score ?? running.get(m.id) ?? "").length));
   return (
-    <ul className={styles.moments} style={{ "--clock": `calc(${wide} * var(--pt))` } as CSSProperties}>
+    <ul className={styles.moments} style={{ "--clock": `calc(${wide} * var(--pt))`, "--score": `${scoreLength}ch` } as CSSProperties}>
       {[...moments].reverse().map((m) => (
         <MomentRow key={m.id} m={m} score={m.score ?? running.get(m.id) ?? null} keepsScoreColumn={running.size > 0 || moments.some((x) => x.score != null)} showsIcon={showsIcons} names={[topName, bottomName]} teams={[topTeam, bottomTeam]} renderText={renderText} />
       ))}
@@ -348,14 +355,14 @@ function MomentRow({ m, score, keepsScoreColumn, showsIcon, names, teams, render
       </span>
       {showsIcon ? <span className={styles.momentIcon} data-kind={m.kind} /> : null}
       <span className={styles.momentText}>{renderText ? renderText(m, headline(m)) : headline(m)}</span>
+      {/* A play that can replay in the isometric view: its glyph on hover (its place kept on every row, short of the crests and scores, which keep the section's edge). */}
+      <ReplayGlyph replay={replay} button={links} slot={slot} />
       {m.side ? (
         <span className={styles.momentTeam} title={team?.name ?? name}>
           {team?.logo ? <TeamLogo url={team.logo} size={14} /> : <span className={styles.momentAbbr}>{name}</span>}
         </span>
       ) : null}
       {score ? <span className={styles.momentScore}>{score}</span> : keepsScoreColumn ? <span className={styles.momentScore} /> : null}
-      {/* A play that can replay in the isometric view: its glyph on hover (its place kept on every row). */}
-      <ReplayGlyph replay={replay} button={links} slot={slot} />
       </div>
       {replay.supported ? <ReplaySlot row={replayRow} open={replay.open} id={slot} inset returnFocus={() => focusRow(rowRef.current)} /> : null}
     </li>
