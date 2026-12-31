@@ -101,7 +101,11 @@ export function soccerTie(competition: unknown, top: unknown, bottom: unknown): 
   };
   const leg = (competition as { leg?: { value?: unknown; displayValue?: unknown } } | null | undefined)?.leg;
   const legText = typeof leg?.displayValue === "string" && leg.displayValue ? leg.displayValue : null;
-  const tie = { leg: legText, aggregate: pair("aggregateScore"), shootout: pair("shootoutScore") };
+  // ESPN counts 0–0 from the draw on: nothing to say until a leg has a goal or this one's begun.
+  const state = (competition as { status?: { type?: { state?: unknown } } } | null | undefined)?.status?.type?.state;
+  const counted = pair("aggregateScore");
+  const aggregate = state === "pre" && counted?.every((n) => n === 0) ? null : counted;
+  const tie = { leg: legText, aggregate, shootout: pair("shootoutScore") };
   return tie.leg || tie.aggregate || tie.shootout ? tie : null;
 }
 

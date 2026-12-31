@@ -294,7 +294,9 @@ export function scheduleEvent(e: JSONValue, path: string, league: string, sport:
   // Notes, rewritten; the MLB postseason adds the series standing.
   const headlines = arr(at(c, "notes")).flatMap((n) => str(at(n, "headline")) || []);
   const ifNecessary = headlines.some((h) => h.toLowerCase().includes("if necessary"));
-  const notes = headlines.map((h) => caption(h, date));
+  // ESPN calls a second leg "Tied on aggregate" from the draw on: before a goal in either leg that says nothing, and before the first leg it's wrong.
+  const level = status === "scheduled" && arr(at(c, "competitors")).every((t) => int(at(t, "aggregateScore")) === 0);
+  const notes = headlines.map((h) => caption(level ? h.replace(/ - Tied on aggregate$/, "") : h, date));
   const postseason = str(at(e, "season", "slug")) === "post-season" || int(at(e, "seasonType", "type")) === 3;
   const series = str(at(c, "series", "summary"));
   if (postseason && status !== "postponed" && status !== "canceled" && series && notes.length > 0) {

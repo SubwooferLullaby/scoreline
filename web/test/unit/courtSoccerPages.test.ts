@@ -55,6 +55,10 @@ describe("a knockout tie", () => {
     // A first leg says which; its aggregate is just the score.
     expect(tieLine(soccerTie({ leg: { displayValue: "1st Leg" } }, { aggregateScore: 1 }, { aggregateScore: 0 }))).toBe("1st Leg");
     expect(soccerTie({}, { score: "2" }, { score: "1" })).toBeNull();
+    // ESPN counts 0–0 before a ball is kicked in either leg.
+    const second = (state: string) => ({ leg: { displayValue: "2nd Leg" }, status: { type: { state } } });
+    expect(tieLine(soccerTie(second("pre"), { aggregateScore: 0 }, { aggregateScore: 0 }))).toBe("2nd Leg");
+    expect(tieLine(soccerTie(second("in"), { aggregateScore: 0 }, { aggregateScore: 0 }))).toBe("2nd Leg · Agg 0–0");
     expect(tieLine(null)).toBeNull();
   });
 });
