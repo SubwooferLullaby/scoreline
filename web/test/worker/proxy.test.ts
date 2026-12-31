@@ -84,6 +84,14 @@ describe("the /api proxy", () => {
     expect(fakeCache.put).not.toHaveBeenCalled();
   });
 
+  it("never passes an upstream's 401 on: the client reads one as signed out, and reloads", async () => {
+    upstream.mockResolvedValueOnce(Response.json({ error: "Not authorized" }, { status: 401 }));
+    const response = await call("/api/ifsc.results.info/api/v1/");
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: { status: 502, message: "The upstream answered 401." } });
+    expect(fakeCache.put).not.toHaveBeenCalled();
+  });
+
   it("refuses other methods, other hosts and other paths", async () => {
     expect((await call("/api/site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard", "POST")).status).toBe(405);
     expect((await call("/api/example.com/anything")).status).toBe(404);

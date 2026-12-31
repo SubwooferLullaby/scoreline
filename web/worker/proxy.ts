@@ -61,7 +61,10 @@ export async function proxy(request: Request, url: URL, ctx: ExecutionContext): 
     log("upstream_status", { host: target.host, path: target.pathname, status: response.status, ms: Date.now() - started });
     // Discard the body unread.
     await response.body?.cancel();
-    return problem(response.status >= 500 ? 502 : response.status, `The upstream answered ${response.status}.`);
+    // An upstream's 401 is its own refusal, never the viewer's session: on `/api` a 401 means signed out,
+    // and the client leaves for the landing on one (http.ts `noteUnauthorized`), which would loop.
+    const status = response.status >= 500 || response.status === 401 ? 502 : response.status;
+    return problem(status, `The upstream answered ${response.status}.`);
   }
 
   const headers = new Headers({
