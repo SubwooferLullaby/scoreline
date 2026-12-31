@@ -1175,7 +1175,10 @@ export const ClipPaths = {
     const time = t1 - t0;
     keys[a]!.t = t0;
     keys[b]!.t = t1;
-    const oneEasing = (1.875 * length) / time <= band.sprint && (5.77 * length) / (time * time) <= Math.min(band.accel, band.decel);
+    // (An easing's peaks over the average, speed and push. From or to one stand it's gentler than between two, and kept
+    // short of his sprint: the runs either side of it add to its peak.)
+    const [fastest, hardest] = restA && restB ? [1.875, 5.77] : [1.34 / 0.97, 4];
+    const oneEasing = (fastest * length) / time <= band.sprint && (hardest * length) / (time * time) <= Math.min(band.accel, band.decel);
     const c = ClipPaths.ramps(restA, restB, band);
     // A run needs room for its ramps: short of that, one easing is the quicker of the two.
     if ((restA || restB) && !oneEasing && time * time >= 4 * c * length) {

@@ -636,8 +636,8 @@ The bench (`theaterRun.ts`, `theaterGates.test.ts`), as the Mac's: each sport's 
 
 | Sport (fixture) | Hard cuts | teleportMax (Mac's ratchet) | Over the sprint, max (ratchet) | Over the push limits | Rig slip | Plans | Plan + bake p50 / p99 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Football (401873009-synthetic) | 0 | 1.24 (1.27) | 0.46%, +37% (+38%) | 0.38% | 0 | 92 | 19 / 179 ms |
-| Basketball (401909285) | 0 | 0.96 (3.90) | 0.01%, +7% (+335%) | 0.17% | 0 | 112 | 18 / 75 ms |
+| Football (401873009-synthetic) | 0 | 1.25 (1.27) | 0.50%, +38% (+38%) | 0.38% | 0 | 93 | 19 / 179 ms |
+| Basketball (401909285) | 0 | 0.94 (3.90) | 0.00%, +5% (+335%) | 0.18% | 0 | 112 | 18 / 75 ms |
 | Soccer (401879256) | 0 | 0.91 (2.90) | 0.00%, +0% (+220%) | 0.02% | 0 | 52 | 79 / 259 ms |
 | Baseball (ws3-synthetic) | 0 | 1.35 (1.38) | 0.01%, +35% (+36%) | 0.00% | 0 | 124 | 16 / 49 ms |
 
@@ -900,7 +900,7 @@ The Mac's 1.0.30–1.0.33 engine work: TheaterEngine, TheaterMotion, TheaterAnch
 - [x] The core, line for line, with TheaterEngineTests.swift's checks: the anchor solver (stretches, a stoppage's plays back from the restart, isotonic regression, the frozen prefix), quintic paths and travel inside each man's limits, the splice from the world as it stands (cast matching, late joins, the slip), retiming today's scripts (`ClipPaths`), the plan chain and its bake (strides carried across splices, no foot slip), the camera operator and basketball's yaw, the director and its one wake
 - [x] Frames as the Mac draws them: the plan's frame tiers, display rate only while something seen moves, one timer to the next, nothing scrolled away or hidden, an allocation-free sample; Reduce Motion as crossfading key states. Web addition: plans made in 6 ms slices between frames (the Mac's are off the main actor)
 - [x] On the page: each host shows the theater on the engine while the page broadcasts (`usePageDirected`), today's otherwise; the anchors handed back as the broadcast's tell times; the slides on the plan's scored cue; a held game's words; soccer's break as presented
-- [x] Basketball on the engine (BasketballClips): every play on its anchor, the court between plays, timeouts at the benches; the Mac's gates met on 401909285 (teleportMax 0.96, +7%)
+- [x] Basketball on the engine (BasketballClips): every play on its anchor, the court between plays, timeouts at the benches; the Mac's gates met on 401909285 (teleportMax 0.94, +5%)
 - [x] Football on the engine (FootballClips): snaps on their anchors, the field between snaps; the Mac's gates met on 401873009. Breaks walk off once, then hold their quiet (FootballIdle)
 - [x] Soccer on the engine (SoccerClips): moments with their build-up, the ball going round between them (the idle-clip cache), the break before ESPN logs it; the Mac's gates met on 401879256. A stoppage settles into a quiet loop, the ground staff at half-time, "Half-time", a keeper's dive no faster than a keeper
 - [x] Baseball on the engine (BaseballClips): each pitch's beat and each play on its entry's anchor, the field between pitches with its quiet, the break's tag "MID 1ST"; the Mac's gates met on ws3

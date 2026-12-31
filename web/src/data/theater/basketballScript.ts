@@ -584,11 +584,11 @@ const toward = (from: Point, to: Point): Point => unit({ x: to.x - from.x, y: to
 /** A short dash's average from a stand (ft/s; MotionLimits.basketball). */
 const RUN = 13;
 /**
- * A break's averages, from a stand and already at a run: 21 and 23 ft/s on
+ * A break's averages, from a stand and already at a run: 21 and 22.5 ft/s on
  * screen, written quicker as the whole approach is (`approachPace`).
  */
 const FULL_COURT = 25;
-const STRIDE = 27.5;
+const STRIDE = 27;
 
 export type PassStyle = "chest" | "bounce" | "lob" | "outlet";
 

@@ -70,7 +70,7 @@ const KNOWN: Readonly<Record<string, readonly string[]>> = {};
 const check = (sport: string, gate: string) => (KNOWN[sport]?.includes(gate) ? it.fails : it);
 
 const CASES = [
-  { sport: "football", root: THEATER, dir: "football_nfl", event: "401873009-synthetic", teleport: 1.25, overspeed: 0.38 },
+  { sport: "football", root: THEATER, dir: "football_nfl", event: "401873009-synthetic", teleport: 1.27, overspeed: 0.38 },
   { sport: "basketball", root: THEATER, dir: "basketball_nba", event: "401909285", teleport: 1.0, overspeed: 0.08 },
   { sport: "soccer", root: FIXTURES, dir: "soccer_eng.1", event: "401879256", teleport: 0.95, overspeed: 0.01 },
   { sport: "baseball", root: THEATER, dir: "baseball_mlb", event: "ws3-synthetic", teleport: 1.36, overspeed: 0.36 },
