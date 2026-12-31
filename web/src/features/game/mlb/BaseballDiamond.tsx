@@ -133,7 +133,9 @@ export function BaseballDiamond({ situation, batting, palette, player, children 
                     height={20}
                     fill="transparent"
                     onPointerEnter={(e) => e.pointerType === "mouse" && setPointed(order)}
-                    onPointerLeave={() => setPointed((p) => (p === order ? null : p))}
+                    onPointerLeave={(e) => e.pointerType === "mouse" && setPointed((p) => (p === order ? null : p))}
+                    // A finger has no hover: a tap reads the runner out, and again lets go.
+                    onPointerUp={(e) => e.pointerType !== "mouse" && setPointed((p) => (p === order ? null : order))}
                   />
                 </g>
               );

@@ -34,7 +34,7 @@ import styles from "./SprayChart.module.css";
 const HOME = { x: 125, y: 205 };
 const FENCE = 165;
 const DOMAIN = { x: 0, y: 10, width: 250, height: 210 };
-/** Fills the width up to this tall, then centers with its footer. */
+/** The field fills its well until it's this tall, then centers in it. */
 const MAX_PLOT_HEIGHT = 300;
 
 export interface SprayChartProps {
@@ -128,9 +128,9 @@ export const SprayChart = memo(function SprayChart({ balls, palette, topName, bo
   const homer = flying && celebrates && flying.outcome === "homeRun" && moment?.kind === "homeRun" ? flying : null;
 
   return (
-    <div className={styles.spray} style={{ maxWidth: `calc(${(MAX_PLOT_HEIGHT * DOMAIN.width) / DOMAIN.height + 20} * var(--pt))` }} role="img" aria-label={spoken(balls, spokenTop, spokenBottom)}>
+    <div className={styles.spray} role="img" aria-label={spoken(balls, spokenTop, spokenBottom)}>
       <VizWell>
-        <div ref={box} className={styles.plot} style={{ aspectRatio: `${DOMAIN.width} / ${DOMAIN.height}` }} {...hover} aria-hidden="true">
+        <div ref={box} className={styles.plot} style={{ aspectRatio: `${DOMAIN.width} / ${DOMAIN.height}`, maxWidth: `calc(${(MAX_PLOT_HEIGHT * DOMAIN.width) / DOMAIN.height} * var(--pt))` }} {...hover} aria-hidden="true">
           <canvas ref={base} className={styles.layer} data-receded={picked.length > 0} />
           <canvas ref={lit} className={styles.layer} />
           {flying && g.width > 0 ? <Flight key={flying.id} ball={flying} g={g} color={colorOf(flying.side)} reduce={reduce} receded={focus != null} square={shapes && flying.side === "bottom"} /> : null}

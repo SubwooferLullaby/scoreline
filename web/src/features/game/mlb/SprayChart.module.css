@@ -1,11 +1,12 @@
+/* The well and the footer fill the section; the field centers in its well. */
 .spray {
   width: 100%;
-  margin: 0 auto;
 }
 
 .plot {
   position: relative;
   width: 100%;
+  margin-inline: auto;
 }
 
 .layer {
