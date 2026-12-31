@@ -95,16 +95,18 @@ export class PageGeometry {
 
   /** One scroll position: the dock step, the hero's tuck, the sections' visibility. */
   update(): void {
-    // Content under the header: its soft scroll edge shows (written only when it changes).
     const offset = this.scroller instanceof Window ? window.scrollY : this.scroller.scrollTop;
-    const scrolled = String(offset > 1);
-    if (this.header && this.header.dataset.scrolled !== scrolled) this.header.dataset.scrolled = scrolled;
     const top = this.viewportTop();
+    let lifted = false;
     const reduce = prefersReducedMotion();
     if (this.hero) {
       const rect = this.hero.getBoundingClientRect();
-      // How far the hero has gone under the header: the Mac's scroll offset against its frame.
-      const step = dockStep(0, rect.height, top - rect.top);
+      // A hero lifted into the header's row leaves past the page's top; any other goes under the header.
+      const base = this.scroller instanceof Window ? 0 : this.scroller.getBoundingClientRect().top;
+      lifted = rect.top - base + offset < (top - base) / 2;
+      const edge = lifted ? base : top;
+      // How far the hero has gone under that edge: the Mac's scroll offset against its frame.
+      const step = dockStep(0, rect.height, edge - rect.top);
       if (step !== this.step) {
         this.step = step;
         const p = step / 64;
@@ -123,7 +125,7 @@ export class PageGeometry {
         }
       }
       // The hero shrinks 6% toward its top edge and fades as it tucks (opacity only with Reduce Motion).
-      const minY = rect.top - top;
+      const minY = rect.top - edge;
       const t = Math.min(Math.max(-minY / (0.75 * rect.height), 0), 1);
       const tuckStep = Math.round(t * 64);
       if (tuckStep !== this.tuckStep && this.tuck) {
@@ -133,6 +135,9 @@ export class PageGeometry {
         this.tuck.style.transform = reduce || tuckStep === 0 ? "" : `scale(${tuck.scale})`;
       }
     }
+    // Content under the header: its soft scroll edge shows (written only when it changes), once a lifted hero has left the row.
+    const scrolled = String(lifted ? this.step >= 32 : offset > 1);
+    if (this.header && this.header.dataset.scrolled !== scrolled) this.header.dataset.scrolled = scrolled;
     // Once docked, the bar covers the top of the viewport.
     const pt = parseFloat(getComputedStyle(document.documentElement).fontSize) / 13 || 1;
     const inset = this.step >= 32 ? DOCK_INSET * pt : 0;

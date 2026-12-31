@@ -457,8 +457,13 @@
 .followButton[aria-pressed="true"] { color: var(--accent-text); }
 @media (hover: hover) and (pointer: fine) { .followButton:hover { background: var(--fill-hover); } }
 
-.competitionContext { display: flex; flex-wrap: wrap; gap: calc(4 * var(--pt)) calc(10 * var(--pt)); padding: calc(6 * var(--pt)) calc(16 * var(--pt)); font-size: var(--text-caption); color: var(--label-secondary); }
-.competitionContext a { color: var(--accent-text); }
+.competitionContext { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(4 * var(--pt)) calc(10 * var(--pt)); text-align: center; font-size: var(--text-caption); color: var(--label-secondary); }
+.competitionContext a { position: relative; color: var(--accent-text); }
+
+/* A finger's target around the small line. */
+@media (pointer: coarse) {
+  .competitionContext a::after { content: ""; position: absolute; inset: calc(-12 * var(--pt)) calc(-10 * var(--pt)); }
+}
 
 /* Sports (SportsView.swift): rows that go somewhere, and rows with a star that follows. */
 .navRow {

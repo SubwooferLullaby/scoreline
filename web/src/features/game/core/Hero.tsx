@@ -67,6 +67,8 @@ export interface HeroProps {
   /** The spoken summary, the page's heading. */
   readonly spoken: string;
   readonly caption: string | null;
+  /** The competition's link, the card's first line. */
+  readonly competition?: ReactNode;
   /** The live clock (a fast lane's reading, else the scoreboard's). */
   readonly clock?: GameClock | null;
   /** A trophy: beside a series winner's name, or before a decided final's winner line. */
@@ -80,7 +82,7 @@ export interface HeroProps {
   readonly overlay?: ReactNode;
 }
 
-export function Hero({ event, palette, identity = null, scores, beats, surface, clockFallback, clock, liveSecond, stoppage = null, behind = null, possession, possessionInAir = false, chip = null, note = null, staleSince, spoken, caption, trophy = null, badge = null, heroRef, tuckRef, overlay = null }: HeroProps) {
+export function Hero({ event, palette, identity = null, scores, beats, surface, clockFallback, clock, liveSecond, stoppage = null, behind = null, possession, possessionInAir = false, chip = null, note = null, staleSince, spoken, caption, competition = null, trophy = null, badge = null, heroRef, tuckRef, overlay = null }: HeroProps) {
   const glint = useRef<HTMLSpanElement>(null);
   const level = useSettings((s) => s.celebrationLevel);
   const reduce = useReducedMotion();
@@ -107,6 +109,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
     event.content.kind === "match" && palette ? (
       <div className={styles.hero}>
         <h1 className="visually-hidden">{spoken}</h1>
+        {competition}
         {caption ? <p className={styles.caption}>{caption}</p> : null}
         <div className={styles.scoreboard}>
           <TeamColumn event={event} side="top" c={event.content.top} size={nameSize} columnRef={nameColumn} color={(identity ?? palette).top} hasBall={possession === "top"} inAir={possessionInAir} trophy={trophy === "top" ? beats.trophies : null} />
@@ -126,6 +129,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
       </div>
     ) : event.content.kind === "field" ? (
       <div className={styles.fieldHero}>
+        {competition}
         {caption ? <p className={styles.caption} style={{ padding: 0 }}>{caption}</p> : null}
         <h1 className={styles.fieldTitle}>{event.content.title}</h1>
         {event.content.summary ? (
