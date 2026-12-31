@@ -111,7 +111,8 @@ test.describe("interactions", () => {
   });
 
   test("a result's scorers sit on their own side's line", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // The round alone in the pane: beside the rounds list (1440) the scorers go under the teams.
+    await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto("/schedule/eng.1?mode=results");
     await settle(page);
     // Each side's line (crest, name, score) and its scorers share one row: their middles meet.
