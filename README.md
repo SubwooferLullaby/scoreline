@@ -88,7 +88,7 @@ Everything around the game is a click away: every league's schedule and results,
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/standings-dark.webp"><img src="docs/screenshots/web/standings-light.webp" width="49%" alt="The Premier League table, moving with live scores"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/bracket-dark.webp"><img src="docs/screenshots/web/bracket-light.webp" width="49%" alt="A CS2 tournament: the Swiss stage and the playoff bracket"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/bracket-dark.webp"><img src="docs/screenshots/web/bracket-light.webp" width="49%" alt="The MLB postseason bracket, from the wild cards to the Brewers winning the World Series"></picture>
 </p>
 <!-- slot:schedules:end -->
 
@@ -185,7 +185,7 @@ Every screen, in your current appearance (light or dark). Full-size 2400×1500 v
 
 <!-- gallery:web:start -->
 <details>
-<summary><b>The web app</b> (34 screens)</summary>
+<summary><b>The web app</b> (37 screens)</summary>
 <br>
 
 <table>
@@ -223,10 +223,18 @@ Every screen, in your current appearance (light or dark). Full-size 2400×1500 v
 </tr>
 <tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/standings-nba-dark.webp"><img src="docs/screenshots/web/pages/standings-nba-light.webp" width="100%" alt="NBA standings"></picture><br><sub>NBA standings</sub></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/standings-nfl-dark.webp"><img src="docs/screenshots/web/pages/standings-nfl-light.webp" width="100%" alt="NFL standings"></picture><br><sub>NFL standings</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/leaders-dark.webp"><img src="docs/screenshots/web/pages/leaders-light.webp" width="100%" alt="NBA league leaders"></picture><br><sub>NBA league leaders</sub></td>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/rankings-dark.webp"><img src="docs/screenshots/web/pages/rankings-light.webp" width="100%" alt="College football rankings"></picture><br><sub>College football rankings</sub></td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/bracket-dark.webp"><img src="docs/screenshots/web/pages/bracket-light.webp" width="100%" alt="The MLB postseason bracket"></picture><br><sub>The MLB postseason bracket</sub></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/bracket-nfl-dark.webp"><img src="docs/screenshots/web/pages/bracket-nfl-light.webp" width="100%" alt="The NFL playoffs, if the season ended today"></picture><br><sub>The NFL playoffs, if the season ended today</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/bracket-cfp-dark.webp"><img src="docs/screenshots/web/pages/bracket-cfp-light.webp" width="100%" alt="The College Football Playoff"></picture><br><sub>The College Football Playoff</sub></td>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/bracket-cs2-dark.webp"><img src="docs/screenshots/web/pages/bracket-cs2-light.webp" width="100%" alt="A CS2 tournament's bracket"></picture><br><sub>A CS2 tournament's bracket</sub></td>
 </tr>
 <tr>
@@ -234,19 +242,18 @@ Every screen, in your current appearance (light or dark). Full-size 2400×1500 v
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/climbing-season-dark.webp"><img src="docs/screenshots/web/pages/climbing-season-light.webp" width="100%" alt="The climbing season"></picture><br><sub>The climbing season</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/climbing-results-dark.webp"><img src="docs/screenshots/web/pages/climbing-results-light.webp" width="100%" alt="A climbing final's results"></picture><br><sub>A climbing final's results</sub></td>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/team-dark.webp"><img src="docs/screenshots/web/pages/team-light.webp" width="100%" alt="A team page"></picture><br><sub>A team page</sub></td>
-</tr>
-<tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/team-soccer-dark.webp"><img src="docs/screenshots/web/pages/team-soccer-light.webp" width="100%" alt="A club's page"></picture><br><sub>A club's page</sub></td>
+</tr>
+<tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/player-dark.webp"><img src="docs/screenshots/web/pages/player-light.webp" width="100%" alt="A player page"></picture><br><sub>A player page</sub></td>
-</tr>
-<tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/player-soccer-dark.webp"><img src="docs/screenshots/web/pages/player-soccer-light.webp" width="100%" alt="A footballer's page"></picture><br><sub>A footballer's page</sub></td>
-<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/settings-dark.webp"><img src="docs/screenshots/web/pages/settings-light.webp" width="100%" alt="Settings"></picture><br><sub>Settings</sub></td>
 </tr>
 <tr>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/settings-dark.webp"><img src="docs/screenshots/web/pages/settings-light.webp" width="100%" alt="Settings"></picture><br><sub>Settings</sub></td>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/settings-keyboard-dark.webp"><img src="docs/screenshots/web/pages/settings-keyboard-light.webp" width="100%" alt="Settings: your sports and the keyboard"></picture><br><sub>Settings: your sports and the keyboard</sub></td>
+</tr>
+<tr>
 <td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web/pages/settings-league-dark.webp"><img src="docs/screenshots/web/pages/settings-league-light.webp" width="100%" alt="A league: fixtures, results and teams to follow"></picture><br><sub>A league: fixtures, results and teams to follow</sub></td>
 </tr>
 </table>
