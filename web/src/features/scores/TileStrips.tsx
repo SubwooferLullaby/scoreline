@@ -23,6 +23,7 @@
  */
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "../../design/components";
+import { eventSport } from "../../data/models";
 import type { BaseState, CSLive, FootballSpot, MatchMark, ScoreEvent } from "../../data/models";
 import { markMinute, surname } from "../../data/soccer";
 import { ordinal } from "../../data/format";
@@ -31,10 +32,11 @@ import styles from "./TileStrips.module.css";
 
 /** Whether the event has a strip to draw. */
 export function hasStrip(event: ScoreEvent): boolean {
+  // A match's line is time played, there before ESPN lists its first goal or card.
+  if (eventSport(event) === "soccer") return event.snapshot?.kind === "soccer" || soccerMinute(event) != null;
   switch (event.snapshot?.kind) {
     case "football":
     case "baseball":
-    case "soccer":
       return true;
     case "basketball":
       return event.content.kind === "match" && event.content.top.score != null && event.content.bottom.score != null;
@@ -76,7 +78,7 @@ function useMoment<T>() {
 
 export function TileStrip({ event, palette }: { event: ScoreEvent; palette: TeamPalette }) {
   const s = event.snapshot;
-  if (!s) return null;
+  if (!s) return eventSport(event) === "soccer" ? <GoalTrack marks={NO_MARKS} minute={soccerMinute(event)} palette={palette} /> : null;
   switch (s.kind) {
     case "football": {
       const p = points(event);
@@ -101,6 +103,8 @@ export function TileStrip({ event, palette }: { event: ScoreEvent; palette: Team
       return null;
   }
 }
+
+const NO_MARKS: readonly MatchMark[] = [];
 
 const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 
@@ -272,15 +276,15 @@ function GoalTrack({ marks, minute, palette }: { marks: readonly MatchMark[]; mi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marks]);
   const end = Math.max(90, minute ?? 0, ...marks.map((m) => m.minute));
-  const inset = 2;
-  const x = (m: number) => inset + (Math.min(Math.max(m, 0), end) / end) * (120 - 2 * inset);
+  // Edge to edge, as the football field is: the caption under it starts where the line does.
+  const x = (m: number) => (Math.min(Math.max(m, 0), end) / end) * 120;
   const mid = 14;
   const lane = 6.5;
   return (
     <div className={styles.strip} aria-hidden="true">
       <svg className={styles.svg} viewBox="0 0 120 28" preserveAspectRatio="none">
-        <rect x={inset} y={mid - 0.5} width={120 - 2 * inset} height="1" fill="var(--viz-track)" />
-        {minute != null ? <rect x={inset} y={mid - 0.5} width={x(minute) - inset} height="1" fill="var(--viz-reference)" /> : null}
+        <rect x="0" y={mid - 0.5} width="120" height="1" fill="var(--viz-track)" />
+        {minute != null ? <rect x="0" y={mid - 0.5} width={x(minute)} height="1" fill="var(--viz-reference)" /> : null}
         <rect x={x(45) - 0.2} y={mid - 4} width="0.4" height="8" fill="var(--viz-reference)" />
       </svg>
       {marks.map((m, i) => {

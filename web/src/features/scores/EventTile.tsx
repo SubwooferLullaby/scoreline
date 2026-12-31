@@ -289,8 +289,8 @@ function LiveLarge(props: FaceProps & { palette: TeamPalette }) {
       <span className={styles.fill} />
       <span className={reveal?.className} style={reveal?.style}>
         {strip ? <TileStrip event={event} palette={palette} /> : null}
-        {line ? (
-          <span className={styles.detail} style={{ display: "block", marginTop: strip ? "calc(3 * var(--pt))" : 0 }}>
+        {strip || line ? (
+          <span className={styles.detail} style={{ marginTop: strip ? "calc(3 * var(--pt))" : 0 }}>
             {line}
           </span>
         ) : null}
@@ -299,7 +299,7 @@ function LiveLarge(props: FaceProps & { palette: TeamPalette }) {
   );
 }
 
-/** The strip's words: the sport's live text, then the row's live line, then the caption. */
+/** The strip's words: the sport's live text, then the row's live line, then the caption, then the ground. */
 function liveText(event: ScoreEvent): string | null {
   const s = event.snapshot;
   switch (s?.kind) {
@@ -309,7 +309,7 @@ function liveText(event: ScoreEvent): string | null {
       break;
     }
     case "soccer":
-      return lastGoalLine(s.marks) ?? event.caption;
+      return lastGoalLine(s.marks) ?? event.caption ?? event.venue;
     case "basketball":
       return event.liveLine ?? s.lastPlay ?? event.caption;
     case "counterStrike":
@@ -317,7 +317,7 @@ function liveText(event: ScoreEvent): string | null {
     default:
       break;
   }
-  return event.liveLine ?? event.caption;
+  return event.liveLine ?? event.caption ?? event.venue;
 }
 
 function NextUpLarge(props: FaceProps) {
@@ -435,7 +435,7 @@ function FieldContent({ event, title, summary, large, reveal }: { event: ScoreEv
         <span className={styles.fill} />
         {wall ? <WallStrip state={wall} /> : null}
         {detail ? (
-          <span className={styles.detail} style={wall ? { display: "block", marginTop: "calc(3 * var(--pt))" } : undefined}>
+          <span className={styles.detail} style={wall ? { marginTop: "calc(3 * var(--pt))" } : undefined}>
             {detail}
           </span>
         ) : null}
