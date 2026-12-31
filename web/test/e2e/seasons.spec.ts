@@ -5,11 +5,16 @@
  * and the docked season bar. Screenshots go to SCORELINE_SCREENSHOTS as
  * `seasons-<page>-<width>-<scheme>.png`.
  *
- * Live feeds through the local Worker: the assertions check structure and
- * the rules (the disciplines setting, keyboard, the dock), not results.
+ * CS2's feed is live through the local Worker: the assertions check structure
+ * and the rules (the disciplines setting, keyboard, the dock), not results.
+ *
+ * Climbing's is recorded (test/fixtures/season-ifsc-*, October 2026): since
+ * late 2026 the results service answers everyone 401, so these pages, which
+ * need its rounds and results, can't be tested against it. What a visitor
+ * sees while it refuses is cs-climbing.spec.ts's.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 const OUT = process.env.SCORELINE_SCREENSHOTS ?? join("test-results", "screenshots");
@@ -30,6 +35,25 @@ const PAGES = [
   { name: "event-climbing", path: "/results/climbing/1489/5?category=Lead%20Women&event=Santiago" },
   { name: "event-cs2", path: "/results/tournament/esl-pro-league-season-24?name=ESL%20Pro%20League%20Season%2024" },
 ] as const;
+
+/** The results service's recorded answers, by path; what wasn't recorded is a 404. */
+function recording(path: string): string | null {
+  const [, kind, id, dcat] = path.match(/^\/api\/v1\/(?:(seasons|events)\/(\d+)(?:\/result\/(\d+))?)?$/) ?? [null];
+  const season = ({ "38": "2026", "40": "2027" } as Record<string, string>)[id ?? ""];
+  const name = path === "/api/v1/" ? "root" : kind === "seasons" ? season : dcat ? `result-${id}-${dcat}` : `event-${id}`;
+  const file = join("test", "fixtures", `season-ifsc-${name}.json`);
+  return existsSync(file) ? file : null;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/ifsc.results.info/**", (route) => {
+    const file = recording(new URL(route.request().url()).pathname.replace("/api/ifsc.results.info", ""));
+    return file ? route.fulfill({ path: file, contentType: "application/json" }) : route.fulfill({ status: 404, json: {} });
+  });
+});
+
+/** The day the recorded seasons are read on: 2026 finished, 2027 ahead. */
+const recordedDay = (page: Page) => page.clock.setFixedTime(new Date("2026-12-30T18:00:00Z"));
 
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle").catch(() => {});
@@ -72,6 +96,7 @@ for (const size of WIDTHS) {
 
       test("the season card docks into a slim bar", async ({ page }) => {
         test.skip(scheme === "light" && size.name !== "390", "one docked shot per width is enough");
+        await recordedDay(page);
         await page.goto("/schedule/climbing?mode=results");
         await settle(page);
         const bar = page.locator('[data-docked]');
@@ -92,6 +117,7 @@ test.describe("climbing disciplines", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
   test("untracked disciplines don't appear, and aren't fetched", async ({ page }) => {
+    await recordedDay(page);
     // Lead only: Tokyo (boulder only) disappears, no Boulder or Speed lane, no speed categories.
     await page.addInitScript(() => {
       const key = "scoreline.settings.v1";
@@ -113,7 +139,7 @@ test.describe("climbing disciplines", () => {
     expect(requests.some((u) => /\/events\/1544(\?|$)/.test(u))).toBe(false);
 
     // Results: a finished competition with winners, opened, has its lead categories and no speed one.
-    // (The newest finished one, whatever the date: a season's last can be one with no categories, as
+    // (The newest finished one with winners: a season's last can be one with no categories, as
     // November 2026's Nations Grand Finale is.)
     await page.goto("/schedule/climbing?mode=results");
     await settle(page);
@@ -123,6 +149,7 @@ test.describe("climbing disciplines", () => {
   });
 
   test("arrow keys walk the competitions and Return opens one", async ({ page }) => {
+    await recordedDay(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/schedule/climbing?mode=results");
     await settle(page);
