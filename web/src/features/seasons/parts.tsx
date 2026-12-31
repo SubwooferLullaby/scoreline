@@ -9,7 +9,7 @@ import { AnimatePresence, m, type Variants } from "motion/react";
 import { tween } from "../../design/motion";
 import { Link } from "react-router";
 import { Icon, SectionTitle, TeamLogo } from "../../design/components";
-import { clockTime, updatedAgo } from "../../data/format";
+import { updatedAgo } from "../../data/format";
 import { CHANNEL_URL } from "../../data/climbingBroadcast";
 import { monthYearLabel, type DayKey } from "../../data/days";
 import { useNow } from "../../state/clock";
