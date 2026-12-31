@@ -161,7 +161,7 @@ The Win Probability section shows Polymarket's price against ESPN's win probabil
 
 - Slim the Mac app: `docs/MAC-WEB-SPLIT.md` has the plan, and the 1.0.33 crash's cause and patch (not applied).
 - Engine items:
-  - NBA overspeed and teleports
+  - football's linemen cast in skill roles (over the sprint gate) and baseball's slides (straight from the script); basketball's overspeed and teleports are fixed on the web, not on the Mac
   - bake cost
   - checking soccer goal lanes and sparse NBA key plays against real data
   - a basketball replay held at its end that fades its players
