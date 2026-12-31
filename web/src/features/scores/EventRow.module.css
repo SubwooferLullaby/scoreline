@@ -1,8 +1,9 @@
 /*
  * A game in the list (EventRow.swift). The section is a two-column grid
- * (teams | status) and each row a subgrid of it, so every score in a section
- * sits in one column whatever its status says ("0:03 - 4OT", "Rain Delay"):
- * the CSS twin of the Mac's per-section status width.
+ * (teams | status) and each row a subgrid of it. The status column is one
+ * width in every section (--status-width, ScoresList.module.css), so the
+ * scores keep one column down the whole list; a status too long for it
+ * ("Overpass 12–12" beside a co-stream mark) takes a second line.
  */
 
 .row {
@@ -177,6 +178,7 @@
 }
 
 .fieldTitle {
+  display: block;
   font-size: var(--text-body);
   font-weight: 500;
   overflow: hidden;
@@ -184,7 +186,10 @@
   white-space: nowrap;
 }
 
+/* Three lines read as one block: closer together than two teams are. */
 .fieldSummary {
+  display: block;
+  margin-top: calc(1 * var(--pt));
   font-size: var(--text-callout);
   color: var(--label-secondary);
   overflow: hidden;
@@ -208,7 +213,11 @@
   white-space: nowrap;
 }
 
-/* MARK: Status column */
+.row[data-kind="field"] .context {
+  margin-top: 0;
+}
+
+/* MARK: Status column. Its words end on the gutter, under the section's chevron; a live dot stays with its words. */
 
 .status {
   grid-column: -2;
@@ -217,16 +226,24 @@
   flex-direction: column;
   align-items: flex-end;
   gap: calc(1 * var(--pt));
-  max-width: calc(96 * var(--pt));
   min-width: 0;
   text-align: right;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .status > * {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* The dot runs in with the words, so when they take two lines it leads the first rather than floating off beside both. */
+.status .live {
+  display: block;
+  white-space: normal;
+}
+
+.status .live > :first-child {
+  margin-right: calc(4 * var(--pt));
+  vertical-align: 0.09em;
 }
 
 .final {
@@ -263,6 +280,21 @@
   font-size: var(--text-status);
   font-weight: 500;
   color: var(--delayed-text);
+}
+
+/* Text at twice its size on a phone: the status goes under the teams, so names keep their room. */
+@container scores (max-width: 19rem) {
+  .status {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-items: flex-start;
+    margin-top: calc(3 * var(--pt));
+    text-align: left;
+  }
+
+  .context {
+    grid-row: 3;
+  }
 }
 
 /* Text arriving after an expand rises 4pt as it fades in (View.reveal). */
@@ -358,6 +390,23 @@
   align-items: flex-end;
   gap: calc(1 * var(--pt));
   min-width: 0;
+}
+
+/* MARK: A row's place, held (ScoresList.tsx HeldRow): each line as tall as its text would be. */
+
+.held {
+  pointer-events: none;
+}
+
+.heldTeam {
+  height: 1.3em;
+  font-size: var(--text-body);
+}
+
+.heldText {
+  display: flex;
+  align-items: center;
+  height: 1.3em;
 }
 
 .pin {

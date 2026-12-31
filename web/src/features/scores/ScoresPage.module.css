@@ -10,6 +10,8 @@
   top: 0;
   z-index: 2;
   display: flex;
+  /* Only at twice the text size on a phone: the controls take a line of their own. */
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(8 * var(--pt));
   min-height: calc(44 * var(--pt));
@@ -51,6 +53,7 @@
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(6 * var(--pt));
 }
@@ -64,7 +67,7 @@
   container-type: inline-size;
 }
 
-@container (max-width: 410px) {
+@container (max-width: 29.3rem) {
   .refresh {
     display: none;
   }
@@ -72,6 +75,17 @@
   .controls {
     gap: calc(5 * var(--pt));
   }
+}
+
+/* A 320px phone: the controls keep their size and the live count steps out (the dots in the list say as much). */
+@container (max-width: 23.2rem) {
+  .liveCount {
+    display: none;
+  }
+}
+
+.controls > * {
+  flex: none;
 }
 
 .sentinel {
@@ -96,26 +110,6 @@
 
 .skeletonTitle {
   margin: calc(14 * var(--pt)) var(--gutter) calc(8 * var(--pt));
-}
-
-.skeletonRow {
-  display: flex;
-  align-items: center;
-  gap: calc(12 * var(--pt));
-  padding: calc(9 * var(--pt)) var(--gutter);
-}
-
-.skeletonTeams {
-  display: flex;
-  flex-direction: column;
-  gap: calc(8 * var(--pt));
-  flex: 1;
-}
-
-.skeletonLine {
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--pt));
 }
 
 .skeletonTiles {

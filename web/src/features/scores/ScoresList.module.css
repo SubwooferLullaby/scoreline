@@ -8,12 +8,24 @@
   position: relative;
 }
 
-/* The section's games: teams | status, each row a subgrid of it. */
+/*
+ * The section's games: teams | status, each row a subgrid of it. One status
+ * width for every section, so all the scores share a column: room for a live
+ * dot and clock ("0:03 - 4OT") or a co-stream mark beside "Map 2 of 3".
+ */
 .rows {
+  --status-width: min(calc(96 * var(--pt)), 42%);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(calc(70 * var(--pt)), max-content);
+  grid-template-columns: minmax(0, 1fr) var(--status-width);
   column-gap: calc(12 * var(--pt));
   padding: 0 calc(6 * var(--pt));
+}
+
+@container scores (max-width: 19rem) {
+  .rows {
+    --status-width: 0px;
+    column-gap: 0;
+  }
 }
 
 /*
@@ -23,13 +35,13 @@
  */
 .rows[data-detail="records"],
 .rows[data-detail="lane"] {
-  grid-template-columns: minmax(0, calc(230 * var(--pt))) minmax(0, 1fr) minmax(calc(70 * var(--pt)), max-content);
+  grid-template-columns: minmax(0, calc(230 * var(--pt))) minmax(0, 1fr) var(--status-width);
 }
 
 /* From 680pt, two up (RowGrid): each game takes one side's tracks; a visual row is as tall as its taller cell. */
 .rows[data-columns="2"] {
   --row-span: 2;
-  grid-template-columns: repeat(2, minmax(0, 1fr) minmax(calc(70 * var(--pt)), max-content));
+  grid-template-columns: repeat(2, minmax(0, 1fr) var(--status-width));
 }
 
 /* Crossing the split: the rows jump to their new places unseen and fade back in (ScoresView.reflow). */
@@ -40,7 +52,7 @@
 .rows[data-columns="2"][data-detail="records"],
 .rows[data-columns="2"][data-detail="lane"] {
   --row-span: 3;
-  grid-template-columns: repeat(2, minmax(0, calc(230 * var(--pt))) minmax(0, 1fr) minmax(calc(70 * var(--pt)), max-content));
+  grid-template-columns: repeat(2, minmax(0, calc(230 * var(--pt))) minmax(0, 1fr) var(--status-width));
 }
 
 .rows[data-columns="2"] > :nth-child(odd of div) {
@@ -58,7 +70,9 @@
 }
 
 .error {
-  padding: calc(6 * var(--pt)) var(--gutter);
+  grid-column: 1 / -1;
+  /* On the rows' own edge: the section's 6pt and their 8pt are the gutter. */
+  padding: calc(6 * var(--pt)) calc(8 * var(--pt));
   font-size: var(--text-status);
   color: var(--label-secondary);
 }
@@ -66,6 +80,7 @@
 /* MARK: Section header */
 
 .heading {
+  --header-line: calc(14 * var(--pt));
   position: relative;
   margin: 0;
 }
@@ -73,9 +88,12 @@
 /* The section's menu: beside the chevron, shown on hover or focus (always on touch). */
 .sectionMenu {
   position: absolute;
-  top: calc(8 * var(--pt));
-  right: calc(30 * var(--pt));
+  /* The header row's own box, so the "…" and the chevron share a center line. */
+  top: calc(12 * var(--pt));
+  right: calc(27 * var(--pt));
   display: inline-flex;
+  align-items: center;
+  height: var(--header-line);
   opacity: 0;
   transition: opacity var(--dur-fade) var(--ease-out);
 }
@@ -95,9 +113,17 @@
   .sectionMenu {
     opacity: 1;
   }
+
+  /* A finger's target around the glyph, short of the chevron's end of the header. */
+  .sectionMenuButton::after {
+    content: "";
+    position: absolute;
+    inset: calc(-10 * var(--pt)) calc(-2 * var(--pt)) calc(-10 * var(--pt)) calc(-14 * var(--pt));
+  }
 }
 
 .sectionMenuButton {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: calc(22 * var(--pt));
@@ -131,6 +157,7 @@
   align-items: center;
   gap: calc(6 * var(--pt));
   width: 100%;
+  height: var(--header-line);
 }
 
 .groupLabel {
@@ -184,6 +211,7 @@
   display: flex;
   align-items: center;
   gap: calc(10 * var(--pt));
+  min-height: calc(15 * var(--pt));
   padding-left: calc(17 * var(--pt));
   min-width: 0;
 }
@@ -310,9 +338,11 @@
 /* A header's own link (Up Next's "Schedule ›"), beside the chevron, outside the toggle. */
 .sectionLinkSlot {
   position: absolute;
-  top: calc(10 * var(--pt));
+  top: calc(12 * var(--pt));
   right: calc(30 * var(--pt));
   display: inline-flex;
+  align-items: center;
+  height: var(--header-line);
 }
 
 /* A league a team filter emptied: none of yours, and its live games a click away (af33b2b). */

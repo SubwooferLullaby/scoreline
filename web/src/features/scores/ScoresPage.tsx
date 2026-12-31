@@ -10,7 +10,8 @@
  * animate; the pointer's hover takes the highlight back. R, comma and S are
  * the app's (app/commands.ts).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useIsFetching } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router";
 import { Button, Chip, EmptyState, ErrorState, Icon, IconButton, SegmentedControl, Skeleton } from "../../design/components";
 import { plural, updatedAgo, clockTime } from "../../data/format";
@@ -23,6 +24,7 @@ import { useScoreboard } from "../../state/scores";
 import { settings, type LandingView } from "../../state/settings";
 import { useWidth } from "../../design/useWidth";
 import { COMPACT_LAYOUT, resolvePanel, scoresGridNext, type PanelLayout } from "../../data/listLayout";
+import { holdSections, listShape, readListShape, writeListShape } from "./held";
 import { ScoresList } from "./ScoresList";
 import { TileBoard } from "./TileBoard";
 import { openSearch, preloadSearch } from "../../state/search/open";
@@ -115,7 +117,15 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
   // Every league failed and none has a game to show: one "Can't Load Scores" (ScoresView's
   // error state), not a column of per-league errors.
   const nothingLoaded = scores.status === "offline" && scores.sections.every((s) => s.events.length === 0);
-  const empty = (scores.sections.length === 0 && scores.quietLeagues.length === 0) || nothingLoaded;
+  // Until every league has answered, each section stands in its place (held.ts); after that, for good.
+  const settled = useSettled(scores.settled);
+  const [shape] = useState(readListShape);
+  const sections = useMemo(() => holdSections(scores.sections, scores.settings, shape, settled), [scores.sections, scores.settings, shape, settled]);
+  useEffect(() => {
+    if (settled && scores.status === "ready") writeListShape(listShape(scores.sections, scores.settings.enabledLeagues));
+  }, [settled, scores.status, scores.sections, scores.settings.enabledLeagues]);
+  const nothingYet = view === "tiles" ? scores.sections.length === 0 : sections.length === 0;
+  const empty = (nothingYet && scores.quietLeagues.length === 0) || nothingLoaded;
 
   // A click stacks the new view in; the keyboard switches instantly.
   const switchView = (next: LandingView, viaKeyboard: boolean) => {
@@ -131,9 +141,11 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
         {/* On its own page the title is the h1; beside a page, the sidebar's heading. */}
         {variant === "page" ? <h1 className={styles.title}>Scores</h1> : <h2 className={styles.title}>Scores</h2>}
         {scores.liveCount > 0 ? (
-          <Chip tone="live" label={`${plural(scores.liveCount, "game")} in progress`} title={`${plural(scores.liveCount, "game")} in progress`}>
-            {scores.liveCount} Live
-          </Chip>
+          <span className={styles.liveCount}>
+            <Chip tone="live" label={`${plural(scores.liveCount, "game")} in progress`} title={`${plural(scores.liveCount, "game")} in progress`}>
+              {scores.liveCount} Live
+            </Chip>
+          </span>
         ) : null}
         <span className={styles.headerSpacer} />
         <div className={styles.controls}>
@@ -169,10 +181,8 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
             <ErrorState subject="Scores" retriesAutomatically onRetry={() => void scores.refresh()} />
           ) : scores.status === "ready" ? (
             <EmptyState icon="calendar" title="No Matches Right Now" message="Your selections are saved. Browse the schedule for upcoming matches and results." actions={<Button onClick={() => navigate("/schedule")}>Schedule</Button>} />
-          ) : view === "tiles" ? (
-            <SkeletonTiles />
           ) : (
-            <SkeletonList />
+            <SkeletonTiles />
           )
         ) : view === "tiles" ? (
           <TileBoard
@@ -185,11 +195,13 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
             highlight={highlight}
             selectedID={selectedID}
             stale={stale}
+            settled={settled}
             onHover={onHover}
           />
         ) : (
           <ScoresList
-            sections={scores.sections}
+            sections={sections}
+            settled={settled}
             collapsed={scores.settings.collapsed}
             quietLeagues={scores.quietLeagues}
             screened={scores.screened}
@@ -206,6 +218,14 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
       <Footer lastUpdated={scores.lastUpdated} offline={stale} fetching={scores.fetching} />
     </div>
   );
+}
+
+/** Whether every league (and each followed team's next game) has answered. Once true, it stays: a league added later just arrives. */
+function useSettled(answered: boolean): boolean {
+  const schedules = useIsFetching({ queryKey: ["nextGames"] });
+  const settled = useRef(false);
+  if (answered && schedules === 0) settled.current = true;
+  return settled.current;
 }
 
 function decodeID(id: string | undefined): string | null {
@@ -309,27 +329,6 @@ function nextCell(container: HTMLElement, current: string | null, direction: Dir
   const candidates = cells.filter((c) => Math.round(c.rect.top) === target);
   candidates.sort((a, b) => Math.abs(a.rect.left + a.rect.width / 2 - center) - Math.abs(b.rect.left + b.rect.width / 2 - center) || a.rect.left - b.rect.left);
   return candidates[0] ?? here;
-}
-
-function SkeletonList() {
-  return (
-    <div aria-label="Loading scores" role="status">
-      <Skeleton width={90} height={8} className={styles.skeletonTitle} />
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className={styles.skeletonRow}>
-          <div className={styles.skeletonTeams}>
-            {[0, 1].map((j) => (
-              <div key={j} className={styles.skeletonLine}>
-                <Skeleton circle width={14} height={14} />
-                <Skeleton width={110} height={9} />
-              </div>
-            ))}
-          </div>
-          <Skeleton width={44} height={9} />
-        </div>
-      ))}
-    </div>
-  );
 }
 
 function SkeletonTiles() {

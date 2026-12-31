@@ -5,14 +5,15 @@
  * panel's layout classes; tiers collapse like sections.
  */
 import { LayoutGroup, m } from "motion/react";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Icon, type IconName } from "../../design/components";
 import { revealDelay, spring } from "../../design/motion";
 import type { League, ScoreEvent } from "../../data/models";
-import { planTiles, TIER_TITLE, tierID, type Board, type TierKind, type TierPlan } from "../../data/scoreboard";
+import { planTiles, TIER_TITLE, tierID, type Board, type TierKind } from "../../data/scoreboard";
 import { EventTile } from "./EventTile";
 import { useWidth } from "../../design/useWidth";
+import { boardShape, holdTiers, readBoardShape, writeBoardShape, type HeldTier } from "./held";
 import { Footnotes } from "./ScoresList";
 import { firstAppearances, SectionHeader, useSectionToggle } from "./sections";
 import styles from "./Tiles.module.css";
@@ -30,6 +31,8 @@ export interface TileBoardProps {
   readonly highlight: { readonly id: string | null; readonly keyboard: boolean };
   readonly selectedID: string | null;
   readonly stale: boolean;
+  /** Every league has answered; until then each tier holds the place it had last time (held.ts). */
+  readonly settled: boolean;
   readonly onHover: (id: string) => void;
 }
 
@@ -40,13 +43,18 @@ function columns(width: number): { large: number; small: number } {
   return { large: 1, small: content >= 460 ? 3 : 2 };
 }
 
-export function TileBoard({ board, collapsed, followed, quietLeagues, screened, hasFollowed, highlight, selectedID, stale, onHover }: TileBoardProps) {
+export function TileBoard({ board, collapsed, followed, quietLeagues, screened, hasFollowed, highlight, selectedID, stale, settled, onHover }: TileBoardProps) {
   const { toggling, toggle } = useSectionToggle();
   const ref = useRef<HTMLDivElement>(null);
   // The board's width in Mac points: one observer for the whole board, read only when it changes.
   const width = useWidth(ref);
   const cols = columns(width);
-  const plans = useMemo(() => planTiles(board, cols.large, Date.now()), [board, cols.large]);
+  const planned = useMemo(() => planTiles(board, cols.large, Date.now()), [board, cols.large]);
+  const [shape] = useState(readBoardShape);
+  const plans = useMemo(() => holdTiers(planned, shape, settled), [planned, shape, settled]);
+  useEffect(() => {
+    if (settled && planned.length > 0) writeBoardShape(boardShape(planned));
+  }, [settled, planned]);
   const gridWidth = width - 20;
   const inner = {
     large: (cols.large >= 2 ? (gridWidth - 8) / 2 : gridWidth) - 24,
@@ -67,6 +75,7 @@ export function TileBoard({ board, collapsed, followed, quietLeagues, screened, 
                 icon={TIER_ICON[plan.tier.kind]}
                 events={plan.tiles.map((t) => t.event)}
                 collapsed={isCollapsed}
+                pending={plan.tiles.length === 0}
                 toggling={toggling}
                 onToggle={toggle}
                 maxLogos={PREVIEW_LOGOS}
@@ -92,7 +101,7 @@ export function TileBoard({ board, collapsed, followed, quietLeagues, screened, 
           );
         })}
         <m.div layout={toggling.animating ? "position" : false} transition={spring.standard}>
-          <Footnotes quiet={quietLeagues} screened={screened} hasFollowed={hasFollowed} />
+          {settled ? <Footnotes quiet={quietLeagues} screened={screened} hasFollowed={hasFollowed} /> : null}
         </m.div>
       </LayoutGroup>
     </div>
@@ -122,7 +131,7 @@ function TierTiles({
   stale,
   onHover,
 }: {
-  plan: TierPlan;
+  plan: HeldTier;
   id: string;
   cols: { large: number; small: number };
   inner: { large: number; small: number };
@@ -141,7 +150,7 @@ function TierTiles({
   }, [linking, id, plan]);
   const large = plan.tiles.filter((t) => t.size === "large");
   const small = plan.tiles.filter((t) => t.size === "small");
-  const tile = (t: TierPlan["tiles"][number], index: number, className?: string) => (
+  const tile = (t: HeldTier["tiles"][number], index: number, className?: string) => (
     <EventTile
       key={t.event.id}
       event={t.event}
@@ -158,16 +167,21 @@ function TierTiles({
       className={className}
     />
   );
+  const held = (count: number) => Array.from({ length: count }, (_, i) => <span key={`held-${i}`} className={styles.heldTile} aria-hidden="true" />);
+  // Two small columns and an odd count: the last tile takes its whole row rather than leave a hole beside it.
+  const lone = cols.small === 2 && (small.length + plan.held.small) % 2 === 1;
   return (
-    <div id={`tiles-${id}`}>
-      {large.length > 0 ? (
+    <div className={styles.tiles} id={`tiles-${id}`}>
+      {large.length + plan.held.large > 0 ? (
         <div className={`${styles.grid} ${styles.large}`} style={{ gridTemplateColumns: `repeat(${cols.large}, minmax(0, 1fr))` }}>
           {large.map((t, i) => tile(t, i, plan.heroFirst && i === 0 ? styles.span : undefined))}
+          {held(plan.held.large)}
         </div>
       ) : null}
-      {small.length > 0 ? (
+      {small.length + plan.held.small > 0 ? (
         <div className={`${styles.grid} ${styles.small}`} style={{ gridTemplateColumns: `repeat(${cols.small}, minmax(0, 1fr))` }}>
-          {small.map((t, i) => tile(t, i + large.length))}
+          {small.map((t, i) => tile(t, i + large.length, lone && plan.held.small === 0 && i === small.length - 1 ? styles.lone : undefined))}
+          {held(plan.held.small)}
         </div>
       ) : null}
     </div>

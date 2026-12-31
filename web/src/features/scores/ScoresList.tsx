@@ -10,22 +10,25 @@ import { useQueries } from "@tanstack/react-query";
 import { LayoutGroup, m } from "motion/react";
 import { useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router";
-import { Icon, LiveDot, SPORT_ICON } from "../../design/components";
+import { Icon, LiveDot, Skeleton, SPORT_ICON } from "../../design/components";
 import { spring } from "../../design/motion";
 import { gridRevealDelay, rowDetailOf, rowWidth, type PanelLayout, type RowDetail } from "../../data/listLayout";
 import { espnPath } from "../../data/leagues";
 import type { League, ScoreEvent } from "../../data/models";
 import { gameHref } from "../../data/gameHref";
 import { schedulePath, scopeFor } from "../../data/schedule";
-import type { Section } from "../../data/scoreboard";
 import { ErrorCopy } from "../../design/components";
 import { EventRow } from "./EventRow";
+import type { HeldSection, RowShape } from "./held";
 import { firstAppearances, SectionHeader, useSectionToggle } from "./sections";
 import { SectionMenu } from "./SectionMenu";
+import rowStyles from "./EventRow.module.css";
 import styles from "./ScoresList.module.css";
 
 export interface ScoresListProps {
-  readonly sections: readonly Section[];
+  readonly sections: readonly HeldSection[];
+  /** Every league has answered: the footnotes can say which are idle. */
+  readonly settled: boolean;
   readonly collapsed: readonly string[];
   readonly quietLeagues: readonly League[];
   /** Quiet leagues whose team filter hid today's games: those games (the footnote offers the live ones). */
@@ -41,7 +44,7 @@ export interface ScoresListProps {
 
 const PREVIEW_LOGOS = 7;
 
-export function ScoresList({ sections, collapsed, quietLeagues, screened, hasFollowed, highlight, selectedID, layout, stale, onHover }: ScoresListProps) {
+export function ScoresList({ sections, settled, collapsed, quietLeagues, screened, hasFollowed, highlight, selectedID, layout, stale, onHover }: ScoresListProps) {
   const { toggling, toggle, rearrange } = useSectionToggle();
   const detail = rowDetailOf(rowWidth(layout));
   // Crossing the split (one column ⇄ two): the rows fade in at their new places, this render only.
@@ -51,7 +54,7 @@ export function ScoresList({ sections, collapsed, quietLeagues, screened, hasFol
     shownColumns.current = layout.columns;
   });
   return (
-    <div className={styles.list}>
+    <div className={styles.list} aria-busy={!settled || undefined}>
       <LayoutGroup>
         {sections.map((section) => {
           const isCollapsed = collapsed.includes(section.id);
@@ -70,6 +73,7 @@ export function ScoresList({ sections, collapsed, quietLeagues, screened, hasFol
                 icon={section.sport ? SPORT_ICON[section.sport] : "star"}
                 events={section.events}
                 collapsed={isCollapsed}
+                pending={section.pending}
                 toggling={toggling}
                 onToggle={toggle}
                 maxLogos={PREVIEW_LOGOS}
@@ -93,7 +97,7 @@ export function ScoresList({ sections, collapsed, quietLeagues, screened, hasFol
           );
         })}
         <m.div layout={toggling.animating ? "position" : false} transition={spring.standard}>
-          <Footnotes quiet={quietLeagues} screened={screened} hasFollowed={hasFollowed} />
+          {settled ? <Footnotes quiet={quietLeagues} screened={screened} hasFollowed={hasFollowed} /> : null}
         </m.div>
       </LayoutGroup>
     </div>
@@ -111,7 +115,7 @@ function SectionRows({
   stale,
   onHover,
 }: {
-  section: Section;
+  section: HeldSection;
   linking: boolean;
   highlight: ScoresListProps["highlight"];
   selectedID: string | null;
@@ -130,7 +134,7 @@ function SectionRows({
   return (
     // Keyed by the column count: crossing the split, the rows fade in at their new places (ScoresView.reflow).
     <div key={columns} className={styles.rows} id={`rows-${section.id}`} data-detail={detail} data-columns={columns} data-reflow={reflow || undefined}>
-      {section.failed ? <p className={styles.error} style={{ gridColumn: "1 / -1" }}>{ErrorCopy.inline(section.title)}</p> : null}
+      {section.failed ? <p className={styles.error} >{ErrorCopy.inline(section.title)}</p> : null}
       {section.events.map((event, index) => (
           <EventRow
             key={event.id}
@@ -144,6 +148,52 @@ function SectionRows({
             onHover={onHover}
           />
       ))}
+      {section.held.map((shape, i) => (
+        <HeldRow key={i} shape={shape} blank={!section.pending} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A row's place, held until its league answers: the real row's own lines
+ * and padding, so a game lands in it without moving anything. Beside games
+ * that have arrived it holds the space alone.
+ */
+function HeldRow({ shape, blank }: { shape: RowShape; blank: boolean }) {
+  const field = shape.startsWith("field");
+  const line = shape.endsWith("+");
+  return (
+    <div className={rowStyles.rowWrap} style={blank ? { visibility: "hidden" } : undefined} aria-hidden="true">
+      <div className={`${rowStyles.row} ${rowStyles.held}`} data-kind={field ? "field" : "match"}>
+        <span className={rowStyles.teams}>
+          {field ? (
+            <span>
+              <span className={`${rowStyles.fieldTitle} ${rowStyles.heldText}`}>
+                <Skeleton width={96} height={9} />
+              </span>
+              <span className={`${rowStyles.fieldSummary} ${rowStyles.heldText}`}>
+                <Skeleton width={120} height={8} />
+              </span>
+            </span>
+          ) : (
+            [104, 84].map((width) => (
+              <span key={width} className={`${rowStyles.line} ${rowStyles.heldTeam}`}>
+                <Skeleton circle width={14} height={14} style={{ margin: "0 calc(1 * var(--pt))" }} />
+                <Skeleton width={width} height={9} />
+              </span>
+            ))
+          )}
+        </span>
+        {line ? (
+          <span className={`${rowStyles.context} ${rowStyles.heldText}`}>
+            <Skeleton width={132} height={8} />
+          </span>
+        ) : null}
+        <span className={rowStyles.status}>
+          <Skeleton width={36} height={9} />
+        </span>
+      </div>
     </div>
   );
 }
