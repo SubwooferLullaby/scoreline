@@ -11,7 +11,9 @@ export function competitionLink(event: ScoreEvent, competition: MatchCompetition
     : ref?.kind === "counterStrike" && ref.tournament ? `/bracket/cs2/${encodeURIComponent(ref.tournament)}?name=${encodeURIComponent(event.caption ?? "Tournament")}`
     : ref?.kind === "climbing" ? "/schedule/climbing" : null;
   const name = competition ? competitionLine(competition) : ref?.kind === "climbing" ? ref.eventName : event.caption;
-  return href && name ? { href, name, note: competition?.note ?? null } : null;
+  // The leg is the card's own line, under the status.
+  const note = competition?.note?.replace(/^(1st|2nd) Leg( - )?/, "") || null;
+  return href && name ? { href, name, note } : null;
 }
 
 /** Where a match was played, and the way to it: the competition's name from its summary, never a provider's slug. */

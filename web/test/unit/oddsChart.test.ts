@@ -19,6 +19,7 @@ import {
   mover,
   OddsLayout,
   percents,
+  isUnkept,
   periodLabels,
   pregameDomain,
   PULSE_PERIOD_MS,
@@ -209,5 +210,27 @@ describe("data and readings", () => {
     expect(splitAt(data, -Infinity)).toEqual(points[0]!.split);
     expect(splitAt(data, Infinity)).toEqual(points.at(-1)!.split);
     expect(splitAt(data, points[10]!.t + 1000)).toEqual(points[10]!.split);
+  });
+});
+
+describe("what a final's chart says for itself", () => {
+  const minute = 60_000;
+  const period = (number: number, label: string, from: number, to: number) => ({ number, label, start: from * minute, end: to * minute });
+
+  it("names a short overtime at the end when it clears the fourth quarter, and drops it when it doesn't", () => {
+    const layout = new OddsLayout(296, 124, { from: 0, to: 210 * minute }, 20);
+    const quarters = (overtime: number) => [period(1, "Q1", 0, 45), period(2, "Q2", 45, 95), period(3, "Q3", 95, 145), period(4, "Q4", 145, 210 - overtime), period(5, "OT", 210 - overtime, 210)];
+    const named = (overtime: number) => periodLabels(quarters(overtime), layout, () => 14).map((l) => l.label);
+    expect(named(16)).toEqual(["Q1", "Q2", "Q3", "Q4", "OT"]);
+    expect(named(60)).toEqual(["Q1", "Q2", "Q3", "OT"]);
+  });
+
+  it("knows when no price was kept closely enough to draw a line", () => {
+    const at = (t: number) => ({ t, split: { top: 0.4, draw: null, bottom: 0.6 } }) as OddsChartData["points"][number];
+    const domain = { from: 0, to: 200 * minute };
+    const hours = [at(0), at(150 * minute), at(400 * minute)];
+    expect(isUnkept({ final: true, zoomed: false, domain, points: hours })).toBe(true);
+    expect(isUnkept({ final: false, zoomed: false, domain, points: hours }), "a live game's line is on its way").toBe(false);
+    expect(isUnkept({ final: true, zoomed: false, domain, points: [at(0), at(minute), at(2 * minute)] })).toBe(false);
   });
 });

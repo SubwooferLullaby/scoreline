@@ -341,3 +341,13 @@
     animation: none;
   }
 }
+
+.unkept {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+  pointer-events: none;
+}

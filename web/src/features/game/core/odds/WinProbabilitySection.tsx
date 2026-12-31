@@ -102,7 +102,8 @@ export function WinProbabilitySection({ game, feed, time, pointer, marks }: WinP
       <WinProbability topShare={detail.topWinProbability} draw={detail.drawProbability} topName={names.top} bottomName={names.bottom} palette={game.palette} spokenTop={spoken.top} spokenBottom={spoken.bottom} />
     ) : null;
   const espnCaption = event.state === "scheduled" ? "ESPN's matchup predictor, before tip-off." : "ESPN's estimate of each team's chance to win, updated live.";
-  const words = oddsWords(event.state, event.ref?.kind === "espn" && event.ref.path.startsWith("soccer/"));
+  const threeWay = event.ref?.kind === "espn" && event.ref.path.startsWith("soccer/");
+  const words = oddsWords(event.state, threeWay, threeWay && detail.odds.periods.some((p) => p.number > 2));
   // The chart's place, held while its market is looked for.
   const holding = (
     <DetailSection id="winProbability" title={words.title} accessory={event.state === "scheduled" ? undefined : event.state} caption={share ? espnCaption : words.caption}>

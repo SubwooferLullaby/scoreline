@@ -593,7 +593,8 @@ export function hourLabels(layout: OddsLayout, label: (t: number) => string): Pe
 
 /**
  * Each period's name at the middle of its visible span, when it fits there
- * (with 4pt either side); several overtimes share one. `measure` gives a
+ * (with 4pt either side), and overtime's at the end whenever it clears the
+ * one before it; several overtimes share one. `measure` gives a
  * label's width at 9pt medium. (pure; tested)
  */
 export function periodLabels(periods: readonly OddsPeriod[], layout: OddsLayout, measure: (text: string) => number): PeriodLabel[] {
@@ -604,11 +605,21 @@ export function periodLabels(periods: readonly OddsPeriod[], layout: OddsLayout,
     const a = Math.max(layout.x(period.start), layout.plot.x);
     const b = Math.min(layout.x(end), maxX(layout.plot));
     if (!(b > a) || out.some((l) => l.label === period.label)) return;
-    if (!(b - a >= measure(period.label) + 8 || periods.length === 1)) return;
-    out.push({ label: period.label, x: (a + b) / 2 });
+    const x = (a + b) / 2;
+    const width = measure(period.label);
+    const before = out.at(-1);
+    const clear = !next && period.label.endsWith("OT") && before != null && x - width / 2 - (before.x + measure(before.label) / 2) >= 4;
+    if (!(b - a >= width + 8 || periods.length === 1 || clear)) return;
+    out.push({ label: period.label, x });
   });
   return out;
 }
+
+/** A final whose prices weren't kept closely enough to draw a line anywhere. (pure; tested) */
+export const isUnkept = (data: Pick<OddsChartData, "final" | "zoomed" | "points" | "domain">): boolean => {
+  const seen = data.points.filter((p) => !p.unobserved);
+  return data.final && !data.zoomed && !seen.some((p, k) => k > 0 && p.t > data.domain.from && p.t - seen[k - 1]!.t <= GAP);
+};
 
 /** The points to draw: from the one in effect at the left edge to the one past the right edge, or to the one before the newest (the live ends draw the last stretch). */
 export function visiblePoints<T>(points: readonly T[], time: (p: T) => number, domain: Domain, endVisible = true): readonly T[] {

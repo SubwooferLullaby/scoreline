@@ -25,6 +25,7 @@ import {
   beatAfter,
   drawnAt,
   drawnOrder,
+  isUnkept,
   endOpacity,
   glideDone,
   glideValue,
@@ -374,6 +375,8 @@ function Scrub({ data, layout, lines, marks, pointer }: { data: OddsChartData; l
         hover.onPointerLeave();
       }}
     >
+      {/* An older game's prices weren't kept: only where they ended. */}
+      {isUnkept(data) ? <span className={styles.unkept}>No price history for this game</span> : null}
       {moment != null && moment >= layout.domain.from && moment <= layout.domain.to ? <Crosshair x={layout.x(moment)} split={drawnAt(data, moment)} layout={layout} lines={lines} /> : null}
       <p id={hintID} className="visually-hidden">
         {INSPECTION_HINT}
