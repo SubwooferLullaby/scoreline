@@ -38,7 +38,18 @@
   font-weight: 600;
   color: var(--label-secondary);
   white-space: nowrap;
+  position: relative;
   transition: color var(--dur-fade) var(--ease-out);
+}
+
+/* A finger's room without a bigger link. */
+@media (pointer: coarse) {
+  .sectionLink::after,
+  .linkButton::after {
+    content: "";
+    position: absolute;
+    inset: calc(-9 * var(--pt)) calc(-5 * var(--pt));
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -52,6 +63,7 @@
 }
 
 .linkButton {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: calc(2 * var(--pt));
@@ -163,26 +175,16 @@
 }
 
 .skeletonCard {
-  height: calc(96 * var(--pt));
+  height: calc(130 * var(--pt));
   margin: calc(4 * var(--pt)) calc(10 * var(--pt)) 0;
   border-radius: var(--radius-hero);
-}
-
-.skeletonLane {
-  display: flex;
-  gap: calc(8 * var(--pt));
-  padding: 0 var(--gutter);
-}
-
-.skeletonLane span {
-  height: calc(6 * var(--pt)) !important;
 }
 
 .skeletonRow {
   display: flex;
   align-items: center;
   gap: calc(10 * var(--pt));
-  padding: calc(16 * var(--pt)) var(--gutter) 0;
+  padding: calc(22 * var(--pt)) var(--gutter) 0;
 }
 
 .skeletonDot {

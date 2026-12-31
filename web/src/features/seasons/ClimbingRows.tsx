@@ -133,15 +133,17 @@ export function ClimbingEventDetail({ event: e, countries, showsHeader = false, 
     g.rounds.push(r);
     days.set(key, g);
   }
+  // By the name when the detail says it, else with the links (the row above is one button).
+  const star = e.kind.kind === "climbing" ? <span className={styles.follow}><EditionStar edition={{source:"ifsc", key:String(e.kind.id), name:e.name}} /></span> : null;
   return (
     <div className={[styles.openDetail, inline ? styles.inline : null].filter(Boolean).join(" ")}>
-      {e.kind.kind === "climbing" ? <EditionStar edition={{source:"ifsc", key:String(e.kind.id), name:e.name}} /> : null}
       {showsHeader ? (
         <div className={styles.detailHeader}>
           <h2 className={styles.detailTitle}>
             {eventFlag(e) ? <span className={styles.detailFlag} aria-hidden="true">{eventFlag(e)}</span> : null}
             <span>{e.shortName}</span>
             {e.badge ? <Badge>{e.badge}</Badge> : null}
+            {star}
           </h2>
           <p className={styles.meta}>{[e.place, dayRangeLabel(e.startDay, e.endDay), e.lanes.map(capitalized).join(" · ")].filter(Boolean).join(" · ")}</p>
         </div>
@@ -192,6 +194,7 @@ export function ClimbingEventDetail({ event: e, countries, showsHeader = false, 
         </p>
       ) : null}
       <div className={styles.links}>
+        {showsHeader ? null : star}
         {e.link ? <LinkButton title="ifsc.results.info" href={e.link} /> : null}
         {e.infoSheet && e.status !== "finished" ? <LinkButton title="Info sheet" href={e.infoSheet} /> : null}
       </div>

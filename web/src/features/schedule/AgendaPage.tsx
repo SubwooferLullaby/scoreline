@@ -234,7 +234,7 @@ export function AgendaPage({ scope, mode, onMode, switched, crossfade }: Schedul
         const i = data.week ? data.weeks.findIndex((w) => weekID(w) === weekID(data.week!)) : -1;
         return (
           <PeriodPicker
-            title={data.week?.label ?? "Week"}
+            title={data.week?.label ?? (data.loading ? null : "Week")}
             detail={data.week?.detail ?? null}
             sections={sections}
             selected={data.week ? weekID(data.week) : null}
@@ -260,6 +260,8 @@ export function AgendaPage({ scope, mode, onMode, switched, crossfade }: Schedul
         return null;
     }
   })();
+
+  const latest = data.loading ? null : resultsTitle(scope, data);
 
   // The first data cascades in like a page entrance; switching in place or by keyboard doesn't.
   const entrance = !switched && !viaKeyboard;
@@ -287,9 +289,11 @@ export function AgendaPage({ scope, mode, onMode, switched, crossfade }: Schedul
                 />
               </div>
             ) : null}
-            <div {...stack(1)}>
-              <ResultsLink title={resultsTitle(scope, data)} onClick={(k) => onMode("results", k)} />
-            </div>
+            {latest ? (
+              <div {...stack(1)}>
+                <ResultsLink title={latest} onClick={(k) => onMode("results", k)} />
+              </div>
+            ) : null}
             {data.upcoming.length === 0 ? <EmptyWeek data={data} scope={scope} onJump={(day) => scheduleSession.setWindow(scope, day)} /> : null}
             {navigator === "list" && data.upcoming[0] && daysBetween(today, data.upcoming[0].day) > 1 ? (
               <div {...stack(2)}>
@@ -331,17 +335,20 @@ export function AgendaPage({ scope, mode, onMode, switched, crossfade }: Schedul
                 {data.fetching ? "Loading…" : `Show Next ${7} Game Days`}
               </MoreButton>
             ) : null}
-            {scope.kind === "all" ? <Footnotes data={data} mode={mode} /> : null}
+            {scope.kind === "all" && data.settled ? <Footnotes data={data} mode={mode} /> : null}
           </LayoutGroup>
         )}
       </div>
-      <AgendaFooter updated={data.updated} loading={data.fetching} stale={data.stale} action={{ label: "Today", title: "Today (T)", onClick: (k) => goToday(!k) }} />
+      {/* Under a finished page only: any sooner, each league's answer would push it down. */}
+      {data.settled ? (
+        <AgendaFooter updated={data.updated} loading={data.fetching} stale={data.stale} missing={data.missing} action={{ label: "Today", title: "Today (T)", onClick: (k) => goToday(!k) }} />
+      ) : null}
     </div>
   );
 }
 
-/** "Latest: Matchweek 8 · 10 results ›"; a team's "Last: ARS 2–0 EVE · W W W D W ›". What Results already knows (nothing loads for a link). */
-function resultsTitle(scope: SchedulePageProps["scope"], data: AgendaData): string {
+/** "Latest: Matchweek 8 · 10 results ›"; a team's "Last: ARS 2–0 EVE · W W W D W ›". What Results already knows (nothing loads for a link); with nothing to say, no link: the switch above goes there. */
+function resultsTitle(scope: SchedulePageProps["scope"], data: AgendaData): string | null {
   if (scope.kind === "team") {
     const finals = data.earlier.flatMap(dayItems).filter((i) => i.status === "final");
     const last = finals[finals.length - 1];
@@ -349,7 +356,7 @@ function resultsTitle(scope: SchedulePageProps["scope"], data: AgendaData): stri
       const f = form(finals, scope.team.id).join(" ");
       return [`Last: ${resultShort(last) ?? mediumDayLabel(last.day)}`, f].filter(Boolean).join(" · ");
     }
-    return "Results";
+    return null;
   }
   const known = cachedResults(scope);
   const round = known?.rounds.find((r) => r.id === known.selected);
@@ -358,7 +365,7 @@ function resultsTitle(scope: SchedulePageProps["scope"], data: AgendaData): stri
     const lead = round.id === known.rounds[known.rounds.length - 1]?.id ? "Latest" : "Results";
     return `${lead}: ${round.title}${finals > 0 ? ` · ${plural(finals, "result")}` : ""}`;
   }
-  return "Results";
+  return null;
 }
 
 function EmptyWeek({ data, scope, onJump }: { data: AgendaData; scope: SchedulePageProps["scope"]; onJump: (day: DayKey) => void }) {

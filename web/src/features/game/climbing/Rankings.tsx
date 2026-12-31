@@ -227,11 +227,13 @@ function Bar({ problem, height, children }: { problem: Problem; height: number; 
 
 export const RankingList = memo(function RankingList({ athletes, yours, live }: { athletes: readonly Athlete[]; yours: ReadonlySet<string>; live: boolean }) {
   const deltas = useRankShift(new Map(athletes.flatMap((a) => (a.rank != null ? [[a.id, a.rank] as const] : []))), live);
+  // Before anyone has a place, no column of dashes.
+  const numbered = athletes.some((a) => a.rank != null);
   const top = athletes.slice(0, 12);
   const below = athletes.slice(12).filter((a) => a.country != null && yours.has(a.country));
   const row = (a: Athlete) => (
     <m.li key={a.id} layout="position" transition={spring.travel}>
-      <RankRow athlete={a} mine={a.country != null && yours.has(a.country)} delta={deltas.get(a.id) ?? null} />
+      <RankRow athlete={a} mine={a.country != null && yours.has(a.country)} delta={deltas.get(a.id) ?? null} numbered={numbered} />
     </m.li>
   );
   return (
@@ -247,7 +249,7 @@ export const RankingList = memo(function RankingList({ athletes, yours, live }: 
   );
 });
 
-function RankRow({ athlete: a, mine, delta }: { athlete: Athlete; mine: boolean; delta: number | null }) {
+function RankRow({ athlete: a, mine, delta, numbered }: { athlete: Athlete; mine: boolean; delta: number | null; numbered: boolean }) {
   const linked = useLinkedRow({ athlete: a.id }, { pinnable: true, links: true });
   const lit = useFocus((f) => f?.athlete === a.id);
   // The row's click pins the climber on the charts: "Go to …" and a double click open their page.
@@ -261,9 +263,11 @@ function RankRow({ athlete: a, mine, delta }: { athlete: Athlete; mine: boolean;
       {goTo.menu}
       <div className={styles.rankRow} data-mine={mine} data-lit={lit} {...linked} {...goTo.props} role="group" aria-label={said}>
         <span ref={washRef} className={styles.wash} />
-        <span className={styles.rankNumber} data-podium={a.rank != null && a.rank <= 3} aria-hidden="true">
-          {a.rank ?? "–"}
-        </span>
+        {numbered ? (
+          <span className={styles.rankNumber} data-podium={a.rank != null && a.rank <= 3} aria-hidden="true">
+            {a.rank ?? "–"}
+          </span>
+        ) : null}
         {/* Flags carry the color on climbing pages. */}
         <span className={styles.rankFlag} title={country ?? undefined} aria-hidden="true">
           {flagFromIOC(a.country) ?? ""}

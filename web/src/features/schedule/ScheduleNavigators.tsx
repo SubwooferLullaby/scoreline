@@ -6,7 +6,7 @@
  * clicked. Keyboard moves never animate.
  */
 import { memo } from "react";
-import { Icon, Menu, type MenuEntry } from "../../design/components";
+import { Icon, Menu, Skeleton, type MenuEntry } from "../../design/components";
 import { compareDays, dayID, longDayLabel, monthLabel, monthYearLabel, weekdayLabel, type DayKey } from "../../data/days";
 import type { StripDot } from "../../data/agenda";
 import styles from "./ScheduleNavigators.module.css";
@@ -96,7 +96,8 @@ export interface PeriodOption {
 }
 
 export interface PeriodPickerProps {
-  readonly title: string;
+  /** Null while the season loads: a placeholder holds the row. */
+  readonly title: string | null;
   readonly detail: string | null;
   /** Menu sections, in order, each with its options in order. */
   readonly sections: readonly { readonly title: string; readonly options: readonly PeriodOption[] }[];
@@ -131,6 +132,12 @@ export function PeriodPicker({ title, detail, sections, selected, previousEnable
   return (
     <div className={styles.period}>
       <Arrow direction="left" label={`Previous ${noun}`} onClick={onPrevious} disabled={!previousEnabled} />
+      {title == null ? (
+        <span className={[styles.periodMenu, styles.periodTrigger, styles.periodLoading].join(" ")} aria-hidden="true">
+          {" "}
+          <Skeleton width={120} height={9} />
+        </span>
+      ) : (
       <Menu
         label={`Choose a ${noun}`}
         align="center"
@@ -145,6 +152,7 @@ export function PeriodPicker({ title, detail, sections, selected, previousEnable
         }
         entries={entries}
       />
+      )}
       <Arrow direction="right" label={`Next ${noun}`} onClick={onNext} disabled={!nextEnabled} />
     </div>
   );

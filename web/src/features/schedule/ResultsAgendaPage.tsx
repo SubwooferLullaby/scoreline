@@ -15,7 +15,7 @@ import { useLocation, useNavigate } from "react-router";
 import { Button, EmptyState, ErrorState, SectionTitle, type MenuEntry } from "../../design/components";
 import { useWidth } from "../../design/useWidth";
 import { addingDays, dayID, dayKeyOf, monthYearLabel, type DayKey } from "../../data/days";
-import { filterable, type AgendaDay } from "../../data/agenda";
+import { filterable, type AgendaDay, type StripDot } from "../../data/agenda";
 import { leagueWithID } from "../../data/leagues";
 import { teamSource } from "../../data/providers/schedule";
 import { itemTeams, scopeKey, type ResultRound, type ScheduleItem, type ScheduleTeamRef, type TeamSeason } from "../../data/schedule";
@@ -34,6 +34,8 @@ import type { SchedulePageProps } from "./SchedulePage";
 import { resultsNavigation, roundSections, stripStart, useResults, weekStep } from "./useAgenda";
 import rowStyles from "./ScheduleRow.module.css";
 import styles from "./Agenda.module.css";
+
+const NO_DOTS: ReadonlyMap<string, StripDot> = new Map();
 
 export function ResultsAgendaPage({ scope, mode, onMode, switched, crossfade }: SchedulePageProps) {
   const navigate = useNavigate();
@@ -68,8 +70,9 @@ export function ResultsAgendaPage({ scope, mode, onMode, switched, crossfade }: 
   const wide = width >= 680;
   const roundsBeside = wide && navigation === "rounds";
   const columns = wide && !roundsBeside && navigation !== "list" ? 2 : 1;
-  const detail: RowDetail = rowDetail((roundsBeside ? width / 2 : width / columns) - 28);
-  const fullDetail: RowDetail = rowDetail((roundsBeside ? width / 2 : width) - 28);
+  // Beside the rounds, the round has 1.25 of the 2 shares (Agenda.module.css `.besideRounds`).
+  const detail: RowDetail = rowDetail((roundsBeside ? width * 0.625 : width / columns) - 28);
+  const fullDetail: RowDetail = rowDetail((roundsBeside ? width * 0.625 : width) - 28);
 
   const select = useCallback((id: string | null) => {
     setHighlight({ id: null, keyboard: false });
@@ -137,6 +140,17 @@ export function ResultsAgendaPage({ scope, mode, onMode, switched, crossfade }: 
   const summary = state && round && state.summary && state.items.length ? state.summary : null;
   const spokenSummary = round && summary ? [round.title, round.detail === round.title ? null : round.detail, summary].filter(Boolean).join(", ") : null;
   const navigatorView = (() => {
+    // While the first round loads, the navigator stands in its place, so nothing drops when it's known.
+    if (data.loading) {
+      if (navigation === "rounds" && !roundsBeside) {
+        return <PeriodPicker title={null} detail={null} sections={[]} selected={null} previousEnabled={false} nextEnabled={false} noun="round" onSelect={() => {}} onPrevious={() => {}} onNext={() => {}} />;
+      }
+      if (navigation === "days") {
+        const start = stripStart(today, today);
+        return <WeekStrip days={Array.from({ length: 7 }, (_, i) => addingDays(start, i))} today={today} selected={null} dots={NO_DOTS} enabled={() => false} onSelect={() => {}} onPrevious={() => {}} onNext={() => {}} />;
+      }
+      return null;
+    }
     if (!state || state.rounds.length === 0) return null;
     if (navigation === "rounds" && !roundsBeside) {
       const i = state.rounds.findIndex((r) => r.id === state.selected);
@@ -193,7 +207,16 @@ export function ResultsAgendaPage({ scope, mode, onMode, switched, crossfade }: 
   // MARK: Content
 
   const content = (() => {
-    if (data.loading) return <AgendaSkeleton days={1} rows={4} />;
+    if (data.loading) {
+      return roundsBeside ? (
+        <div className={styles.besideRounds}>
+          <div />
+          <AgendaSkeleton />
+        </div>
+      ) : (
+        <AgendaSkeleton />
+      );
+    }
     if (!state || (!state.ok && state.items.length === 0 && !state.season)) return <ErrorState subject="Results" retriesAutomatically retrying={data.fetching} onRetry={data.refresh} />;
     if (navigation === "list") {
       if (scope.kind === "yourTeams" && followed.length === 0) {
@@ -232,7 +255,7 @@ export function ResultsAgendaPage({ scope, mode, onMode, switched, crossfade }: 
           </div>
         ) : null}
         {data.placeholder && state.items.length === 0 ? (
-          <AgendaSkeleton days={1} rows={4} />
+          <AgendaSkeleton />
         ) : state.items.length === 0 ? (
           <Note className={styles.noteTop}>No results in this round.</Note>
         ) : (
@@ -266,22 +289,28 @@ export function ResultsAgendaPage({ scope, mode, onMode, switched, crossfade }: 
     <div className={styles.page} ref={page}>
       <ScheduleHeader scope={scope} mode={mode} onMode={onMode} more={more} chromeRef={chrome}>
         {navigatorView}
-        {navigation !== "list" && !roundsBeside && summary ? (
-          <p className={styles.summaryLine} role="heading" aria-level={2} aria-label={spokenSummary ?? undefined}>
+        {navigation === "list" || roundsBeside ? null : summary ? (
+          <p className={[styles.summaryLine, styles.summaryCentered].join(" ")} role="heading" aria-level={2} aria-label={spokenSummary ?? undefined}>
             {summary}
+          </p>
+        ) : data.loading ? (
+          <p className={styles.summaryLine} aria-hidden="true">
+            &nbsp;
           </p>
         ) : null}
       </ScheduleHeader>
       <div ref={contentRef} data-mode-content="" className={[styles.content, crossfade ? styles.crossfade : null].filter(Boolean).join(" ")} aria-busy={data.fetching}>
         {content}
       </div>
-      <AgendaFooter
-        updated={state?.fetchedAt ?? null}
-        loading={data.fetching}
-        stale={state != null && !state.ok}
-        noun="results"
-        action={navigation !== "list" ? { label: "Latest", title: "Latest (T)", onClick: latest } : undefined}
-      />
+      {data.loading ? null : (
+        <AgendaFooter
+          updated={state?.fetchedAt ?? null}
+          loading={data.fetching}
+          stale={state != null && !state.ok}
+          noun="results"
+          action={navigation !== "list" ? { label: "Latest", title: "Latest (T)", onClick: latest } : undefined}
+        />
+      )}
     </div>
   );
 }

@@ -134,7 +134,8 @@ export function SeasonFrame({ rootRef, header, footer, children, onKeyDown, cros
       <div key={contentKey} ref={content} data-mode-content="" className={[styles.content, crossfade ? styles.crossfade : null].filter(Boolean).join(" ")}>
         {children}
       </div>
-      {footer}
+      {/* Under a finished page only: any sooner, the page would push it away. */}
+      {ready ? footer : null}
     </div>
   );
 }

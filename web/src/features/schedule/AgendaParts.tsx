@@ -203,8 +203,8 @@ export function JumpLink({ children, onClick }: { children: ReactNode; onClick: 
   );
 }
 
-/** Placeholder rows shaped like the agenda's, so a first load doesn't jump. Static. */
-export function AgendaSkeleton({ days = 2, rows = 3 }: { days?: number; rows?: number }) {
+/** Placeholder rows shaped like the agenda's and enough of them to fill the page, so a first load doesn't jump. Static. */
+export function AgendaSkeleton({ days = 3, rows = 5 }: { days?: number; rows?: number }) {
   return (
     <div className={styles.skeleton} aria-label="Loading schedule" role="status">
       {Array.from({ length: days }, (_, d) => (
@@ -241,15 +241,17 @@ const zone = (() => {
 })();
 
 /**
- * "Updated 5 minutes ago · Times in PDT", or that the data is saved, not
+ * "Updated 5 minutes ago · Times in PDT", that some of it didn't load
+ * ("Couldn't load NBA · Updated just now"), or that all of it is saved, not
  * fresh. Re-read every 30 seconds; the action (Today, Latest) trails.
  */
-export function AgendaFooter({ updated, loading, stale, noun = "schedule", action }: { updated: number | null; loading: boolean; stale: boolean; noun?: string; action?: { label: string; title: string; onClick: (viaKeyboard: boolean) => void } }) {
+export function AgendaFooter({ updated, loading, stale, missing = [], noun = "schedule", action }: { updated: number | null; loading: boolean; stale: boolean; missing?: readonly string[]; noun?: string; action?: { label: string; title: string; onClick: (viaKeyboard: boolean) => void } }) {
   const now = useNow(30_000);
   let text: string;
   if (updated == null) text = loading ? "Updating…" : `Times in ${zone}`;
   else if (stale) text = `Can't connect · Showing ${noun} from ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(updated)}`;
   else if (loading) text = "Updating…";
+  else if (missing.length > 0) text = `Couldn't load ${missing.length > 2 ? `${missing.length} of your ${noun === "schedule" ? "schedules" : noun}` : missing.join(" or ")} · ${updatedAgo(updated, now)}`;
   else text = `${updatedAgo(updated, now)} · Times in ${zone}`;
   return (
     <footer className={styles.footer}>

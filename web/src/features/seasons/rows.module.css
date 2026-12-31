@@ -42,10 +42,13 @@
   font-weight: 500;
 }
 
+/* A long name takes a second line: its end tells stages apart ("PGL Major Singapore Stage 2"). */
 .title > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 
 .canceled {
@@ -112,12 +115,9 @@
   min-width: 0;
 }
 
+/* Under the row's name: past its flag or logo (20pt) and gap. */
 .inline {
-  padding-left: calc(28 * var(--pt) + var(--gutter));
-}
-
-.inlineWide {
-  padding-left: calc(34 * var(--pt) + var(--gutter));
+  padding-left: calc(30 * var(--pt) + var(--gutter));
 }
 
 .reveal {
@@ -257,8 +257,19 @@
 .links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: calc(12 * var(--pt));
   padding-top: calc(2 * var(--pt));
+}
+
+/* The star's glyph, not its target, meets the text's edge. */
+.follow {
+  flex: none;
+  display: inline-flex;
+}
+
+.links > .follow {
+  margin: 0 calc(-6 * var(--pt)) 0 calc(-5 * var(--pt));
 }
 
 .subLabelGap {
@@ -296,7 +307,7 @@
 
 .athlete {
   display: grid;
-  grid-template-columns: calc(26 * var(--pt)) calc(18 * var(--pt)) minmax(0, 1fr);
+  grid-template-columns: calc(22 * var(--pt)) calc(18 * var(--pt)) minmax(0, 1fr);
   align-items: center;
   gap: calc(6 * var(--pt));
   min-width: 0;

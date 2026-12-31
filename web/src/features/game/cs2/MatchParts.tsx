@@ -133,7 +133,7 @@ export function CoStreamBadge({ name, url, avatar }: { name: string; url: string
     <div className={styles.badgeRow}>
       <a className={styles.badge} href={url} target="_blank" rel="noopener noreferrer" title="Watch on Twitch">
         <CoStreamIcon avatar={avatar} size={14} />
-        {name} is co-streaming
+        <span className={styles.badgeText}>{name} is co-streaming</span>
         <Icon name="external" size={8.5} className={styles.arrow} />
       </a>
     </div>

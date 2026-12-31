@@ -204,7 +204,7 @@ const TournamentResultRow = memo(function TournamentResultRow({
           </span>
           {e.badge && !t.title.includes(e.badge) ? <Badge>{e.badge}</Badge> : null}
         </span>
-        <span className={styles.detail}>{t.summary ?? "Results not published"}</span>
+        <span className={[styles.detail, styles.wrap2].join(" ")}>{t.summary ?? "Results not published"}</span>
         {yours ? <span className={[styles.detail, styles.detailSmall, styles.wrap2].join(" ")}>{yours}</span> : null}
       </span>
       <span className={[styles.dates, styles.datesFinished].join(" ")} aria-hidden="true">
