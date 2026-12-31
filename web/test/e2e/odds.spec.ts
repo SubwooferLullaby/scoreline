@@ -93,7 +93,8 @@ test.describe("live odds", () => {
       history.pushState({}, "", "/settings");
       dispatchEvent(new PopStateEvent("popstate"));
     });
-    await page.waitForTimeout(500);
+    // As the page goes, not a moment later: how long Settings takes to arrive is the machine's.
+    await expect(section(page)).toHaveCount(0);
     const left = await activity(page);
     expect(left.open).toBe(0);
     await page.waitForTimeout(3000);
