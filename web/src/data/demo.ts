@@ -744,6 +744,12 @@ const demo: Fetcher = async (url) => {
     if (path.includes("basketball/nba")) return fixture("standings-nba.json");
     if (path.includes("college-football")) return fixture("standings-college.json");
   }
+  // The season's leaders, recorded.
+  if (u.host === "site.api.espn.com" && /\/(leaders|statistics)$/.test(path)) {
+    const boards = await fixture("leaders.json");
+    const league = path.includes("football/nfl") ? "nfl" : path.includes("basketball/nba") ? "nba" : path.includes("baseball/mlb") ? "mlb" : path.includes("soccer/eng.1") ? "epl" : null;
+    return league ? boards[league] : {};
+  }
   if (u.host === "site.api.espn.com" && path.endsWith("/rankings")) return fixture("standings-rankings.json");
   // The CS2 page's replay, once its page has opened (the scores list's race until then).
   if (u.host === "api.bo3.gg" && path === `/api/v1/live/matches/${CS_MATCH.id}/last_snapshot`) {

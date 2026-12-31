@@ -57,6 +57,7 @@ import { useGame, type GameData } from "./core/useGame";
 import { EMPTY_DETAIL } from "../../data/gameDetail";
 import { useWidth } from "../../design/useWidth";
 import { ErrorCopy } from "../../design/components";
+import { canShare, shareGame } from "../scores/share";
 import { sportPage } from "./sportPages";
 import styles from "./GamePage.module.css";
 
@@ -97,7 +98,14 @@ export function GamePage() {
     <PageHeader
       className={styles.header}
       leading={<PageBack />}
-      trailing={event?.link ? <IconButton icon="external" label="Open in Browser" onClick={() => window.open(event.link!, "_blank", "noopener,noreferrer")} /> : null}
+      trailing={
+        event ? (
+          <>
+            <ShareButton event={event} />
+            {event.link ? <IconButton icon="external" label="Open in Browser" onClick={() => window.open(event.link!, "_blank", "noopener,noreferrer")} /> : null}
+          </>
+        ) : null
+      }
     />
   );
 
@@ -535,4 +543,15 @@ function spokenHero(event: ScoreEvent, scores: { top: string | null; bottom: str
   if (event.caption) parts.push(event.caption);
   if (extra) parts.push(extra);
   return `${parts.join(". ")}.`;
+}
+
+/** The game's link: the share sheet on a phone, copied elsewhere, a check standing in for the icon until it's read. */
+function ShareButton({ event }: { event: ScoreEvent }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return <IconButton icon={copied ? "check" : "share"} label={copied ? "Link Copied" : canShare() ? "Share" : "Copy Link"} onClick={() => void shareGame(event).then(setCopied)} />;
 }

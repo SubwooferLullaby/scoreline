@@ -65,7 +65,7 @@ test.describe("1440 dark: a game's menu", () => {
     await row.click({ button: "right", position: { x: 60, y: 14 } });
     const menu = page.getByRole("menu", { name: /Options$/ });
     await expect(menu).toBeVisible();
-    for (const item of ["Open in Browser", "Show in Tab", "Copy Score"]) await expect(menu.getByRole("menuitem", { name: item })).toBeVisible();
+    for (const item of ["Open in Browser", "Show in Tab", "Copy Link", "Copy Score"]) await expect(menu.getByRole("menuitem", { name: item })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: /^Follow / })).toHaveCount(2);
     await expect(menu.getByRole("menuitem", { name: /^Go to / })).toHaveCount(2);
     await expect(menu.getByRole("menuitem", { name: / Schedule$/ })).toHaveCount(2);

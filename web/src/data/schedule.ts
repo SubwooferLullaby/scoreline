@@ -659,6 +659,11 @@ export function rankingsPath(league = "college-football"): string {
   return `/rankings/${encodeURIComponent(league)}`;
 }
 
+/** `/leaders/nba`: a league's leaders by category. */
+export function leadersPath(league: string): string {
+  return `/leaders/${encodeURIComponent(league)}`;
+}
+
 /** The first College Football Playoff seeded straight from the rankings, the 12-team tree the bracket draws. */
 export const FIRST_PLAYOFF = 2025;
 

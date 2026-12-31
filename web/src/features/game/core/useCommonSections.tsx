@@ -148,7 +148,7 @@ export function useCommonSections(game: GameContext, options: CommonOptions = {}
 
   // A playoff game of a league whose bracket is drawn.
   const playoffs = leagueBracket(event.ref?.kind === "espn" ? event.ref.path.split("/").pop() : null, event.start);
-  if (playoffs?.source.kind === "playoff" && (playoffs.source.league === "college-football" ? event.caption?.startsWith("College Football Playoff") && playoffs.source.year >= FIRST_PLAYOFF : event.stage === "post-season" && !/^Pro Bowl/.test(event.caption ?? ""))) {
+  if (playoffs?.source.kind === "playoff" && (playoffs.source.league === "college-football" ? event.caption?.startsWith("College Football Playoff") && playoffs.source.year >= FIRST_PLAYOFF : (event.stage === "post-season" || event.stage === "play-in-season") && !/^Pro Bowl/.test(event.caption ?? ""))) {
     sections.bracket = (
       <DetailSection id="bracket" title="Bracket" caption="The path through each round.">
         <SeriesLink title={playoffs.title} to={bracketPath(playoffs.source, competitors(event).map((c) => c.id))} />

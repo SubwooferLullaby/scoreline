@@ -3,7 +3,7 @@
  * `EventContextMenu`): Open in Browser (the source's own page: ESPN, bo3.gg,
  * IFSC), Show in Tab (the web's Show in Menu Bar: the pinned game), Follow
  * or Unfollow each team, Go to each team's page, each team's schedule, and
- * Copy Score.
+ * Copy Link (Share… on a phone) and Copy Score.
  *
  * Ways in, as the web has them: a right-click; the "…" that shows on hover
  * (pointer devices); a long press on touch (with a tick of haptics where the

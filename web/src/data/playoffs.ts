@@ -32,7 +32,7 @@ export async function loadPlayoffs(league: PlayoffLeague, year: number, fetcher:
     }
     case "nba": {
       const [seeds, boards] = await Promise.all([get(`${STANDINGS}/basketball/nba/standings?season=${year}`), monthBoards("basketball/nba", year, [4, 5, 6], get, now)]);
-      return done(nbaBracket(boards, parseSeeds(seeds)));
+      return done(nbaBracket(boards, parseSeeds(seeds), now));
     }
     case "wnba":
       return done(wnbaBracket(await monthBoards("basketball/wnba", year, [9, 10, 11], get, now)));
@@ -347,7 +347,7 @@ const NBA_PAIRS = [
 ] as const;
 
 /** First Round → Conference Semifinals → Conference Finals → NBA Finals, East over West. */
-export function nbaBracket(boards: readonly JSONValue[], seeds: Seeds): Bracket | null {
+export function nbaBracket(boards: readonly JSONValue[], seeds: Seeds, now: number): Bracket | null {
   const played = seeded(
     seriesOf(boards, "nba", (headline) => {
       const half = /^(East|West)/.exec(headline)?.[1] ?? null;
@@ -365,7 +365,29 @@ export function nbaBracket(boards: readonly JSONValue[], seeds: Seeds): Bracket 
     return { id: `${half}-final`, round: 2, half, top: semi(0), bottom: semi(1) };
   });
   const root: Node = { id: "nba-finals", round: 3, half: null, top: champions[0]!, bottom: champions[1]! };
-  return { rounds: ["First Round", "Conf. Semifinals", "Conf. Finals", "NBA Finals"], ...knit(root, played), extra: [], halves: ["Eastern Conference", "Western Conference"], projected: !known };
+  return { rounds: ["First Round", "Conf. Semifinals", "Conf. Finals", "NBA Finals"], ...knit(root, played), extra: halves.flatMap((half) => playIn(half, boards, known ? [] : seeds.groups[half]!, now)), extraTitle: "Play-In", halves: ["Eastern Conference", "Western Conference"], projected: !known };
+}
+
+/**
+ * A conference's Play-In: 7 against 8 for the seventh seed; its loser, against
+ * the winner of 9 and 10, for the eighth. From the games ESPN has, else from
+ * today's seeds. Played games carry no seeds: the standings hold the ones
+ * they decided, not the ones they were played with.
+ */
+function playIn(half: string, boards: readonly JSONValue[], seeds: readonly BracketTeam[], now: number): Bracket["extra"] {
+  const game = (place: string) => {
+    const e = boardEvents(boards).find((b) => headlineOf(b).startsWith(`NBA Play-In - ${half} - ${place}`));
+    return e ? singleGame(e, "nba", null, now) : null;
+  };
+  const between = (high: number, low: number) => bracketMatch({ id: `${half}-play-in-${high}`, top: seeds[high - 1] ?? null, bottom: seeds[low - 1] ?? null });
+  const [seventh, ninth, eighth] = [game("7th Place") ?? between(7, 8), game("9th Place") ?? between(9, 10), game("8th Seed")];
+  const loser = seventh.winner && (seventh.winner === "top" ? seventh.bottom : seventh.top);
+  const last = eighth ?? bracketMatch({ id: `${half}-play-in-last` });
+  return [
+    { title: `${half} · 7 vs. 8`, match: seventh },
+    { title: `${half} · 9 vs. 10`, match: ninth },
+    { title: `${half} · For the 8th Seed`, match: { ...last, top: last.top ?? loser, bottom: last.bottom ?? won(ninth) } },
+  ];
 }
 
 /** First Round → Semifinals → WNBA Finals. ESPN seeds the WNBA by conference, not the playoffs' one table, so the halves are read from the semifinals. */

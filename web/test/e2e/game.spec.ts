@@ -134,3 +134,22 @@ test("the College Football Playoff: found by search, each game a click away", as
   await page.getByRole("link", { name: /^First Round: Oklahoma 24, Alabama 34/ }).click();
   await expect(page).toHaveURL(/\/game\/espn-401779840/);
 });
+
+test("a scrolled game's score sits in the header's row, clear of its buttons; its link copies", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL: baseURL!, viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await context.newPage();
+  await page.goto("/game/espn-401909869?demo&league=nba");
+  const share = page.locator("main").getByRole("button", { name: "Copy Link" });
+  await expect(share).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('main [data-section="box"]')).toBeVisible({ timeout: 25_000 });
+  await page.evaluate(() => document.getElementById("main")!.scrollTo(0, 500));
+  const bar = page.locator('[class*="DockedScorebar"], [class*="_host_"]').first();
+  await expect(bar).toBeVisible();
+  const [b, s] = [(await bar.boundingBox())!, (await share.boundingBox())!];
+  expect(b.x + b.width).toBeLessThanOrEqual(s.x);
+  expect(Math.abs(b.y + b.height / 2 - (s.y + s.height / 2))).toBeLessThan(4);
+  await share.click();
+  await expect(page.locator("main").getByRole("button", { name: "Link Copied" })).toBeVisible();
+  expect(new URL(await page.evaluate(() => navigator.clipboard.readText())).pathname).toBe("/game/espn-401909869");
+  await context.close();
+});
