@@ -25,7 +25,7 @@ Some details can't live in a public repo: account IDs, history that must never b
 
 ## Direction (owner, 2026-11-04)
 
-The web app comes first. It runs much smoother than the Mac app, which has grown slow. Mac 1.0.33 also crashes when opening a game: EXC_BREAKPOINT, a Swift runtime trap inside a SwiftUI view body. Release builds are stripped, so the crash isn't symbolicated yet. The reports are on the `data` draft release.
+The web app comes first. It runs much smoother than the Mac app, which has grown slow. Mac 1.0.33 also crashes when opening a game: EXC_BREAKPOINT, a Swift runtime trap inside a SwiftUI view body. The cause is found (`docs/MAC-WEB-SPLIT.md`); the fix hasn't shipped. The reports are on the `data` draft release.
 
 The plan is to invest in the web app and later make a stripped-back Mac menu bar app. Don't pile new features onto the Mac app in the meantime.
 
@@ -159,8 +159,7 @@ The Win Probability section shows Polymarket's price against ESPN's win probabil
 
 ## Open work
 
-- Find and fix the 1.0.33 crash when opening a game.
-- Port the recent Mac work to the web: the football redo with its new ball, and the timing engine.
+- Slim the Mac app: `docs/MAC-WEB-SPLIT.md` has the plan, and the 1.0.33 crash's cause and patch (not applied).
 - Engine items:
   - NBA overspeed and teleports
   - bake cost
