@@ -63,18 +63,17 @@ function engine(sport: string, recording: Recording, label: string): RunResult<T
 
 /**
  * Where the web doesn't yet meet the Mac's gate, the check is expected to fail (it flips the day it does). None
- * now. Basketball's ratchet (3.90, +335%) is a real 4.4 ft step in two driving layups' paths (ClipPaths.solved
- * ends at its pass cap on "meets the ball"), the same on the Mac: read between the bake's 60 Hz samples, as T
- * following the clock's slews leaves the frames, it's 3.85 and +331% and no cut, the Mac's own numbers.
+ * now. What's left over the gates: football's is a lineman (24 ft/s) the bridge casts in a skill man's role (32), so
+ * he runs the role's run; baseball's is a runner who slides, whose path is the script's own, not re-made (ClipPaths).
  */
 const KNOWN: Readonly<Record<string, readonly string[]>> = {};
 const check = (sport: string, gate: string) => (KNOWN[sport]?.includes(gate) ? it.fails : it);
 
 const CASES = [
   { sport: "football", root: THEATER, dir: "football_nfl", event: "401873009-synthetic", teleport: 1.27, overspeed: 0.38 },
-  { sport: "basketball", root: THEATER, dir: "basketball_nba", event: "401909285", teleport: 3.9, overspeed: 3.35 },
-  { sport: "soccer", root: FIXTURES, dir: "soccer_eng.1", event: "401879256", teleport: 2.9, overspeed: 2.2 },
-  { sport: "baseball", root: THEATER, dir: "baseball_mlb", event: "ws3-synthetic", teleport: 1.38, overspeed: 0.36 },
+  { sport: "basketball", root: THEATER, dir: "basketball_nba", event: "401909285", teleport: 1.0, overspeed: 0.08 },
+  { sport: "soccer", root: FIXTURES, dir: "soccer_eng.1", event: "401879256", teleport: 0.95, overspeed: 0.01 },
+  { sport: "baseball", root: THEATER, dir: "baseball_mlb", event: "ws3-synthetic", teleport: 1.36, overspeed: 0.36 },
 ] as const;
 
 describe("the theater gates, on the fixtures (TheaterEngineTests.swift theaterGates)", () => {

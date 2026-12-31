@@ -6,7 +6,7 @@
  * arrive as the lane brings them, the director plans and splices, and every
  * frame is measured by the bench's continuity meter against the Mac's gates
  * for baseball (TheaterEngineTests.swift `theaterGates`: no hard cuts,
- * teleportMax at its ratchet 1.38, at most 0.5% of the time over the sprint,
+ * teleportMax at its ratchet 1.36, at most 0.5% of the time over the sprint,
  * overspeed at its ratchet +36%, at most 1% over the push limits, the rig's
  * planted foot not slipping). Plus the pieces: the field between pitches
  * with its quiet (GamePresentationRegressionTests.swift `breakScenes`), the
@@ -250,7 +250,7 @@ describe("the director on the recording", () => {
   it("the gates: no hard cuts, nobody outruns his legs for long, the planted foot holds", () => {
     const why = [...r.hardCutReasons].join(", ") + "\n" + r.jumpLog.join("\n");
     expect(r.hardCuts, why).toBe(0);
-    expect(r.teleportMax, "teleportMax holds its ratchet (1.38 on the Mac; gate 1.15)").toBeLessThanOrEqual(1.38);
+    expect(r.teleportMax, "teleportMax holds its ratchet (gate 1.15)").toBeLessThanOrEqual(1.36);
     expect(r.speedShare, "at most 0.5% of the time over the sprint").toBeLessThanOrEqual(0.005);
     expect(r.maxOverspeed, "overspeed holds its ratchet (+36% on the Mac; gate +12%)").toBeLessThanOrEqual(0.36);
     expect(r.accelShare, "at most 1% of the time over the push limits").toBeLessThanOrEqual(0.01);

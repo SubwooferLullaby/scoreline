@@ -224,8 +224,8 @@ test.describe("theaters on the live pages", () => {
     await page.goto(`/dev/theater/basketball?only=${encodeURIComponent("Steal and dunk")}`);
     await expect(page.locator("[data-tile] canvas")).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => frames(page), { timeout: 10_000 }).toBeGreaterThan(60);
-    // The replay and its bursts (about 6 s), a breath to read it, then the other team takes it out and brings it up (about 8 s).
-    await page.waitForTimeout(17_000);
+    // The replay and its bursts (about 7 s: a break the length of the floor, at a man's pace), a breath to read it, then the other team takes it out and brings it up (about 8 s).
+    await page.waitForTimeout(18_000);
     const settled = await frames(page);
     await page.waitForTimeout(1500);
     expect(await frames(page)).toBe(settled);
