@@ -132,6 +132,7 @@ test.describe("offline", () => {
   test("the scores say they can't connect, at once", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Can't Load Scores" })).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByText("Check your internet connection. Scoreline will try again automatically.")).toBeVisible();
   });
 
   test("a game says it can't load, not that it doesn't exist", async ({ page }) => {
@@ -162,7 +163,7 @@ test.describe("failing upstream, online", () => {
       await page.goto(path);
       await expect(page.getByRole("heading", { name: title })).toBeVisible({ timeout: 8_000 });
       expect(Date.now() - start).toBeLessThan(8_000);
-      await expect(page.getByText("Scoreline will try again automatically.")).toBeVisible();
+      await expect(page.getByText("The source isn't answering. Scoreline will try again automatically.")).toBeVisible();
       const first = asked;
       // The first attempt after it comes at 5 s; the error stays up through it.
       await page.waitForTimeout(6_000);

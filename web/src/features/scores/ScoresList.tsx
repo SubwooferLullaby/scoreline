@@ -18,6 +18,7 @@ import type { League, ScoreEvent } from "../../data/models";
 import { gameHref } from "../../data/gameHref";
 import { schedulePath, scopeFor } from "../../data/schedule";
 import { ErrorCopy } from "../../design/components";
+import { useOnline } from "../../design/components/States";
 import { EventRow } from "./EventRow";
 import type { HeldSection, RowShape } from "./held";
 import { firstAppearances, SectionHeader, useSectionToggle } from "./sections";
@@ -125,6 +126,7 @@ function SectionRows({
   stale: boolean;
   onHover: (id: string) => void;
 }) {
+  const online = useOnline();
   // Crests that travel from the preview, only while this section toggles (each link costs a measurement).
   const travel = useMemo(() => {
     if (!linking) return null;
@@ -134,7 +136,7 @@ function SectionRows({
   return (
     // Keyed by the column count: crossing the split, the rows fade in at their new places (ScoresView.reflow).
     <div key={columns} className={styles.rows} id={`rows-${section.id}`} data-detail={detail} data-columns={columns} data-reflow={reflow || undefined}>
-      {section.failed ? <p className={styles.error} >{ErrorCopy.inline(section.title)}</p> : null}
+      {section.failed ? <p className={styles.error}>{ErrorCopy.inline(section.title, online)}</p> : null}
       {section.events.map((event, index) => (
           <EventRow
             key={event.id}
