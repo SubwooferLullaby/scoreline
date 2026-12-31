@@ -204,6 +204,13 @@
   }
 }
 
+/* At 200% text the round's name wraps before it's cut. */
+@container schedule (max-width: 16rem) {
+  .periodTitle {
+    white-space: normal;
+  }
+}
+
 .periodChevron {
   flex: none;
   color: var(--label-tertiary);

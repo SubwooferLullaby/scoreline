@@ -297,6 +297,7 @@ h3.groupLabel {
 }
 
 .footnoteLink {
+  position: relative;
   text-align: left;
   color: var(--label-secondary);
 }
@@ -383,6 +384,7 @@ h3.groupLabel {
 }
 
 .footerAction {
+  position: relative;
   flex: none;
   color: var(--label-secondary);
   transition: color var(--dur-fade) var(--ease-out);
@@ -391,6 +393,16 @@ h3.groupLabel {
 @media (hover: hover) and (pointer: fine) {
   .footerAction:hover {
     color: var(--label);
+  }
+}
+
+/* A finger's room without bigger words. */
+@media (pointer: coarse) {
+  .footerAction::after,
+  .footnoteLink::after {
+    content: "";
+    position: absolute;
+    inset: calc(-10 * var(--pt)) calc(-8 * var(--pt));
   }
 }
 

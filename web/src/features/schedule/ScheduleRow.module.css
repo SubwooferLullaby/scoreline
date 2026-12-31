@@ -12,6 +12,14 @@
   padding: 0 calc(6 * var(--pt));
 }
 
+/* At 200% text on a phone the names need the room more than the status needs its minimum. */
+@container (max-width: 16rem) {
+  .rows {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: calc(6 * var(--pt));
+  }
+}
+
 /* From medium: the team block is fixed (records fit), a lane may follow. */
 .rows[data-detail="records"],
 .rows[data-detail="lane"],

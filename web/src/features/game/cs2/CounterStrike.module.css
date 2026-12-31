@@ -9,6 +9,7 @@
 
 .mapRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(8 * var(--pt));
   padding: calc(6 * var(--pt)) 0;
@@ -55,6 +56,7 @@
 
 /* Two digits either side of the dash, so the dashes and both scores line up down the list. */
 .mapScore {
+  margin-left: auto;
   display: grid;
   grid-template-columns: minmax(2ch, auto) auto minmax(2ch, auto);
   align-items: baseline;
@@ -535,6 +537,7 @@
 .badge {
   position: absolute;
   top: calc(-10 * var(--pt));
+  max-width: calc(100% - 2 * var(--gutter));
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -552,6 +555,12 @@
     inset 0 0 0 calc(0.5 * var(--pt)) var(--glass-edge),
     var(--shadow-control);
   transition: transform var(--dur-press) var(--ease-out);
+}
+
+.badgeText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .badge:active {
