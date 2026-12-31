@@ -131,6 +131,11 @@
   animation-delay: 180ms;
 }
 
+/* Once modules are rearranged the entrance is over: a moved module glides, it doesn't enter again. */
+.page[data-entrance="stack"] .sections[data-arranged] .slot {
+  animation: none;
+}
+
 .page[data-entrance="stack"] .washSlot {
   animation: fade-in var(--dur-reveal) var(--ease-out) both;
 }

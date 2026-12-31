@@ -38,6 +38,8 @@ export interface PageModules {
   readonly slot: (section: Section, content: ReactNode) => ReactNode;
   /** Slots animate their position (a glide is under way). */
   readonly layoutOn: boolean;
+  /** The modules have been moved, folded or hidden since the page opened: its entrance is over. */
+  readonly arranged: boolean;
   /** "Hidden on NBA pages: …", or null. */
   readonly hiddenLine: ReactNode;
   /** The lift and Customize, over the page. */
@@ -71,10 +73,14 @@ export function usePageModules(event: ScoreEvent, sport: SportPage, geometry: Pa
   // A glide: layout tracked from this frame, the change on the next (ScoresView.toggle's two phases).
   const [motion, setMotion] = useState<FoldMotion>("instant");
   const [gliding, setGliding] = useState(false);
+  // Moving a module re-inserts its node, which would play the page's entrance on it again: the first change ends the entrance for good.
+  const [arranged, setArranged] = useState(false);
+  if (snap.id != null && !arranged) setArranged(true);
   const generation = useRef(0);
   const glide = useCallback(
     (how: FoldMotion, change: () => void) => {
       setMotion(how);
+      setArranged(true);
       const mine = ++generation.current;
       if (how !== "animated") {
         setGliding(false);
@@ -92,7 +98,7 @@ export function usePageModules(event: ScoreEvent, sport: SportPage, geometry: Pa
     [],
   );
 
-  const [customizing, setCustomizing] = useState<{ from: HTMLElement | null } | null>(null);
+  const [customizing, setCustomizing] = useState<{ from: HTMLElement | null; instant: boolean } | null>(null);
   const liftRef = useCallback((el: HTMLDivElement | null) => {
     drag.lift = el;
   }, [drag]);
@@ -132,7 +138,9 @@ export function usePageModules(event: ScoreEvent, sport: SportPage, geometry: Pa
         announce(`${name} hidden on ${page} pages`);
         return;
       case "customize":
-        setCustomizing({ from: action.from });
+        // The sheet reorders the page behind it.
+        setArranged(true);
+        setCustomizing({ from: action.from, instant: keyboard });
         return;
     }
   };
@@ -170,7 +178,7 @@ export function usePageModules(event: ScoreEvent, sport: SportPage, geometry: Pa
       {lifted ? <ModuleLift title={moduleName(lifted, kind)} glance={glanceOf(lifted)} caption={null} left={snap.left} width={snap.width} liftRef={liftRef} /> : null}
       {customizing ? (
         <Suspense fallback={null}>
-          <CustomizeModules ref_={event.ref} returnFocus={customizing.from} onClose={() => setCustomizing(null)} />
+          <CustomizeModules ref_={event.ref} returnFocus={customizing.from} instant={customizing.instant} onClose={() => setCustomizing(null)} />
         </Suspense>
       ) : null}
     </>
@@ -186,6 +194,7 @@ export function usePageModules(event: ScoreEvent, sport: SportPage, geometry: Pa
     placed,
     slot,
     layoutOn: gliding || snap.id != null,
+    arranged,
     hiddenLine,
     overlay,
     foldKey: `${snap.compact}|${placed.map((p) => isFolded(layout, p.section, kind)).join()}`,

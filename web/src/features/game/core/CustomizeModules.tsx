@@ -25,9 +25,11 @@ export interface CustomizeModulesProps {
   readonly onClose: () => void;
   /** Where focus goes back to (the header whose menu opened it). */
   readonly returnFocus: HTMLElement | null;
+  /** Opened from the keyboard: no entrance. */
+  readonly instant: boolean;
 }
 
-export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: CustomizeModulesProps) {
+export default function CustomizeModules({ ref_: ref, onClose, returnFocus, instant }: CustomizeModulesProps) {
   const kind = pageKind(ref);
   const page = pageName(kind);
   const folded = useSettings((s) => s.foldedModules);
@@ -43,6 +45,8 @@ export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: Cu
   // The order as dragged, until it drops; the settings' otherwise.
   const [dragged, setDragged] = useState<readonly string[] | null>(null);
   const drawn = dragged ?? saved;
+  // The last move came from the keyboard: the rows change places at once.
+  const [keyed, setKeyed] = useState(false);
 
   const close = () => {
     onClose();
@@ -67,6 +71,7 @@ export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: Cu
   const byID = new Map(rows.map((r) => [r.id, r]));
 
   const moveByKeyboard = (id: string, offset: number) => {
+    setKeyed(true);
     const ids = rows.map((r) => r.id);
     const from = ids.indexOf(id as CustomizeRow["id"]);
     const to = from + offset;
@@ -76,7 +81,7 @@ export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: Cu
   };
 
   return createPortal(
-    <div className={styles.scrim} onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div className={styles.scrim} data-instant={instant || undefined} onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div ref={sheet} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby={titleID} tabIndex={-1}>
         <h2 className={styles.title} id={titleID}>
           {page} Game Pages
@@ -91,7 +96,11 @@ export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: Cu
                 row={row}
                 shown={!isHidden(layout, row.id, kind)}
                 onShown={(on) => settings.setModules((l) => hide(l, row.id, kind, !on))}
-                onDragStart={() => setDragged(saved)}
+                instant={keyed}
+                onDragStart={() => {
+                  setKeyed(false);
+                  setDragged(saved);
+                }}
                 onDragEnd={() => {
                   setDragged(null);
                   if (drawn.join() !== saved.join()) save(drawn);
@@ -118,7 +127,7 @@ export default function CustomizeModules({ ref_: ref, onClose, returnFocus }: Cu
   );
 }
 
-function CustomizeRowView({ row, shown, onShown, onDragStart, onDragEnd, onKeyMove }: { row: CustomizeRow; shown: boolean; onShown: (on: boolean) => void; onDragStart: () => void; onDragEnd: () => void; onKeyMove: (offset: number) => void }) {
+function CustomizeRowView({ row, shown, instant, onShown, onDragStart, onDragEnd, onKeyMove }: { row: CustomizeRow; shown: boolean; instant: boolean; onShown: (on: boolean) => void; onDragStart: () => void; onDragEnd: () => void; onKeyMove: (offset: number) => void }) {
   const controls = useDragControls();
   const [held, setHeld] = useState(false);
   const onKeyDown = (event: KeyboardEvent) => {
@@ -132,7 +141,7 @@ function CustomizeRowView({ row, shown, onShown, onDragStart, onDragEnd, onKeyMo
       value={row.id}
       dragListener={false}
       dragControls={controls}
-      transition={spring.standard}
+      transition={instant ? { duration: 0 } : spring.standard}
       className={styles.row}
       data-held={held}
       onDragStart={() => {

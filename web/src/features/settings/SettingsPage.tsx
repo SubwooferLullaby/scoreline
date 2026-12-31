@@ -171,6 +171,8 @@ export function YourSports({ footer = null }: { footer?: ReactNode } = {}) {
   // The order as dragged, until it drops; the settings' otherwise.
   const [dragged, setDragged] = useState<readonly string[] | null>(null);
   const order = dragged ?? enabled;
+  // The last move came from the keyboard: the rows change places at once.
+  const [keyed, setKeyed] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
   if (enabled.length === 0) {
@@ -185,6 +187,7 @@ export function YourSports({ footer = null }: { footer?: ReactNode } = {}) {
   }
 
   const moveByKeyboard = (id: string, offset: number) => {
+    setKeyed(true);
     const from = enabled.indexOf(id);
     const to = from + offset;
     if (from < 0 || to < 0 || to >= enabled.length) return;
@@ -201,7 +204,11 @@ export function YourSports({ footer = null }: { footer?: ReactNode } = {}) {
             <LeagueOrderRow
               key={id}
               league={league}
-              onDragStart={() => setDragged(enabled)}
+              instant={keyed}
+              onDragStart={() => {
+                setKeyed(false);
+                setDragged(enabled);
+              }}
               onDragEnd={() => {
                 setDragged(null);
                 // Commit the drop: each league before the one now after it.
@@ -220,7 +227,7 @@ export function YourSports({ footer = null }: { footer?: ReactNode } = {}) {
   );
 }
 
-function LeagueOrderRow({ league, onDragStart, onDragEnd, onKeyMove }: { league: League; onDragStart: () => void; onDragEnd: () => void; onKeyMove: (offset: number) => void }) {
+function LeagueOrderRow({ league, instant, onDragStart, onDragEnd, onKeyMove }: { league: League; instant: boolean; onDragStart: () => void; onDragEnd: () => void; onKeyMove: (offset: number) => void }) {
   const controls = useDragControls();
   const [dragging, setDragging] = useState(false);
   const summary = useSettings((s) => filterSummary(s, league));
@@ -235,7 +242,7 @@ function LeagueOrderRow({ league, onDragStart, onDragEnd, onKeyMove }: { league:
       value={league.id}
       dragListener={false}
       dragControls={controls}
-      transition={spring.standard}
+      transition={instant ? { duration: 0 } : spring.standard}
       className={styles.leagueRow}
       data-dragging={dragging}
       onDragStart={() => {
