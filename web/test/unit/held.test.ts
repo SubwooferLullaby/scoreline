@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScoreEvent } from "../../src/data/models";
 import type { Section, TierPlan } from "../../src/data/scoreboard";
-import { holdSections, holdTiers, type ListShape } from "../../src/features/scores/held";
+import { holdSections, holdTiers, lateLast, type ListShape } from "../../src/features/scores/held";
 
 const events = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `g${i}` }) as unknown as ScoreEvent);
 const section = (id: string, n: number, failed = false): Section => ({ id, title: id, sport: null, events: events(n), failed, liveCount: 0 });
@@ -28,12 +28,22 @@ describe("the list's held places", () => {
   });
 
   it("holds nothing under a league that couldn't load", () => {
-    expect(drawn(holdSections([section("nfl", 0, true)], prefs({ enabledLeagues: ["nfl"] }), null, false))).toEqual([["nfl", 0, 0]]);
+    expect(drawn(holdSections([section("nfl", 0, true)], prefs({ enabledLeagues: ["nfl"] }), shape([{ id: "nfl", rows: ["match"] }], ["nfl"]), false))).toEqual([["nfl", 0, 0]]);
   });
 
   it("keeps last time's order until every league is in, when live leagues go first", () => {
     const last = shape([{ id: "mlb", rows: ["match"] }, { id: "eng.1", rows: ["match"] }]);
     expect(holdSections([], prefs({ liveFirst: true }), last, false).map((s) => s.id)).toEqual(["mlb", "eng.1"]);
+  });
+
+  it("stays all placeholders on a first visit, whatever has arrived, until the swap", () => {
+    expect(drawn(holdSections([section("nfl", 5)], prefs(), null, false))).toEqual([["eng.1", 0, 2], ["nfl", 0, 2], ["mlb", 0, 2]]);
+  });
+
+  it("seats a league that missed the swap after the ones being read", () => {
+    const list = [section("eng.1", 1), section("nfl", 1), section("mlb", 1)];
+    expect(lateLast(list, new Set(["eng.1"])).map((s) => s.id)).toEqual(["nfl", "mlb", "eng.1"]);
+    expect(lateLast(list, new Set())).toBe(list);
   });
 
   it("gives everything unused back once all have answered", () => {

@@ -10,7 +10,7 @@
   top: 0;
   z-index: 2;
   display: flex;
-  /* Only at twice the text size on a phone: the controls take a line of their own. */
+  /* For .controls' line of its own at twice the text size on a phone. */
   flex-wrap: wrap;
   align-items: center;
   gap: calc(8 * var(--pt));
@@ -47,13 +47,12 @@
   white-space: nowrap;
 }
 
-.headerSpacer {
-  flex: 1;
-}
-
+/* Its least width decides the wrap, not its content's: the live count arriving never sends it down a line. */
 .controls {
+  flex: 1 1 0;
+  min-width: min(100%, 14rem);
   display: flex;
-  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: calc(6 * var(--pt));
 }
@@ -77,10 +76,24 @@
   }
 }
 
+@container (max-width: 24rem) {
+  .controls {
+    gap: calc(3 * var(--pt));
+  }
+}
+
 /* A 320px phone: the controls keep their size and the live count steps out (the dots in the list say as much). */
 @container (max-width: 23.2rem) {
   .liveCount {
     display: none;
+  }
+}
+
+/* Twice the text size on a phone. */
+@container (max-width: 18rem) {
+  .controls {
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
 }
 

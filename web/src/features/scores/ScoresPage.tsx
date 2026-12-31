@@ -22,10 +22,11 @@ import { useNow } from "../../state/clock";
 import { pin } from "../../state/pin";
 import { useScoreboard } from "../../state/scores";
 import { settings, type LandingView } from "../../state/settings";
+import { MY_TEAMS } from "../../data/scoreboard";
 import { useWidth } from "../../design/useWidth";
 import { COMPACT_LAYOUT, resolvePanel, scoresGridNext, type PanelLayout } from "../../data/listLayout";
 import { useOnline } from "../../design/components/States";
-import { HOLD_LIMIT, holdSections, listShape, readListShape, writeListShape } from "./held";
+import { FIRST_HOLD_LIMIT, HOLD_LIMIT, holdSections, lateLast, listShape, readListShape, writeListShape } from "./held";
 import { ScoresList } from "./ScoresList";
 import { TileBoard } from "./TileBoard";
 import { openSearch, preloadSearch } from "../../state/search/open";
@@ -120,9 +121,15 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
   // error state), not a column of per-league errors.
   const nothingLoaded = scores.status === "offline" && scores.sections.every((s) => s.events.length === 0);
   // Until every league has answered, or one takes too long, each section stands in its place (held.ts).
-  const { complete, settled } = useHold(scores.status !== "loading", scores.settled);
   const [shape] = useState(readListShape);
-  const sections = useMemo(() => holdSections(scores.sections, scores.settings, shape, settled), [scores.sections, scores.settings, shape, settled]);
+  const { complete, settled } = useHold(scores.status !== "loading", scores.settled, shape ? HOLD_LIMIT : FIRST_HOLD_LIMIT);
+  // On a first visit, whatever isn't in at the swap.
+  const [late, setLate] = useState<ReadonlySet<string> | null>(null);
+  if (settled && !late) {
+    const followed = [MY_TEAMS, ...scores.settings.enabledLeagues, ...scores.settings.editions.map((e) => e.source)];
+    setLate(new Set(shape || complete ? [] : followed.filter((id) => !scores.results[id] && !scores.sections.some((s) => s.id === id))));
+  }
+  const sections = useMemo(() => lateLast(holdSections(scores.sections, scores.settings, shape, settled), late ?? new Set()), [scores.sections, scores.settings, shape, settled, late]);
   useEffect(() => {
     // Only a full answer is worth remembering: a league that never answered didn't have nothing on.
     if (complete && scores.status === "ready") writeListShape(listShape(scores.sections, scores.settings.enabledLeagues));
@@ -150,7 +157,6 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
             </Chip>
           </span>
         ) : null}
-        <span className={styles.headerSpacer} />
         <div className={styles.controls}>
           <SegmentedControl
             label="View"
@@ -204,6 +210,8 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
           />
         ) : (
           <ScoresList
+            // The first visit's placeholders are swapped whole: nothing in them moves.
+            key={!shape && !settled ? "placeholders" : "scores"}
             sections={sections}
             settled={settled}
             collapsed={scores.settings.collapsed}
@@ -226,20 +234,20 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
 
 /**
  * `complete`: every league, and each followed team's next game, has answered.
- * `settled`: the held places are given back, then or HOLD_LIMIT after the
+ * `settled`: the held places are given back, then or `limit` ms after the
  * first answer. Once true it stays: a late league, or one added later, just
  * arrives.
  */
-function useHold(begun: boolean, answered: boolean): { readonly complete: boolean; readonly settled: boolean } {
+function useHold(begun: boolean, answered: boolean, limit: number): { readonly complete: boolean; readonly settled: boolean } {
   const schedules = useIsFetching({ queryKey: ["nextGames"] });
   const complete = answered && schedules === 0;
   const [settled, setSettled] = useState(false);
   if (complete && !settled) setSettled(true);
   useEffect(() => {
     if (!begun || settled) return;
-    const timer = setTimeout(() => setSettled(true), HOLD_LIMIT);
+    const timer = setTimeout(() => setSettled(true), limit);
     return () => clearTimeout(timer);
-  }, [begun, settled]);
+  }, [begun, settled, limit]);
   return { complete, settled };
 }
 

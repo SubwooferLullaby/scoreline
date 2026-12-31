@@ -180,20 +180,54 @@ test.describe("failing upstream, online", () => {
 
 test.describe("a league that never answers", () => {
   test.use({ viewport: { width: 390, height: 844 } });
+  const NFL = "**/api/site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard**";
+  const games = 'a[href^="/game/"]';
 
-  test("its held place is given back, and it isn't remembered as having nothing on", async ({ page, context }) => {
+  test.beforeEach(async ({ context }) => {
     const board = JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", "espn-eng1-scoreboard.json"), "utf8")) as { events: Record<string, unknown>[] };
     const final = { ...board.events[0]!, date: new Date(Date.now() - 3 * 3_600_000).toISOString(), status: { clock: 5400, displayClock: "90'", period: 2, type: { state: "post", completed: true, shortDetail: "FT", detail: "FT", name: "STATUS_FULL_TIME" } } };
     await context.addInitScript(() => localStorage.setItem("scoreline.settings.v1", JSON.stringify({ enabledLeagues: ["nfl", "eng.1"] })));
-    await context.route("**/api/site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard**", () => new Promise<void>(() => {}));
     await context.route("**/api/site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard**", (route) => route.fulfill({ json: { events: [final] } }));
+  });
+
+  test("on a first visit the scores don't wait for it, and it isn't remembered as having nothing on", async ({ page, context }) => {
+    await context.route(NFL, () => new Promise<void>(() => {}));
     await page.goto("/");
     const nfl = page.getByRole("region", { name: "NFL", exact: true });
-    await expect(page.getByRole("region", { name: "Premier League" }).locator('a[href^="/game/"]')).toBeVisible({ timeout: 15_000 });
-    await expect(nfl).toBeVisible();
-    // HOLD_LIMIT (4 s) after the first answer, and some slack.
-    await expect(nfl).toHaveCount(0, { timeout: 7_000 });
+    await expect(nfl).toBeVisible({ timeout: 15_000 });
+    // FIRST_HOLD_LIMIT (1.2 s) after the first answer, and some slack.
+    await expect(page.getByRole("region", { name: "Premier League" }).locator(games)).toBeVisible({ timeout: 6_000 });
+    await expect(nfl).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("scoreline.shape.list"))).toBeNull();
+  });
+
+  test("on a first visit one that's only slow joins under the scores being read", async ({ page, context }) => {
+    let answer = () => {};
+    const asked = new Promise<void>((resolve) => (answer = resolve));
+    await context.route(NFL, async (route) => {
+      await asked;
+      await route.fulfill({ status: 502, body: "{}" });
+    });
+    await page.goto("/");
+    const epl = page.getByRole("region", { name: "Premier League" });
+    await expect(epl.locator(games)).toBeVisible({ timeout: 15_000 });
+    const before = (await epl.boundingBox())!.y;
+    answer();
+    // Its error line stands in for games here: the same section, in the same place.
+    const nfl = page.getByRole("region", { name: "NFL", exact: true });
+    await expect(nfl).toBeVisible({ timeout: 40_000 });
+    expect((await epl.boundingBox())!.y).toBe(before);
+    expect((await nfl.boundingBox())!.y).toBeGreaterThan(before);
+  });
+
+  test("on a return visit its place is held four seconds, then given back", async ({ page, context }) => {
+    await context.addInitScript(() => localStorage.setItem("scoreline.shape.list", JSON.stringify({ leagues: ["nfl", "eng.1"], sections: [{ id: "nfl", rows: ["match", "match"] }, { id: "eng.1", rows: ["match"] }] })));
+    await context.route(NFL, () => new Promise<void>(() => {}));
+    await page.goto("/");
+    const nfl = page.getByRole("region", { name: "NFL", exact: true });
+    await expect(page.getByRole("region", { name: "Premier League" }).locator(games)).toBeVisible({ timeout: 15_000 });
+    await expect(nfl).toBeVisible();
+    await expect(nfl).toHaveCount(0, { timeout: 7_000 });
   });
 });
 
