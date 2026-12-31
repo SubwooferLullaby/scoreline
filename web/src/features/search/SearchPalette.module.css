@@ -147,11 +147,30 @@
   padding: calc(8 * var(--pt)) calc(12 * var(--pt));
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: calc(0.5 * var(--pt)) solid var(--separator);
+  /* A filter chosen by key comes clear of the fade. */
+  scroll-padding-inline: calc(32 * var(--pt));
+  --fade-before: 0px;
+  --fade-after: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-before), #000 calc(100% - var(--fade-after)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-before), #000 calc(100% - var(--fade-after)), transparent);
 }
 
 .scopes::-webkit-scrollbar {
   display: none;
+}
+
+/* More filters past this edge: it dissolves there. */
+.scopes[data-before="true"] {
+  --fade-before: calc(28 * var(--pt));
+}
+
+.scopes[data-after="true"] {
+  --fade-after: calc(28 * var(--pt));
+}
+
+/* The rule under the filters, here so their fade leaves it whole. */
+.scopes + .results {
+  border-top: calc(0.5 * var(--pt)) solid var(--separator);
 }
 
 .scope {
@@ -507,7 +526,6 @@
 
   .scopes {
     padding: 0 16px calc(8 * var(--pt));
-    border-bottom: calc(0.5 * var(--pt)) solid var(--separator);
   }
 
   /* A row's fill runs 8pt past its text, so the text keeps the field's 16px edge. */
