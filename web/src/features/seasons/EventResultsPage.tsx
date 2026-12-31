@@ -10,7 +10,7 @@ import { EditionStar } from "../settings/FollowStar";
 import { AnimatePresence, m } from "motion/react";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
-import { ErrorState, Icon, IconButton, Menu, PageHeader, SectionTitle, type MenuEntry } from "../../design/components";
+import { Button, EmptyState, ErrorState, Icon, IconButton, Menu, PageHeader, SectionTitle, type MenuEntry } from "../../design/components";
 import { tween } from "../../design/motion";
 import { useWidth } from "../../design/useWidth";
 import { dayRangeLabel } from "../../data/days";
@@ -431,6 +431,8 @@ function TournamentResultsDetailPage() {
           )
         ) : page.status === "failed" ? (
           <ErrorState subject="Results" retriesAutomatically retrying={page.fetching} onRetry={page.refresh} />
+        ) : page.missing ? (
+          <EmptyState icon="trophy" title="Tournament Not Found" message="bo3.gg has no results for a tournament at this address." actions={<Button onClick={() => navigate("/")}>Back to Scores</Button>} />
         ) : (
           <SeasonSkeleton label="Loading results" />
         )}

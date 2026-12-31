@@ -113,6 +113,13 @@ for (const size of WIDTHS) {
   }
 }
 
+test("a tournament bo3.gg doesn't have says so instead of loading forever", async ({ page }) => {
+  await page.route(/api\.bo3\.gg\/api\/v1\/tournaments/, (route) => route.fulfill({ json: { total: { count: 0 }, results: [] } }));
+  await page.goto("/results/tournament/none");
+  await expect(page.getByText("Tournament Not Found")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back to Scores" })).toBeVisible();
+});
+
 test.describe("climbing disciplines", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 

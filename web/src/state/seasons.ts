@@ -597,6 +597,8 @@ export interface TournamentPage {
   /** "beat MOUZ 3–0 in the grand final" */
   readonly final: string | null;
   readonly status: LoadStatus;
+  /** bo3.gg answered and has no such tournament. */
+  readonly missing: boolean;
   readonly matchesStatus: LoadStatus;
   readonly updated: number | null;
   readonly stale: boolean;
@@ -661,6 +663,7 @@ export function useTournamentResults(slug: string): TournamentPage {
     matches: matches.data?.items.length ?? 0,
     final: tournament && stagesSettled ? finalLine(tournament, groups) : null,
     status: tournament ? "ready" : hasFailed(bySlug) ? "failed" : "loading",
+    missing: !tournament && bySlug.data === null,
     matchesStatus: matches.data && stagesSettled ? "ready" : hasFailed(matches) ? "failed" : "loading",
     updated: matches.dataUpdatedAt || bySlug.dataUpdatedAt || null,
     stale: staleOf([matches]),
