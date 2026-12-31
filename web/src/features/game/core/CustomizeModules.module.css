@@ -12,7 +12,7 @@
 }
 
 .sheet {
-  width: calc(262 * var(--pt));
+  width: min(calc(300 * var(--pt)), 100% - 32 * var(--pt));
   max-height: calc(100dvh - 88 * var(--pt));
   overflow-y: auto;
   display: flex;
@@ -140,7 +140,7 @@
   appearance: none;
   border: 0;
   background: none;
-  padding: 0;
+  padding: calc(4 * var(--pt)) 0;
   font-size: var(--text-callout);
   color: var(--label-secondary);
 }
@@ -150,10 +150,43 @@
   border: 0;
   padding: calc(4 * var(--pt)) calc(14 * var(--pt));
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-selection);
   color: #fff;
   font-size: var(--text-dense);
   font-weight: 600;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.done:active {
+  transform: scale(0.97);
+}
+
+.restore:active {
+  color: var(--label);
+}
+
+/* Touch: rows and buttons a finger can hit. */
+@media (pointer: coarse) {
+  .row {
+    height: calc(34 * var(--pt));
+  }
+
+  .handle {
+    width: calc(38 * var(--pt));
+    justify-content: flex-end;
+  }
+
+  .restore,
+  .done {
+    position: relative;
+  }
+
+  .restore::after,
+  .done::after {
+    content: "";
+    position: absolute;
+    inset: calc(-8 * var(--pt)) 0;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

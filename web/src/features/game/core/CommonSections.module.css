@@ -9,6 +9,7 @@
 /* MARK: Line score */
 
 .linescore {
+  position: relative;
   display: flex;
   align-items: flex-start;
   font-size: var(--text-callout);
@@ -51,13 +52,20 @@
   color: var(--label-secondary);
   text-align: right;
   white-space: nowrap;
-  border-bottom: calc(0.5 * var(--pt)) solid var(--separator);
-  padding-bottom: calc(3 * var(--pt));
-  height: 100%;
 }
 
-.lsNames .lsHead {
-  border-bottom: calc(0.5 * var(--pt)) solid var(--separator);
+/* One rule under the heads, edge to edge: the names, the periods and the totals share it. */
+.linescore::before {
+  content: "";
+  position: absolute;
+  inset: calc(16 * var(--pt)) 0 auto;
+  height: calc(0.5 * var(--pt));
+  background: var(--separator);
+}
+
+.lsPeriods .lsHead,
+.lsCell {
+  padding-right: calc(3 * var(--pt));
 }
 
 .lsScroller {
@@ -95,7 +103,6 @@
 .lsCell {
   position: relative;
   text-align: right;
-  padding-right: 0;
   isolation: isolate;
   cursor: default;
 }
@@ -104,7 +111,7 @@
 .lsCell::before {
   content: "";
   position: absolute;
-  inset: calc(-2 * var(--pt)) calc(-3 * var(--pt)) calc(-2 * var(--pt)) calc(3 * var(--pt));
+  inset: calc(-2 * var(--pt)) 0 calc(-2 * var(--pt)) calc(3 * var(--pt));
   border-radius: calc(4 * var(--pt));
   background: var(--label);
   opacity: 0;
@@ -123,7 +130,13 @@
 .lsTotals {
   border-left: calc(0.5 * var(--pt)) solid var(--viz-grid);
   margin-left: calc(3 * var(--pt));
-  padding-left: calc(3 * var(--pt));
+}
+
+/* With room, R, H and E stand apart as the innings do. */
+@container section (min-width: 32rem) {
+  .lsTotals {
+    column-gap: calc(6 * var(--pt));
+  }
 }
 
 .lsTotal {
@@ -169,30 +182,24 @@
   height: calc(10 * var(--pt));
 }
 
+/* The clip the capsules slide in: the bar's own rounded ends. */
+.wpBars {
+  position: absolute;
+  inset: calc(2 * var(--pt)) 0;
+  border-radius: 999px;
+  overflow: clip;
+}
+
 .wpBar {
   position: absolute;
-  inset: calc(2 * var(--pt)) 0 auto 0;
-  height: calc(6 * var(--pt));
+  inset: 0;
   border-radius: 999px;
   transition: transform var(--dur-standard) var(--ease-out);
 }
 
-.wpTrack::before {
-  /* The clip for the sliding capsules: the track's own capsule. */
-  content: none;
-}
-
-.wpTrack {
-  overflow: hidden;
-  border-radius: 999px;
-  overflow: clip;
-  overflow-clip-margin: calc(2 * var(--pt));
-}
-
 .wpDraw {
   position: absolute;
-  top: calc(2 * var(--pt));
-  height: calc(6 * var(--pt));
+  inset-block: 0;
   border-radius: 999px;
   background: var(--viz-neutral);
 }
@@ -316,7 +323,7 @@
 
 .momentScore {
   flex: none;
-  min-width: calc(44 * var(--pt));
+  min-width: var(--score);
   text-align: right;
   font-size: var(--text-status);
   font-weight: 600;

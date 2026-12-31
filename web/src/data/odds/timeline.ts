@@ -86,8 +86,7 @@ export function axisX(axis: TimelineAxis, mark: TimelineMark): number | null {
 export function minutesAxis(width: number, marks: readonly TimelineMark[], current: number | null, large: boolean, gutter = TIMELINE_GUTTER): TimelineAxis {
   const minutes = marks.flatMap((m) => (m.moment.minute != null ? [m.moment.minute] : []));
   const length = Math.max(90, Math.ceil(minutes.length > 0 ? Math.max(...minutes) : 0), current ?? 0);
-  // A little room at the end, so the last mark's ring isn't clipped.
-  const w = Math.max(width - gutter - 6, 0);
+  const w = Math.max(width - gutter, 0);
   const base = { track: { from: gutter, to: gutter + w }, minuteScale: { length, width: w } };
   const x = (minute: number) => minuteX(base, minute);
   const quarterHours: number[] = [];
@@ -115,6 +114,7 @@ export interface WallScale {
   readonly domain: Domain;
   /** Where a live game has got to. */
   readonly now: number | null;
+  /** Win Probability's end labels, which the track stops short of with it; 0 when the timeline stands alone. */
   readonly labelWidth: number;
   readonly window: OddsWindow;
 }
@@ -139,7 +139,9 @@ export function wallAxis(scale: WallScale, width: number, large: boolean, measur
   const landmarks: number[] = [];
   let ticks: number[] = [];
   let labels: AxisLabel[] = [];
-  if (scale.now != null && scale.now >= scale.domain.from && scale.now <= scale.domain.to) {
+  // With no play heard yet there's no telling where the game is: no dot, rather than one stuck at the start.
+  const heard = periods.length > 0 || scale.history.events.length > 0;
+  if (heard && scale.now != null && scale.now >= scale.domain.from && scale.now <= scale.domain.to) {
     now = layout.endX;
     played = periods.flatMap((period, k) => stretch(period.start, k === periods.length - 1 ? scale.now! : period.end) ?? []);
   }

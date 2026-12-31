@@ -53,13 +53,13 @@ export interface MatchTimelineProps {
   readonly topName: string;
   readonly bottomName: string;
   readonly pointer: OddsPointer;
-  /** Nothing else on the page holds the pin's controls (Win Probability isn't on it). */
-  readonly showsPinControls?: boolean;
+  /** The odds chart isn't on the page: the timeline takes the section's own edges, and holds the pin's controls. */
+  readonly standsAlone?: boolean;
 }
 
 const css = (c: string) => (c === NEUTRAL ? "var(--viz-neutral)" : c);
 
-export const MatchTimeline = memo(function MatchTimeline({ marks, scale, topColor, bottomColor, topName, bottomName, pointer, showsPinControls = false }: MatchTimelineProps) {
+export const MatchTimeline = memo(function MatchTimeline({ marks, scale, topColor, bottomColor, topName, bottomName, pointer, standsAlone = false }: MatchTimelineProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const reduce = useReducedMotion();
@@ -75,8 +75,10 @@ export const MatchTimeline = memo(function MatchTimeline({ marks, scale, topColo
   }, []);
 
   const wall = scale.kind === "wall" ? scale : null;
-  // From large up (the section's width, the well's 8pt either side included on the wall clock).
-  const large = width + (wall ? 16 : 0) >= 460;
+  // Beside the odds chart, the plot sits in the same 8pt inset as its well.
+  const aligned = wall != null && !standsAlone;
+  // From large up (the section's width, that inset included).
+  const large = width + (aligned ? 16 : 0) >= 460;
   // Long names grow the gutter on match minutes; the wall clock keeps the odds' 30pt so the two align.
   const grown = useLabelGutter(topName, bottomName);
   const gutter = wall ? TIMELINE_GUTTER : grown;
@@ -113,14 +115,16 @@ export const MatchTimeline = memo(function MatchTimeline({ marks, scale, topColo
   const color = (m: DetailMoment) => css(m.side === "bottom" ? bottomColor : topColor);
   const spoken = timelineSpoken(marks, scale.kind === "minutes" ? scale.current : null, wall);
   const w = Math.max(width, 1);
+  // Nothing to write under the track yet: the row it would take closes.
+  const height = axis.labels.length > 0 ? TIMELINE_HEIGHT : TIMELINE_PLOT_HEIGHT;
 
   const chart = (
-    <svg className={styles.svg} viewBox={`0 0 ${w} ${TIMELINE_HEIGHT}`} data-animate={!wall && !reduce} aria-hidden="true">
+    <svg className={styles.svg} viewBox={`0 0 ${w} ${height}`} data-animate={!wall && !reduce} aria-hidden="true">
       {[
         { fit: top, name: topName, y: 10 },
         { fit: bottom, name: bottomName, y: 38 },
       ].map(({ fit, name, y }) => (
-        <text key={y} className={styles.team} x={gutter / 2 - 2} y={y} style={fit.size !== 9 ? { fontSize: fit.size } : undefined}>
+        <text key={y} className={styles.team} x={aligned ? -8 : 0} y={y} style={fit.size !== 9 ? { fontSize: fit.size } : undefined}>
           {fit.cut ? <title>{name}</title> : null}
           {fit.text}
         </text>
@@ -162,9 +166,10 @@ export const MatchTimeline = memo(function MatchTimeline({ marks, scale, topColo
   );
 
   return (
-    <div className={styles.timeline} data-wall={wall != null}>
+    <div className={styles.timeline} data-aligned={aligned}>
       <Surface
         box={box}
+        height={height}
         pointer={pointer}
         marks={marks}
         layout={layout}
@@ -198,7 +203,7 @@ export const MatchTimeline = memo(function MatchTimeline({ marks, scale, topColo
       {wall && layout ? (
         <PeriodRow spans={timelineSpans(wall.history.periods, layout, wall.now != null)} zoomed={wall.window.kind === "period"} pointer={pointer} top={TIMELINE_PLOT_HEIGHT + 1} height={TIMELINE_HEIGHT - TIMELINE_PLOT_HEIGHT - 1} />
       ) : null}
-      {wall && showsPinControls ? (
+      {wall && standsAlone ? (
         <div className={styles.pinRow}>
           <PinControls marks={marks} range={wall.domain} pointer={pointer} section="timeline" />
         </div>
@@ -222,9 +227,9 @@ type Handlers = Partial<Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerMov
  * reading (TimelineAccessibility, TimelineReadingValue), so only this reads
  * the moment; on match minutes a picture with its summary.
  */
-function Surface({ box, pointer, marks, layout, label, hintID, handlers, children }: { box: React.RefObject<HTMLDivElement | null>; pointer: OddsPointer; marks: readonly TimelineMark[]; layout: OddsLayout | null; label: string; hintID: string; handlers: Handlers; children: ReactNode }) {
+function Surface({ box, height, pointer, marks, layout, label, hintID, handlers, children }: { box: React.RefObject<HTMLDivElement | null>; height: number; pointer: OddsPointer; marks: readonly TimelineMark[]; layout: OddsLayout | null; label: string; hintID: string; handlers: Handlers; children: ReactNode }) {
   const moment = usePointer(pointer, (p) => (layout ? p.moment : null));
-  const style = { height: `calc(${TIMELINE_HEIGHT} * var(--pt))` };
+  const style = { height: `calc(${height} * var(--pt))` };
   if (!layout) {
     return (
       <div ref={box} className={styles.surface} style={style} role="img" aria-label={label} {...handlers}>

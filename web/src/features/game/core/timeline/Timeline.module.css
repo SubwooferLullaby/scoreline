@@ -4,8 +4,8 @@
   width: 100%;
 }
 
-/* On the wall clock, Win Probability's well contributes the same inset: the same time at the same x. */
-.timeline[data-wall="true"] {
+/* Beside the odds chart, Win Probability's well contributes the same inset: the same time at the same x. */
+.timeline[data-aligned="true"] {
   padding: 0 calc(8 * var(--pt));
 }
 
@@ -33,7 +33,6 @@
   font-size: 9px;
   font-weight: 600;
   fill: var(--label-secondary);
-  text-anchor: middle;
   dominant-baseline: central;
 }
 
@@ -159,7 +158,7 @@
 /* The pin's controls, when Win Probability isn't on the page to hold them: the labels' row, trailing. */
 .pinRow {
   position: absolute;
-  right: calc(8 * var(--pt));
+  right: 0;
   top: calc(47 * var(--pt));
   display: flex;
   align-items: center;

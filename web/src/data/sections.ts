@@ -160,7 +160,7 @@ export function widePlan(ref: EventRef | null, state: EventState): readonly Wide
   switch (pageKind(ref)) {
     case "soccer":
       return state === "live"
-        ? [columns(["liveView", "pitch", "stats", "plays"], ["winProbability", "timeline", "moments", "table", "bracket", "whereToWatch"])]
+        ? [columns(["liveView", "pitch", "stats"], ["winProbability", "timeline", "moments", "table", "bracket", "plays", "whereToWatch"])]
         : state === "final"
           ? [columns(["pitch", "stats"], ["timeline", "winProbability", "moments", "table", "bracket", "plays"])]
           : [columns(["table", "bracket"], ["winProbability", "whereToWatch"])];
@@ -176,9 +176,9 @@ export function widePlan(ref: EventRef | null, state: EventState): readonly Wide
       // their shots without scrolling, and the leaders below it light the same
       // player on both.
       return state === "live"
-        ? [columns(["liveView", "court", "winProbability", "timeline", "flow", "linescore", "moments", "plays", "table"], ["box", "leaders", "stats", "injuries", "whereToWatch"])]
+        ? [columns(["liveView", "court", "winProbability", "timeline", "flow", "linescore", "moments", "plays"], ["box", "leaders", "stats", "table", "injuries", "whereToWatch"])]
         : state === "final"
-          ? [columns(["flow", "court", "winProbability", "timeline", "linescore", "moments", "table"], ["box", "leaders", "stats", "injuries"])]
+          ? [columns(["flow", "court", "winProbability", "timeline", "linescore", "moments"], ["box", "leaders", "stats", "table", "injuries"])]
           : // Before tip-off: who's out and how it shapes up, beside the standings.
             [columns(["winProbability", "injuries", "leaders"], ["table", "whereToWatch"])];
     case "football":

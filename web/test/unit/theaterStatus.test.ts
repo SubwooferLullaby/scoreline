@@ -12,6 +12,10 @@ describe("theater status", () => {
     expect(heartbeatLabel(125, "ESPN")).toBe("Waiting for ESPN · 2m");
     expect(heartbeatLabel(59 * 60 + 59, "ESPN")).toBe("Waiting for ESPN · 59m");
     expect(heartbeatLabel(3 * 3600 + 120, "ESPN")).toBe("Waiting for ESPN · 3h");
+    expect(heartbeatLabel(11 * 3600 + 3599, "ESPN")).toBe("Waiting for ESPN · 11h");
+    // Past half a day the count says nothing more.
+    expect(heartbeatLabel(12 * 3600, "ESPN")).toBe("Waiting for ESPN");
+    expect(heartbeatLabel(1592 * 3600, "ESPN")).toBe("Waiting for ESPN");
   });
 
   it("sizes the tag from the well and keys the flip by game", () => {

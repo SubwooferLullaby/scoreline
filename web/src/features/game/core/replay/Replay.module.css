@@ -5,7 +5,7 @@
  * control's look, in the heartbeat's corner).
  */
 
-/* The play glyph at the row's trailing edge: its place always kept; shown while the pointer's on a row that replays and isn't open. */
+/* The play glyph after the row's words: its place always kept; shown while the pointer's on a row that replays and isn't open. */
 .glyph {
   flex: none;
   align-self: center;
@@ -87,6 +87,15 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-fade) var(--ease-out);
+}
+
+/* A finger's target around the small button. */
+@media (pointer: coarse) {
+  .again::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
 }
 
 .again[data-corner="trailing"] {

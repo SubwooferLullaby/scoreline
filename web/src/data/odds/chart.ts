@@ -328,7 +328,8 @@ export class OddsLayout {
     readonly now: number | null = null,
   ) {
     this.bounds = { x: 0, y: 0, width, height };
-    const right = LABEL_GAP + labelWidth + 4;
+    // No end labels (a timeline on its own): the plot runs to the edge.
+    const right = labelWidth > 0 ? LABEL_GAP + labelWidth + 4 : 0;
     this.plot = { x: GUTTER, y: INSET, width: Math.max(width - GUTTER - right, 1), height: Math.max(height - INSET * 2, 1) };
   }
 

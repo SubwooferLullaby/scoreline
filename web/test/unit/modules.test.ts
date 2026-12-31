@@ -381,10 +381,10 @@ describe("the order on the page", () => {
     const placed = wideArrangement(order, widePlan(nbaRef, "live"), ranking(layout, "nba"));
     const l = placed.filter((p) => p.column === "left").map((p) => p.section);
     const r = placed.filter((p) => p.column === "right").map((p) => p.section);
-    expect(new Set(l)).toEqual(new Set(["liveView", "court", "winProbability", "timeline", "flow", "linescore", "moments", "plays", "table"]));
-    expect(new Set(r)).toEqual(new Set(["box", "leaders", "stats", "injuries", "whereToWatch"]));
-    expect(l).toEqual(["table", "moments", "court", "liveView", "winProbability", "timeline", "flow", "linescore", "plays"]);
-    expect(r).toEqual(["box", "stats", "injuries", "whereToWatch", "leaders"]);
+    expect(new Set(l)).toEqual(new Set(["liveView", "court", "winProbability", "timeline", "flow", "linescore", "moments", "plays"]));
+    expect(new Set(r)).toEqual(new Set(["box", "leaders", "stats", "table", "injuries", "whereToWatch"]));
+    expect(l).toEqual(["moments", "court", "liveView", "winProbability", "timeline", "flow", "linescore", "plays"]);
+    expect(r).toEqual(["box", "table", "injuries", "whereToWatch", "stats", "leaders"]);
     expect(wideArrangement(order, widePlan(nbaRef, "live")).map((p) => p.section)).toEqual(wideArrangement(sectionOrder(nbaRef, "live"), widePlan(nbaRef, "live")).map((p) => p.section));
   });
 

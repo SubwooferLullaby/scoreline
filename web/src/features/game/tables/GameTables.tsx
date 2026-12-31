@@ -80,17 +80,19 @@ function FullTableLink({ to, label }: { to: string; label: string }) {
   );
 }
 
-export const SoccerTableWindow = memo(function SoccerTableWindow({ league, rows, live, ids, final, recent, width }: {
+export const SoccerTableWindow = memo(function SoccerTableWindow({ league, rows, live, ids, final, recent, width: guess }: {
   league: League;
   rows: readonly StandingsRow[];
   live: readonly ScoreEvent[];
   ids: readonly string[];
   final: boolean;
   recent: boolean;
-  /** The section's width in points: two places either side from xlarge. */
+  /** The section's width in points before it's measured: two places either side from xlarge. */
   width: number;
 }) {
-  const wide = width >= 560;
+  const box = useRef<HTMLDivElement>(null);
+  const width = useWidth(box, guess);
+  const wide = width >= WIDTH.xlarge;
   const window = useMemo(() => soccerTableWindow(rows, live, new Set(ids), wide ? 2 : 1), [rows, live, ids, wide]);
   const projected = live.some((e) => !isKnockout(e));
   return (
@@ -100,9 +102,11 @@ export const SoccerTableWindow = memo(function SoccerTableWindow({ league, rows,
       caption={projected ? "Projected if live scores hold. Arrows show moves from the official table." : final && !recent ? "Table today, from ESPN." : "Official table from ESPN. New results can take a few minutes."}
       accessory={projected ? "live" : undefined}
     >
-      <HighlightWord.Provider value={inThisMatch}>
-        <StandingsTable rows={window} highlight={new Set(ids)} width={widthClassOf(width)} />
-      </HighlightWord.Provider>
+      <div ref={box} className={styles.table}>
+        <HighlightWord.Provider value={inThisMatch}>
+          <StandingsTable rows={window} highlight={new Set(ids)} width={widthClassOf(width)} />
+        </HighlightWord.Provider>
+      </div>
       <FullTableLink to={standingsPath(league.id, ids)} label="Full Table" />
     </DetailSection>
   );
@@ -120,9 +124,11 @@ export const NBATableWindow = memo(function NBATableWindow({ rows, live, ids }: 
       caption={projected ? "Projected if live scores hold. Arrows show moves from the official seeding." : "By conference seed. Top 6 make the playoffs; 7–10 go to the play-in."}
       accessory={projected ? "live" : undefined}
     >
-      <HighlightWord.Provider value={inThisMatch}>
-        <NBAStandingsTable rows={window} highlight={new Set(ids)} />
-      </HighlightWord.Provider>
+      <div className={styles.table}>
+        <HighlightWord.Provider value={inThisMatch}>
+          <NBAStandingsTable rows={window} highlight={new Set(ids)} />
+        </HighlightWord.Provider>
+      </div>
       <FullTableLink to={standingsPath("nba", ids)} label="Full Standings" />
     </DetailSection>
   );
@@ -141,7 +147,7 @@ export function CollegeTableWindow({ rows, ids, ranks, leagueID }: { rows: reado
   const live = useMemo(() => liveScores(events ?? []), [events]);
   return (
     <DetailSection id="table" title="Conference" caption="Ranked by conference record; season record alongside.">
-      <div ref={box}>
+      <div ref={box} className={styles.table}>
         <HighlightWord.Provider value={inThisMatch}>
           <ConferenceTable group={shown[0]?.group ?? ""} rows={shown} highlight={highlight} ranks={ranks} live={live} width={widthClassOf(width)} />
         </HighlightWord.Provider>
