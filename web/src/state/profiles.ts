@@ -15,7 +15,7 @@
  */
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { HTTPError, noteUnauthorized } from "../data/http";
+import { noteUnauthorized, refused } from "../data/http";
 import { clientRequest } from "../../shared/upstreams";
 import * as bo3 from "../data/profiles/bo3";
 import * as espn from "../data/profiles/espn";
@@ -82,7 +82,7 @@ export async function profileFetch(url: string, signal: AbortSignal): Promise<un
   const { href, cache } = clientRequest(url);
   const response = await fetch(href, { signal, cache, headers: { Accept: "application/json" } });
   noteUnauthorized(response, href);
-  if (!response.ok) throw new HTTPError(response.status, url);
+  if (!response.ok) throw refused(response, url);
   return response.json() as Promise<unknown>;
 }
 

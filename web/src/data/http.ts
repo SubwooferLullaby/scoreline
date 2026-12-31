@@ -21,6 +21,12 @@ export class HTTPError extends Error {
   }
 }
 
+/** The error for a non-2xx answer, its body let go: unread, the browser holds the request open. */
+export function refused(response: Response, url: string): HTTPError {
+  void response.body?.cancel().catch(() => {});
+  return new HTTPError(response.status, url);
+}
+
 let leaving = false;
 
 /**
@@ -47,7 +53,7 @@ export const getJSON: Fetcher = async (upstreamURL, init) => {
   const { href, cache } = clientRequest(upstreamURL);
   const response = await fetch(href, { signal: init?.signal, cache, headers: { Accept: "application/json" } });
   noteUnauthorized(response, href);
-  if (!response.ok) throw new HTTPError(response.status, upstreamURL);
+  if (!response.ok) throw refused(response, upstreamURL);
   return response.json() as Promise<unknown>;
 };
 
@@ -68,7 +74,7 @@ export const getText: TextFetcher = async (upstreamURL, init) => {
   const { href, cache } = clientRequest(upstreamURL);
   const response = await fetch(href, { signal: init?.signal, cache });
   noteUnauthorized(response, href);
-  if (!response.ok) throw new HTTPError(response.status, upstreamURL);
+  if (!response.ok) throw refused(response, upstreamURL);
   return response.text();
 };
 
