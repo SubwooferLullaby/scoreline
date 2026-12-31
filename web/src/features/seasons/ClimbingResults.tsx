@@ -5,11 +5,11 @@
  * competition's podiums, your countries' best and its rounds in place; a
  * category's full results one level down.
  */
-import { AnimatePresence, LayoutGroup, m } from "motion/react";
+import { LayoutGroup, m } from "motion/react";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button, EmptyState, ErrorState, type MenuEntry } from "../../design/components";
-import { spring, tween } from "../../design/motion";
+import { spring } from "../../design/motion";
 import { dayKeyOf, dayRangeLabel } from "../../data/days";
 import { ordinal } from "../../data/format";
 import { eventResultsPath, type RoundLink, type SeasonCategory, type SeasonEvent } from "../../data/schedule";
@@ -24,7 +24,7 @@ import { ClimbingEventRow, useReducedMotion } from "./ClimbingRows";
 import { useHoverStore } from "./hover";
 import { gamePath } from "./links";
 import { climberRef, PlayerLink } from "../profiles/ProfileLinks";
-import { LinkButton, MonthLabel, SectionLink, SeasonFooter, SeasonSkeleton, SubLabel } from "./parts";
+import { LinkButton, MonthLabel, RowDetail, SectionLink, SeasonFooter, SeasonSkeleton, SubLabel } from "./parts";
 import { SeasonCard, SeasonDockBar, scrollToTop, scrollUnderBar, useSeasonDock } from "./SeasonCard";
 import { SeasonFrame, SplitColumns, stackIn, useArrival, useFocusOnArrival, useSeasonKeys, useSeasonWidth } from "./SeasonPage";
 import styles from "./rows.module.css";
@@ -49,6 +49,8 @@ export function ClimbingResultsPage({ scope, mode, onMode, switched, crossfade }
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(memory.expanded));
   const [selectedID, setSelectedID] = useState<string | null>(memory.selected);
   const [animating, setAnimating] = useState(false);
+  // The last open or close came from the keyboard: nothing fades or turns.
+  const [instant, setInstant] = useState(false);
   const data = useClimbingResults(chosen);
   const countries = useClimbingCountries();
   const today = dayKeyOf(useNow(60_000));
@@ -74,6 +76,7 @@ export function ClimbingResultsPage({ scope, mode, onMode, switched, crossfade }
 
   const toggle = useCallback(
     (id: string, open: boolean | undefined, viaKeyboard: boolean) => {
+      setInstant(viaKeyboard);
       setExpanded((current) => {
         const isOpen = current.has(id);
         const want = open ?? !isOpen;
@@ -141,15 +144,11 @@ export function ClimbingResultsPage({ scope, mode, onMode, switched, crossfade }
           {group.items.map((e) => {
             const open = expandable ? expanded.has(e.id) : selected?.id === e.id;
             return (
-              <div key={e.id} className={styles.rowWrap}>
+              <div key={e.id} className={styles.rowWrap} data-instant={instant || undefined}>
                 <ClimbingEventRow event={e} open={open} chevron={expandable} hover={hover} textRoom={textRoom} onSelect={select} />
-                <AnimatePresence initial={false}>
-                  {expandable && open ? (
-                    <m.div key="detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: tween.exit }} transition={reduce ? tween.fade : tween.reveal}>
-                      <ClimbingResultsDetail event={e} countries={countries} inline wide={width >= 460} />
-                    </m.div>
-                  ) : null}
-                </AnimatePresence>
+                <RowDetail open={expandable && open} instant={instant} reduce={reduce}>
+                  <ClimbingResultsDetail event={e} countries={countries} inline wide={width >= 460} />
+                </RowDetail>
               </div>
             );
           })}

@@ -6,11 +6,11 @@ import { EditionStar } from "../settings/FollowStar";
  * place (the field, the prize money). Results mode is `TournamentResultsPage`.
  */
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, LayoutGroup, m } from "motion/react";
+import { LayoutGroup, m } from "motion/react";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { EmptyState, ErrorState, Icon, LiveDot, TeamLogo, type MenuEntry } from "../../design/components";
-import { spring, tween } from "../../design/motion";
+import { spring } from "../../design/motion";
 import { addingDays, compareDays, dayKeyOf, dayRangeLabel } from "../../data/days";
 import { dayAndTime, plural } from "../../data/format";
 import { competitors, type ScoreEvent } from "../../data/models";
@@ -24,7 +24,7 @@ import { ScheduleHeader } from "../schedule/ScheduleHeader";
 import type { SchedulePageProps } from "../schedule/SchedulePage";
 import { useReducedMotion } from "./ClimbingRows";
 import { useHoverStore, useLit, type HoverStore } from "./hover";
-import { Badge, LinkButton, MonthLabel, partStyles, SectionLink, SeasonFooter, SeasonSkeleton, TournamentLogo } from "./parts";
+import { Badge, LinkButton, MonthLabel, partStyles, RowDetail, SectionLink, SeasonFooter, SeasonSkeleton, TournamentLogo } from "./parts";
 import { SeasonCard, SeasonDockBar, scrollToTop, scrollUnderBar, useSeasonDock } from "./SeasonCard";
 import { SeasonFrame, SplitColumns, stackIn, useArrival, useFocusOnArrival, useSeasonKeys, useSeasonWidth } from "./SeasonPage";
 import { TournamentResultsPage } from "./TournamentResults";
@@ -69,6 +69,8 @@ function TournamentsUpcoming({ scope, mode, onMode, switched, crossfade }: Sched
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(memory.expanded));
   const [selectedID, setSelectedID] = useState<string | null>(memory.selected);
   const [animating, setAnimating] = useState(false);
+  // The last open or close came from the keyboard: nothing fades or turns.
+  const [instant, setInstant] = useState(false);
   const opened = useMemo(() => [...expanded, ...(selectedID ? [selectedID] : [])], [expanded, selectedID]);
   const data = useTournaments(opened);
   const games = useCachedCS2();
@@ -101,6 +103,7 @@ function TournamentsUpcoming({ scope, mode, onMode, switched, crossfade }: Sched
 
   const toggle = useCallback(
     (id: string, open: boolean | undefined, viaKeyboard: boolean) => {
+      setInstant(viaKeyboard);
       setExpanded((current) => {
         const isOpen = current.has(id);
         const want = open ?? !isOpen;
@@ -178,15 +181,11 @@ function TournamentsUpcoming({ scope, mode, onMode, switched, crossfade }: Sched
           {group.items.map((e) => {
             const open = expandable ? expanded.has(e.id) : selected?.id === e.id;
             return (
-              <div key={e.id} className={styles.rowWrap}>
+              <div key={e.id} className={styles.rowWrap} data-instant={instant || undefined}>
                 <TournamentRow event={e} followed={followed} open={open} chevron={expandable} hover={hover} textRoom={textRoom} onSelect={select} />
-                <AnimatePresence initial={false}>
-                  {expandable && open && !isDrawn(e) ? (
-                    <m.div key="detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: tween.exit }} transition={reduce ? tween.fade : tween.reveal}>
-                      <TournamentDetail event={e} followed={followed} inline wide={width >= 460} onBracket={() => openBracket(e)} />
-                    </m.div>
-                  ) : null}
-                </AnimatePresence>
+                <RowDetail open={expandable && open && !isDrawn(e)} instant={instant} reduce={reduce}>
+                  <TournamentDetail event={e} followed={followed} inline wide={width >= 460} onBracket={() => openBracket(e)} />
+                </RowDetail>
               </div>
             );
           })}

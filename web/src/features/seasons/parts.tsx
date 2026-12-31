@@ -5,6 +5,8 @@
  * `SubLabel`), and the row styles every season row wears.
  */
 import type { CSSProperties, ReactNode } from "react";
+import { AnimatePresence, m, type Variants } from "motion/react";
+import { tween } from "../../design/motion";
 import { Link } from "react-router";
 import { Icon, SectionTitle, TeamLogo } from "../../design/components";
 import { clockTime, updatedAgo } from "../../data/format";
@@ -132,5 +134,25 @@ export function SeasonSkeleton({ label = "Loading calendar" }: { label?: string 
         </span>
       ))}
     </div>
+  );
+}
+
+const DETAIL: Variants = {
+  closed: ({ instant }: { instant: boolean }) => ({ opacity: 0, transition: instant ? { duration: 0 } : tween.exit }),
+  open: ({ instant, reduce }: { instant: boolean; reduce: boolean }) => ({ opacity: 1, transition: instant ? { duration: 0 } : reduce ? tween.fade : tween.reveal }),
+};
+
+/** An event's detail, opened in place under its row: it fades in and out for a click, and is there (or gone) at once for a key. */
+export function RowDetail({ open, instant, reduce, children }: { open: boolean; instant: boolean; reduce: boolean; children: ReactNode }) {
+  const how = { instant, reduce };
+  // `custom` on both: a leaving detail reads it from AnimatePresence, not from its last render.
+  return (
+    <AnimatePresence initial={false} custom={how}>
+      {open ? (
+        <m.div key="detail" variants={DETAIL} custom={how} initial={instant ? false : "closed"} animate="open" exit="closed">
+          {children}
+        </m.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
