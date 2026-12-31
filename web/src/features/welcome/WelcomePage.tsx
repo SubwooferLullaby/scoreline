@@ -166,21 +166,15 @@ export function WelcomePage() {
       {step === "alerts" ? <AlertPreview team={followed[0] ?? null} color={followed[0] ? (colors.get(followed[0].id)?.color ?? fallbackColor(followed[0].id)) : null} /> : null}
       {step === "hello" ? <p className={styles.hint} aria-hidden="true">The pitch is live: point at a player, click one, or click the grass.</p> : null}
       <header className={styles.top}>
-        <span className={styles.brand}>Scoreline</span>
-        <ol className={styles.progress} aria-label="Setup steps">
-          {STEPS.slice(1).map((s, i) => (
-            <li key={s} data-state={i + 1 < index ? "done" : i + 1 === index ? "current" : "upcoming"} aria-current={i + 1 === index ? "step" : undefined}>
-              <span className="visually-hidden">{`Step ${i + 1} of ${STEPS.length - 1}`}</span>
-            </li>
-          ))}
-        </ol>
+        <span className={styles.brand}>
+          <img src="/icon-64.png" alt="" width={20} height={20} />
+          Scoreline
+        </span>
         {step !== "done" ? (
           <button type="button" className={styles.skip} onClick={() => leave(true)}>
             Skip
           </button>
-        ) : (
-          <span />
-        )}
+        ) : null}
       </header>
       <section ref={panel} className={styles.panel} aria-labelledby="welcome-title">
         <div key={step} className={styles.page} data-instant={instant || undefined}>
@@ -307,8 +301,9 @@ function StageView({
   const fresh = useRef(new Set<string>());
   const known = useRef<Set<string> | null>(null);
   const placing = useRef(() => {});
-  const latest = useRef({ colors, cast });
-  latest.current = { colors, cast };
+  const alert = celebration !== null;
+  const latest = useRef({ colors, cast, alert });
+  latest.current = { colors, cast, alert };
 
   useLayoutEffect(() => {
     const el = canvas.current!;
@@ -317,13 +312,13 @@ function StageView({
     stage.current = s;
     const wide = matchMedia("(min-width: 760px)");
     // The stage frames what the panel leaves clear (Welcome.module.css): right of its column on a wide
-    // window, above its sheet on a phone (a short sheet leaves more).
+    // window, above its sheet on a phone (a short sheet leaves more), and under the alert's preview there.
     const place = () => {
       const box = panel.current?.getBoundingClientRect();
       const w = el.clientWidth || 1;
       const h = el.clientHeight || 1;
       if (wide.matches) s.setView(box ? Math.min(box.right / w, 0.5) : 0.28, 0.08, 1, 1);
-      else s.setView(0, 0.07, 1, box ? Math.max(box.top / h, 0.3) : 0.42);
+      else s.setView(0, latest.current.alert ? 0.17 : 0.07, 1, box ? Math.max(box.top / h, 0.3) : 0.42);
     };
     const observer = new ResizeObserver(() => {
       s.resize(el.clientWidth, el.clientHeight, devicePixelRatio || 1);
@@ -375,6 +370,8 @@ function StageView({
     return () => observer.disconnect();
   }, [panel]);
 
+  useEffect(() => placing.current(), [alert]);
+
   useEffect(() => stage.current?.setScheme(scheme), [scheme]);
   useEffect(() => stage.current?.setFill(fill), [fill]);
   useEffect(() => stage.current?.setFanColors(crowd.colors, crowd.share), [crowd]);
@@ -417,6 +414,9 @@ function StageView({
   return <canvas ref={canvas} className={styles.stage} aria-hidden="true" />;
 }
 
+/** The steps that ask something: the ones counted. */
+const ASKED = STEPS.length - 2;
+
 const COPY: Record<Step, { title: string; text: string }> = {
   hello: { title: "Welcome to Scoreline", text: "Live scores, told play by play. Tell it what you follow and it sets itself up around you. It takes a minute." },
   sports: { title: "What do you watch?", text: "Pick your sports, and the competitions in each. They're the sections of your scores list." },
@@ -429,7 +429,16 @@ function Copy({ step, index, heading }: { readonly step: Step; readonly index: n
   const { title, text } = COPY[step];
   return (
     <div className={styles.copy}>
-      {index > 0 && step !== "done" ? <p className={styles.kicker}>{`Step ${index} of ${STEPS.length - 2}`}</p> : null}
+      {index > 0 && step !== "done" ? (
+        <p className={styles.kicker}>
+          {`Step ${index} of ${ASKED}`}
+          <span className={styles.progress} aria-hidden="true">
+            {Array.from({ length: ASKED }, (_, i) => (
+              <span key={i} data-on={i < index || undefined} />
+            ))}
+          </span>
+        </p>
+      ) : null}
       <h1 id="welcome-title" ref={heading} tabIndex={-1} className={styles.title}>
         {title}
       </h1>
@@ -498,12 +507,21 @@ function TeamsStep({ enabled, followed, onPeek }: { readonly enabled: readonly s
   const matches = (t: TeamOption) => !q || t.name.toLowerCase().includes(q) || (t.aliases ?? []).some((a) => a.toLowerCase().includes(q));
 
   if (leagues.length === 0) return <p className={styles.note}>Pick a sport first, and its teams show here.</p>;
+  // Every list is in (or failed), and there's nothing to show: say which.
+  const settled = leagues.every((l) => directory.teams[l.id] || directory.failed.has(l.id));
+  const found = leagues.some((l) => directory.teams[l.id]?.some(matches));
+  const empty = !settled || found ? null : q && leagues.some((l) => directory.teams[l.id]) ? `No teams match “${query.trim()}”.` : "The team lists didn't load. You can follow teams later, from any team's page.";
   return (
     <div className={styles.teams}>
       <label className={styles.search}>
         <Icon name="search" size={12} />
         <input type="search" placeholder="Search teams" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search teams" />
       </label>
+      {empty ? (
+        <p className={styles.note} role="status">
+          {empty}
+        </p>
+      ) : null}
       {leagues.map((league) => {
         const all = directory.teams[league.id];
         if (!all) return directory.failed.has(league.id) ? null : <LeagueSkeleton key={league.id} name={league.shortName} />;
