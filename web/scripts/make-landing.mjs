@@ -69,6 +69,8 @@ async function take(name, theme) {
   await context.addCookies([{ name: "scoreline_dev_session", value: "1", url: BASE }]);
   const page = await context.newPage();
   if (!frames) await page.addInitScript(holdAfterSlide, after);
+  // The recording's plays are too old for the demo's clock, so its timeline would stand empty: hidden, as Customize hides it.
+  await page.addInitScript(() => localStorage.setItem("scoreline.settings.v1", JSON.stringify({ hiddenModules: ["football.timeline"] })));
   await page.goto(`${BASE}/game/espn-401873016?demo&nfl=${PLAY}`, { waitUntil: "domcontentloaded" });
   await page.addStyleTag({ content: fonts });
   await page.evaluate((names) => Promise.all(names.flatMap((n) => ["400", "600", "700", "italic 800"].map((w) => document.fonts.load(`${w} 16px "${n}"`)))), FAMILIES);
