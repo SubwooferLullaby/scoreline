@@ -17,7 +17,7 @@ import type { ScoreEvent } from "../../src/data/models";
 import { calendarEvents, fetchClimbing } from "../../src/data/providers/ifsc";
 import { calendarSeason, climbingSummary, clocked, nextEvent, parseSeasonEvents } from "../../src/data/seasons";
 import { retrying } from "../../src/state/retry";
-import { leagueResult } from "../../src/state/scores";
+import { calendarAside, leagueResult } from "../../src/state/scores";
 import { fixture, replay } from "./fixtures";
 
 const ALL = ["boulder", "lead", "speed"];
@@ -167,6 +167,17 @@ describe("when it's used", () => {
     expect(read().events).toHaveLength(1);
     await again;
     expect(read().events.map((e) => e.id)).toEqual(["ifsc-1544"]);
+    stop();
+  });
+
+  it("stands aside when every other league fails too: that's the connection", async () => {
+    const { read, stop } = await league(() => Promise.reject(new Error("offline")));
+    const [mlb, nfl] = [{ ...ifsc, id: "mlb" }, { ...ifsc, id: "nfl" }];
+    const down = { events: [], failed: true };
+    expect(calendarAside({ ifsc: read(), mlb: down, nfl: down }, [ifsc, mlb, nfl])).toBe(true);
+    expect(calendarAside({ ifsc: read(), mlb: down, nfl: { events: [], failed: false } }, [ifsc, mlb, nfl])).toBe(false);
+    expect(calendarAside({ ifsc: read(), mlb: down }, [ifsc, mlb, nfl])).toBe(false);
+    expect(calendarAside({ ifsc: read() }, [ifsc])).toBe(false);
     stop();
   });
 

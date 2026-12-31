@@ -22,6 +22,7 @@ import { LiveDot } from "../../design/components";
 import { useWidth } from "../../design/useWidth";
 import { barMotion, heroTuck } from "../../data/dock";
 import { compareDays, dayRangeLabel, longDayLabel, monthLabel } from "../../data/days";
+import { isCalendarID } from "../../data/climbingCalendar";
 import type { SeasonEvent } from "../../data/schedule";
 import {
   dockLine,
@@ -100,7 +101,7 @@ function markClass(e: SeasonEvent | undefined, next: string | null): string {
   if (!e) return styles.markUpcoming!;
   switch (e.status) {
     case "live":
-      return styles.markLive!;
+      return isCalendarID(e.id) ? styles.markNext! : styles.markLive!;
     case "finished":
       return styles.markFinished!;
     case "canceled":

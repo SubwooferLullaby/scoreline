@@ -31,6 +31,7 @@ import { leagueResolving } from "../data/leagues";
 import { getJSON } from "../data/http";
 import type { League, LeagueResult, ScoreEvent } from "../data/models";
 import { fetchLeagueEvents } from "../data/providers";
+import { isCalendarID } from "../data/climbingCalendar";
 import { calendarEvents } from "../data/providers/ifsc";
 import {
   allFailed,
@@ -157,6 +158,15 @@ export function leagueResult(league: League, q: Parameters<typeof hasFailed>[0] 
   return { events: applyBroadcast(q.data ?? calendar, stream, now), failed: calendar.length === 0 && (q.isError || never) };
 }
 
+/**
+ * With every other league failing too, it's the connection, not climbing's
+ * service: the calendar then stands aside for "Can't Load Scores".
+ */
+export function calendarAside(results: Readonly<Record<string, LeagueResult>>, leagues: readonly League[]): boolean {
+  const others = leagues.filter((l) => l.id !== "ifsc");
+  return others.length > 0 && others.every((l) => results[l.id]?.failed) && (results.ifsc?.events.some((e) => isCalendarID(e.id)) ?? false);
+}
+
 export interface ScoreboardOptions {
   /**
    * `true` polls at the page's cadence. `false` reads the same queries
@@ -226,13 +236,15 @@ export function useScoreboard({ poll = true, background = false }: ScoreboardOpt
     leagues.forEach((league, i) => {
       const q = queries[i];
       const result = q && leagueResult(league, q, climbingStream, settings.climbingDisciplines, now);
-      if (!result) return;
-      results[league.id] = result;
-      for (const e of result.events) {
+      if (result) results[league.id] = result;
+    });
+    if (calendarAside(results, leagues)) results.ifsc = { events: [], failed: true };
+    for (const league of leagues) {
+      for (const e of results[league.id]?.events ?? []) {
         if (!owner.has(e.id)) owner.set(e.id, league.id);
         if (!byID.has(e.id)) byID.set(e.id, e);
       }
-    });
+    }
     const shown = Object.fromEntries(Object.entries(results).map(([id, r]) => [id, { ...r, events: withLaneScores(r.events, now) }]));
     const sections = computeSections(shown, settings, now, nextGames);
     // A followed team's next game from its schedule isn't in any result: its league comes from the schedule.
