@@ -5,7 +5,8 @@
  * A page is claimed before it's sent (the alert's place in the list moves
  * past it), so nobody gets an alert twice, whatever overlaps or is retried;
  * if a run dies in the middle of a page, the rest of that page misses it. A
- * game's newer alert replaces the one still going out, and starts from the top.
+ * game's newer alert replaces the one still going out and carries on from its
+ * place, round to where it began: whoever missed the last one is first.
  */
 import { prepare, type Vapid } from "./webpush";
 
@@ -30,6 +31,9 @@ interface AlertRow {
   readonly created_at: number;
   readonly after_user: string;
   readonly after_endpoint: string;
+  readonly stop_user: string;
+  readonly stop_endpoint: string;
+  readonly wrapped: number;
 }
 
 interface Browser {
@@ -64,27 +68,36 @@ export async function sendPage(env: Env, as: Vapid, game: string, now: number): 
     return NONE;
   }
 
+  // It began part way down: past the end, it starts again from the top as far as there.
+  const toWrap = alert.stop_user !== "" && !alert.wrapped;
+  const wrap = (from: Pick<Browser, "user_id" | "endpoint">) =>
+    db
+      .prepare(`update push_alerts set after_user = '', after_endpoint = '', wrapped = 1 where game = ? and run = ? and after_user = ? and after_endpoint = ? and wrapped = 0`)
+      .bind(game, alert.run, from.user_id, from.endpoint);
+
   const [home, away] = JSON.parse(alert.teams) as string[];
   // Each team's followers from here on, a page of each (in index order, so it reads no more than that), then their browsers.
-  const people = (n: number) => `select user_id from (select user_id from push_follows where team_id = ?${n} and user_id >= ?3 order by user_id limit ${PAGE + 1})`;
+  // Only those with a browser: a signed-out follower on the page would make it short, and a short page is the last.
+  const people = (n: number) =>
+    `select user_id from (select user_id from push_follows f where team_id = ?${n} and user_id >= ?3 and exists (select 1 from push_subscriptions b where b.user_id = f.user_id) order by user_id limit ${PAGE + 1})`;
   const { results: page } = await db
     .prepare(
       `select s.user_id, s.endpoint, s.p256dh, s.auth from (${people(1)} union ${people(2)}) u
        join push_subscriptions s on s.user_id = u.user_id
-       where (s.user_id, s.endpoint) > (?3, ?4) order by s.user_id, s.endpoint limit ${PAGE}`,
+       where (s.user_id, s.endpoint) > (?3, ?4) and (?5 = 0 or (s.user_id, s.endpoint) <= (?6, ?7)) order by s.user_id, s.endpoint limit ${PAGE}`,
     )
-    .bind(home ?? "", away ?? "", alert.after_user, alert.after_endpoint)
+    .bind(home ?? "", away ?? "", alert.after_user, alert.after_endpoint, alert.wrapped, alert.stop_user, alert.stop_endpoint)
     .all<Browser>();
   const last = page.at(-1);
   if (!last) {
-    await done().run();
-    return NONE;
+    await (toWrap ? wrap({ user_id: alert.after_user, endpoint: alert.after_endpoint }) : done()).run();
+    return { ...NONE, more: toWrap };
   }
 
   const move = (from: Pick<Browser, "user_id" | "endpoint">, to: Pick<Browser, "user_id" | "endpoint">) =>
     db
-      .prepare(`update push_alerts set after_user = ?, after_endpoint = ? where game = ? and run = ? and after_user = ? and after_endpoint = ? returning game`)
-      .bind(to.user_id, to.endpoint, game, alert.run, from.user_id, from.endpoint)
+      .prepare(`update push_alerts set after_user = ?, after_endpoint = ? where game = ? and run = ? and after_user = ? and after_endpoint = ? and wrapped = ? returning game`)
+      .bind(to.user_id, to.endpoint, game, alert.run, from.user_id, from.endpoint, alert.wrapped)
       .first();
   if (!(await move({ user_id: alert.after_user, endpoint: alert.after_endpoint }, last))) return NONE;
 
@@ -116,6 +129,7 @@ export async function sendPage(env: Env, as: Vapid, game: string, now: number): 
   if (gone.length) await db.prepare(`delete from push_subscriptions where endpoint in (select value from json_each(?))`).bind(JSON.stringify(gone)).run();
   const failed = Object.values(statuses).reduce((a, b) => a + b, 0) - gone.length;
   if (failed > 0) console.log(JSON.stringify({ event: "push_failed", statuses }));
-  if (page.length < PAGE && cut === page.length) await done().run();
-  return { sent, failed, gone: gone.length, more: page.length === PAGE && cut === page.length };
+  const end = page.length < PAGE && cut === page.length;
+  if (end) await (toWrap ? wrap(last) : done()).run();
+  return { sent, failed, gone: gone.length, more: cut === page.length && (!end || toWrap) };
 }

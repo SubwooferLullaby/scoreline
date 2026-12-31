@@ -42,6 +42,11 @@ const FIXTURES = 6 * HOUR;
 /** A look this late has a gap behind it. */
 const GRACE = 5 * MINUTE;
 
+/** After reading only one of a club's two pages. */
+const HALF_READ = 10 * MINUTE;
+/** A game that was on and isn't on its scoreboard any more is looked for this long. */
+const MISSING = HOUR;
+
 /** A row due a look (`push_looks`). */
 export interface Look {
   readonly id: string;
@@ -70,6 +75,8 @@ export interface Seen {
   readonly event: ScoreEvent;
   readonly version: number;
   readonly told: string | null;
+  /** Since when it hasn't been on its scoreboard, while it isn't. */
+  readonly missing?: number | null;
 }
 
 export interface Change {
@@ -91,11 +98,19 @@ export function changes(seen: ReadonlyMap<string, Seen>, games: readonly ScoreEv
     // Over before anyone looked: nothing more will happen to it.
     if (!before) return finished(event) ? [] : [{ event, before, alert: null }];
     if (reading(before.event) === reading(event)) return [];
-    const alert = fresh ? alertFor(before.event, event, now) : null;
+    const alert = fresh && (before.missing == null || now - before.missing <= GRACE) ? alertFor(before.event, event, now) : null;
     const message = alert && { ...alert, path: gameHref(event.id, board) };
     // A feed that went back and forth: said already.
     return [{ event, before, alert: message && words(message) !== before.told ? message : null }];
   });
+}
+
+/** The games that were on, or due to be, and aren't on the scoreboard now: an answer cut short, or a day's page that didn't come. */
+export function missingGames(seen: ReadonlyMap<string, Seen>, events: readonly ScoreEvent[], now: number): string[] {
+  const here = new Set(events.map((e) => e.id));
+  return [...seen].flatMap(([id, { event, missing }]) =>
+    !here.has(id) && !finished(event) && event.start <= now + LEAD && event.start > now - 12 * HOUR && (missing == null || now - missing < MISSING) ? [id] : [],
+  );
 }
 
 /** The Eastern days (as ESPN files games) a daily league's look covers: now, up to the next look, and any game still on from the evening before. */
@@ -126,7 +141,7 @@ async function lookAtClub(env: Env, id: string, lease: number, fetcher: Fetcher,
   }
   // Fixtures, and results: a game that's on can be in either.
   const urls = [teamScheduleURL(source.path, source.team, { fixtures: true }), teamScheduleURL(source.path, source.team)];
-  const pages = await readAll(urls, fetcher);
+  const { pages, whole } = await readAll(urls, fetcher);
   const until = now + FIXTURES + LEAD;
   const boards = new Map<string, number>();
   for (const item of pages.flatMap((p) => parseTeamSchedule(p as never, source.path, source.league, source.sport, now).items)) {
@@ -139,7 +154,7 @@ async function lookAtClub(env: Env, id: string, lease: number, fetcher: Fetcher,
     ...[...boards].map(([board, at]) =>
       db.prepare(`insert into push_looks (id, look_at) values (?, ?) on conflict (id) do update set look_at = min(look_at, excluded.look_at)`).bind(board, at),
     ),
-    db.prepare(`update push_looks set look_at = ? where id = ? and look_at = ?`).bind(now + FIXTURES, id, lease),
+    db.prepare(`update push_looks set look_at = ? where id = ? and look_at = ?`).bind(now + (whole ? FIXTURES : HALF_READ), id, lease),
   ]);
   return 0;
 }
@@ -153,27 +168,31 @@ async function lookAtBoard(env: Env, due: Look, lease: number, fetcher: Fetcher,
     await drop().run();
     return 0;
   }
-  const rows = await db.prepare(`select id, start, event, version, told from push_games where board = ?`).bind(board).all<{ id: string; start: number; event: string; version: number; told: string | null }>();
-  const seen = new Map<string, Seen>(rows.results.map((r) => [r.id, { event: JSON.parse(r.event) as ScoreEvent, version: r.version, told: r.told }]));
+  const rows = await db.prepare(`select id, start, event, version, told, missing_since from push_games where board = ?`).bind(board).all<{ id: string; start: number; event: string; version: number; told: string | null; missing_since: number | null }>();
+  const seen = new Map<string, Seen>(rows.results.map((r) => [r.id, { event: JSON.parse(r.event) as ScoreEvent, version: r.version, told: r.told, missing: r.missing_since }]));
 
-  const events = await readBoard(league, [...seen.values()].filter((s) => !finished(s.event)).map((s) => s.event.start), fetcher, now);
+  const { events, whole } = await readBoard(league, [...seen.values()].filter((s) => !finished(s.event)).map((s) => s.event.start), fetcher, now);
   const teams = [...new Set(events.flatMap((e) => competitors(e).flatMap((c) => c.id ?? [])))];
   const followed = new Set(
     (await db.prepare(`select t.value as team from json_each(?) t where exists (select 1 from push_follows f where f.team_id = t.value)`).bind(JSON.stringify(teams)).all<{ team: string }>()).results.map((r) => r.team),
   );
   const mine = events.filter((e) => competitors(e).some((c) => c.id != null && followed.has(c.id)));
 
+  const missing = missingGames(seen, events, now);
+  /** Everything there is to see was seen: if not, it's looked at again next minute. */
+  const complete = whole && missing.length === 0;
+
   // Nothing left to watch: a soccer competition waits for a club's fixtures to name it again, a league for someone to follow a team in it.
-  const over = mine.every(finished) && (league.sport === "soccer" || !(await anyoneFollows(db, league)));
+  const over = complete && mine.every(finished) && (league.sport === "soccer" || !(await anyoneFollows(db, league)));
   const run = crypto.randomUUID();
-  const next = nextLook(mine, now);
+  const next = complete ? nextLook(mine, now) : now + NEXT_RUN;
   const found = changes(seen, mine, board, now <= due.fresh_until, now);
   const statements = found.flatMap(({ event, before, alert }) => {
     // What a tile draws isn't compared: it needn't be kept.
     const json = JSON.stringify({ ...event, snapshot: null });
     if (!before) return [db.prepare(`insert or ignore into push_games (board, id, start, event, version, run) values (?, ?, ?, ?, 1, ?)`).bind(board, event.id, event.start, json, run)];
     const write = db
-      .prepare(`update push_games set start = ?, event = ?, version = version + 1, run = ?, told = coalesce(?, told) where board = ? and id = ? and version = ?`)
+      .prepare(`update push_games set start = ?, event = ?, version = version + 1, run = ?, told = coalesce(?, told), missing_since = null where board = ? and id = ? and version = ?`)
       .bind(event.start, json, run, alert && words(alert), board, event.id, before.version);
     if (!alert) return [write];
     const sides = JSON.stringify(competitors(event).flatMap((c) => c.id ?? []));
@@ -182,13 +201,22 @@ async function lookAtBoard(env: Env, due: Look, lease: number, fetcher: Fetcher,
       .prepare(
         `insert into push_alerts (game, run, message, teams, created_at)
          select ?1, ?2, ?3, ?4, ?5 from push_games where board = ?6 and id = ?1 and run = ?2
-         on conflict (game) do update set run = excluded.run, message = excluded.message, teams = excluded.teams, created_at = excluded.created_at, after_user = '', after_endpoint = ''`,
+         on conflict (game) do update set run = excluded.run, message = excluded.message, teams = excluded.teams, created_at = excluded.created_at, stop_user = after_user, stop_endpoint = after_endpoint, wrapped = 0`,
       )
       .bind(event.id, run, JSON.stringify(alert), sides, now, board);
     return [write, tell];
   });
+  // Followed by nobody now, a game is forgotten: followed again later, what happened meanwhile isn't news.
+  const watched = new Set(mine.map((e) => e.id));
+  const dropped = events.filter((e) => seen.has(e.id) && !watched.has(e.id)).map((e) => e.id);
+  const lost = missing.filter((id) => seen.get(id)?.missing == null);
+  const back = mine.filter((e) => seen.get(e.id)?.missing != null).map((e) => e.id);
+  const among = "board = ? and id in (select value from json_each(?))";
   await db.batch([
     ...statements,
+    ...(dropped.length ? [db.prepare(`delete from push_games where ${among}`).bind(board, JSON.stringify(dropped))] : []),
+    ...(lost.length ? [db.prepare(`update push_games set missing_since = ? where ${among}`).bind(now, board, JSON.stringify(lost))] : []),
+    ...(back.length ? [db.prepare(`update push_games set missing_since = null where ${among}`).bind(board, JSON.stringify(back))] : []),
     // `look_at` only if nobody asked for a sooner look meanwhile (a new follow).
     over ? drop() : db.prepare(`update push_looks set fresh_until = ?1 + ${GRACE}, look_at = case when look_at = ?3 then ?1 else look_at end where id = ?2`).bind(next, board, lease),
   ]);
@@ -201,18 +229,25 @@ async function anyoneFollows(db: D1Database, league: League): Promise<boolean> {
   return (await db.prepare(`select 1 from push_follows where team_id >= ? and team_id < ? limit 1`).bind(`${prefix}0`, `${prefix}:`).first()) != null;
 }
 
-async function readBoard(league: League, unfinished: readonly number[], fetcher: Fetcher, now: number): Promise<ScoreEvent[]> {
-  if (league.source.kind !== "espn") return fetchCounterStrike(fetcher);
+async function readBoard(league: League, unfinished: readonly number[], fetcher: Fetcher, now: number): Promise<{ events: ScoreEvent[]; whole: boolean }> {
+  if (league.source.kind !== "espn") return { events: await fetchCounterStrike(fetcher), whole: true };
   const { path, weekly } = league.source;
   // The app's own URLs, so a look and the people watching share one copy at the edge.
   const urls = weekly ? scoreboardURLs(path, true, now) : daysToRead(unfinished, now).map((day) => `${scoreboardURL(path, { kind: "undated" })}?dates=${day}`);
-  return parseBoards((await readAll(urls, fetcher)) as never, path, league.sport, now);
+  const { pages, whole } = await readAll(urls, fetcher);
+  return { events: parseBoards(pages as never, path, league.sport, now), whole };
 }
 
-/** Every page that answers; throws when none does. */
-async function readAll(urls: readonly string[], fetcher: Fetcher): Promise<unknown[]> {
-  const settled = await Promise.allSettled(urls.map((url) => fetcher(url)));
+/** Every page that answers with a list of games, and whether they all did; throws when none does. */
+async function readAll(urls: readonly string[], fetcher: Fetcher): Promise<{ pages: unknown[]; whole: boolean }> {
+  const settled = await Promise.allSettled(
+    urls.map(async (url) => {
+      const page: unknown = await fetcher(url);
+      if (!Array.isArray((page as { events?: unknown } | null)?.events)) throw new Error(`No games in ${url}`);
+      return page;
+    }),
+  );
   const pages = settled.flatMap((s) => (s.status === "fulfilled" ? [s.value] : []));
   if (pages.length === 0) throw settled[0]?.status === "rejected" ? settled[0].reason : new Error("Nothing to read");
-  return pages;
+  return { pages, whole: pages.length === urls.length };
 }

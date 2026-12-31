@@ -22,7 +22,7 @@ function spoken(event: ScoreEvent, now: number): string {
 /**
  * What an alert says under the score line, or null when the change isn't
  * news: a start, a final (one without scores is a postponement, not a
- * result), or a live score change. A correction (a goal taken back) or two
+ * result), or a live score change (not basketball's: a game has over a hundred). A correction (a goal taken back) or two
  * polls' worth at once says "Score updated".
  */
 export function notificationBody(before: ScoreEvent, after: ScoreEvent, now: number): string | null {
@@ -30,6 +30,7 @@ export function notificationBody(before: ScoreEvent, after: ScoreEvent, now: num
   if (before.state === "scheduled" && after.state === "live") return "Started";
   if ((before.state === "live" || before.state === "scheduled") && after.state === "final" && scored) return spoken(after, now);
   if (before.state === "live" && after.state === "live") {
+    if (eventSport(after) === "basketball") return null;
     const was = competitors(before).map((c) => c.score);
     const is = competitors(after).map((c) => c.score);
     if (was.length === is.length && was.every((s, i) => s === is[i])) return null;

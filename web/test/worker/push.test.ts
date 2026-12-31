@@ -45,6 +45,8 @@ class World {
   status = new Map<string, number>();
   queries = 0;
   espnDown = false;
+  /** What ESPN says instead, for a scoreboard's path and query; undefined for the usual answer. */
+  instead: (path: string) => unknown = () => undefined;
   /** Requests out an invocation gets before the runtime refuses. */
   allowance = Infinity;
   env!: Env;
@@ -76,7 +78,8 @@ class World {
     if (url.hostname === "site.api.espn.com") {
       this.upstream.push(url.pathname.replace("/apis/site/v2/sports/", "") + url.search);
       if (this.espnDown) return new Response("", { status: 503 });
-      return Response.json(espnAt(url, this.now));
+      const other = this.instead(this.upstream.at(-1)!);
+      return Response.json(other === undefined ? espnAt(url, this.now) : other);
     }
     if (this.allowance-- <= 0) throw new Error("Too many subrequests by single Worker invocation.");
     const browser = this.browsers.get(input);
@@ -262,6 +265,50 @@ describe("once, and never late", () => {
     expect(world.said(phone).at(-1)).toMatch(/^Cardinals 0–7 Cowboys · Cowboys scored/);
   });
 
+  it.each([["nothing", {}], ["null", null], ["no games", { events: [] }]])("a scoreboard that answers %s for a minute is read again the next, and loses nothing", async (_, answer) => {
+    const phone = await world.person("ann", { followed: [team(COWBOYS), team(CHELSEA)] });
+    await world.run("2026-11-01T18:32:00Z");
+    world.instead = (path) => (path.includes("scoreboard") ? answer : undefined);
+    await world.run("2026-11-01T18:33:00Z");
+    world.instead = () => undefined;
+    await world.run("2026-11-01T18:38:00Z");
+    expect(world.said(phone).at(-1)).toMatch(/^Cardinals 0–7 Cowboys · Cowboys scored/);
+  });
+
+  it("a soccer match missing from its scoreboard for a minute is still watched", async () => {
+    const phone = await world.person("ann", { followed: [team(CHELSEA)] });
+    for (; !world.said(phone).length; world.now += MINUTE) await world.tick();
+    world.instead = (path) => (path.includes("eng.1/scoreboard") ? { events: [] } : undefined);
+    await world.run(world.now + MINUTE);
+    world.instead = () => undefined;
+    await world.run("2026-11-01T00:00:00Z");
+    expect(world.said(phone).at(-1)).toBe("Chelsea 2–0 Man Utd · Full time");
+  });
+
+  it("a game gone from its scoreboard for long says nothing of what happened meanwhile, and what comes next", async () => {
+    const phone = await world.person("ann", { followed: [team(COWBOYS)] });
+    await world.run("2026-11-01T18:10:00Z");
+    world.instead = () => ({ events: [] });
+    await world.run("2026-11-01T19:05:00Z");
+    world.instead = () => undefined;
+    await world.run("2026-11-01T19:10:00Z");
+    expect(world.said(phone)).toEqual([expect.stringMatching(/Started$/)]);
+    await world.run("2026-11-01T19:25:00Z");
+    expect(world.said(phone).at(-1)).toBe("Cardinals 3–14 Cowboys · Cardinals scored · 1:13 left in the 2nd");
+  });
+
+  it("a team let go of mid-game and followed again after it doesn't send the final", async () => {
+    // Someone else's team keeps the league looked at throughout.
+    await world.person("bob", { followed: [team("espn-football-2")] });
+    const phone = await world.person("ann", { followed: [team(COWBOYS)] });
+    await world.run("2026-11-01T18:10:00Z");
+    await world.settings("ann", { followed: [] });
+    await world.run("2026-11-02T00:00:00Z");
+    await world.settings("ann", { followed: [team(COWBOYS)] });
+    await world.run("2026-11-02T00:10:00Z");
+    expect(world.said(phone)).toEqual([expect.stringMatching(/Started$/)]);
+  });
+
   it("following a team mid-game says nothing about what already happened", async () => {
     await world.run("2026-11-01T19:20:00Z");
     const phone = await world.person("ann", { followed: [team(COWBOYS)] });
@@ -332,6 +379,35 @@ describe("whose phone", () => {
     world.allowance = Infinity;
     await world.tick();
     expect(phones.map((p) => world.said(p).length)).toEqual(phones.map(() => 1));
+    expect(world.d1.rows("push_alerts")).toEqual([]);
+  });
+
+  it("followers whose browsers are gone don't end the list early", async () => {
+    const gone = [3, 5, 30, 31];
+    const phones: string[] = [];
+    for (let i = 0; i < PAGE * 2 + 7; i++) phones.push(await world.person(`fan-${String(i).padStart(3, "0")}`, { followed: [team(COWBOYS)] }));
+    // Gone since the day's tidying, so their follows are still there.
+    await world.run("2026-11-01T17:00:00Z");
+    for (const i of gone) world.d1.sqlite.prepare(`delete from push_subscriptions where endpoint = ?`).run(phones[i]!);
+    await world.run("2026-11-01T18:10:00Z");
+    expect(phones.map((p) => world.said(p).length)).toEqual(phones.map((_, i) => (gone.includes(i) ? 0 : 1)));
+  });
+
+  it("an alert that replaces one still going out starts with whoever that one hadn't reached, and reaches everyone once", async () => {
+    const phones: string[] = [];
+    for (let i = 0; i < PAGE * 2 + 7; i++) phones.push(await world.person(`fan-${String(i).padStart(3, "0")}`, { followed: [team(COWBOYS)] }));
+    await world.run("2026-11-01T18:10:00Z");
+    // Twenty requests a run: the touchdown reaches twenty before the extra point replaces it, which starts with the next twenty.
+    const with7 = () => phones.filter((p) => world.said(p).some((s) => s.includes("0–7"))).length;
+    const told = () => phones.filter((p) => world.said(p).length > 1).length;
+    for (; with7() === 0; world.now += MINUTE) {
+      world.allowance = 20;
+      await world.tick();
+    }
+    expect([with7(), told()]).toEqual([20, 40]);
+    world.allowance = Infinity;
+    await world.tick();
+    expect(phones.map((p) => world.said(p).filter((s) => s.includes("0–7")).length)).toEqual(phones.map(() => 1));
     expect(world.d1.rows("push_alerts")).toEqual([]);
   });
 
@@ -449,6 +525,14 @@ describe("the rules", () => {
     expect(changes(new Map(), [game("final", "1", "0")], "eng.1", true, 0)).toEqual([]);
     expect(changes(seen(game("live", "0", "0")), [game("live", "1", "0")], "eng.1", false, 0)).toMatchObject([{ alert: null }]);
     expect(changes(seen(game("live", "1", "0")), [game("live", "1", "0")], "eng.1", true, 0)).toEqual([]);
+  });
+
+  it("basketball says its start and its final, not every basket", () => {
+    const nba = (state: ScoreEvent["state"], home: string, away: string) => ({ ...game(state, home, away), ref: { kind: "espn", path: "basketball/nba", id: "1", sport: "basketball" } }) as unknown as ScoreEvent;
+    const says = (before: ScoreEvent, after: ScoreEvent) => changes(seen(before), [after], "nba", true, 0)[0]?.alert?.body ?? null;
+    expect(says(nba("scheduled", "0", "0"), nba("live", "0", "0"))).toBe("Started");
+    expect(says(nba("live", "10", "8"), nba("live", "12", "8"))).toBeNull();
+    expect(says(nba("live", "100", "98"), nba("final", "102", "98"))).not.toBeNull();
   });
 
   it("a feed that flickers isn't repeated", () => {

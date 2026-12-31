@@ -70,6 +70,8 @@ export function safeNext(raw: string | null | undefined): string | null {
   }
   if (url.origin !== BASE) return null;
   const path = url.pathname + url.search + url.hash;
+  // "/.//evil.example" is this origin's until its dots are folded away: what's left would be another's.
+  if (path.startsWith("//")) return null;
   if (path === "/api" || path.startsWith("/api/")) return null;
   return path;
 }
