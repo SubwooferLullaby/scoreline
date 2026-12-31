@@ -6,6 +6,7 @@
  * (`RowText`, `RowStatus`). Pure functions of their inputs and `now`, in the
  * viewer's locale and time zone, as macOS formats them.
  */
+import { dayKeyOf, startOfDay } from "./days";
 import type { ScoreEvent, Sport } from "./models";
 import { competitors } from "./models";
 
@@ -178,6 +179,23 @@ export function isDelayed(event: ScoreEvent, now: number): boolean {
   return event.state === "scheduled" && event.detail === "Delayed" && event.start < now;
 }
 
+/**
+ * When a competition known only by its days is on ("Underway", "Today",
+ * "Tomorrow", "Apr 9"); null for anything with a time of its own. Its start
+ * is a local midnight standing for the day, never a time to show or count to.
+ */
+export function dayOnlyStatus(event: ScoreEvent, now: number): string | null {
+  if (event.state !== "scheduled" || event.ref?.kind !== "climbing" || event.ref.category !== "") return null;
+  if (event.start !== startOfDay(dayKeyOf(event.start))) return null;
+  return event.detail ?? dayName(event.start, now) ?? "Today";
+}
+
+/** The same as a sentence's end: "Underway", "Starts Apr 9". */
+export function dayOnlyWords(event: ScoreEvent, now: number): string | null {
+  const day = dayOnlyStatus(event, now);
+  return day == null || day === event.detail ? day : `Starts ${day}`;
+}
+
 // MARK: - Spoken (Models.swift `Spoken`)
 
 const FIXED: Readonly<Record<string, string>> = {
@@ -273,7 +291,7 @@ export function statusLine(event: ScoreEvent, now: number): string {
     case "final":
       return `${line} (${event.detail ?? "Final"})`;
     case "scheduled":
-      return `${line}, ${dayAndTime(event.start, now)}`;
+      return `${line}, ${dayOnlyWords(event, now) ?? dayAndTime(event.start, now)}`;
   }
 }
 
@@ -296,6 +314,7 @@ export function spokenEventStatus(event: ScoreEvent, now: number, clock: string 
       return spokenStatus(event.detail ?? "Final");
     case "scheduled":
       if (event.detail === "Delayed") return "Delayed";
+      if (dayOnlyStatus(event, now)) return dayOnlyWords(event, now)!;
       if (event.start < now) return competitors(event).length === 0 ? "Time to be announced" : "Starting soon";
       return `Starts ${dayAndTime(event.start, now)}`;
   }

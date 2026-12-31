@@ -11,7 +11,7 @@ import { memo, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { eventHref } from "../../data/gameHref";
 import { Icon, LiveStatus, ScoreDigits, SPORT_ICON } from "../../design/components";
-import { countdown, countdownClock, clockTime, dayAndTime, dayName, enDash, isDelayed, spokenSummary, unplayed } from "../../data/format";
+import { countdown, countdownClock, clockTime, dayAndTime, dayName, dayOnlyStatus, enDash, isDelayed, spokenSummary, unplayed } from "../../data/format";
 import { eventSport, stepsBack, type BaseState, type Competitor, type League, type ScoreEvent, type Side } from "../../data/models";
 import { lastGoalLine } from "../../data/soccer";
 import { sameEvent, type TileSize } from "../../data/scoreboard";
@@ -197,6 +197,8 @@ function TileStatus({ event, large, stale }: { event: ScoreEvent; large: boolean
       if (event.content.kind === "match" && event.content.top.score == null && event.content.bottom.score == null) return null;
       return <span title={event.detail ?? "Final"}>{event.detail ?? "Final"}</span>;
     case "scheduled": {
+      const day = dayOnlyStatus(event, now);
+      if (day) return <span>{day}</span>;
       if (large) return <span>{dayAndTime(event.start, now)}</span>;
       if (isDelayed(event, now)) return <span>{clockTime(event.start)}</span>;
       if (event.start < now) return null;
@@ -413,7 +415,7 @@ function SmallCenter({ event, top, bottom }: { event: ScoreEvent; top: Competito
 
 function FieldContent({ event, title, summary, large, reveal }: { event: ScoreEvent; title: string; summary: string; large: boolean; reveal: Reveal }) {
   const ref = event.ref?.kind === "climbing" ? event.ref : null;
-  const subtitle = ref ? [ref.round, ref.eventName].filter(Boolean).join(" · ") : summary;
+  const subtitle = !ref ? summary : ref.eventName === title ? event.caption : [ref.round, ref.eventName].filter(Boolean).join(" · ");
   // Live: who's on the wall (TileStrips.swift `WallStrip`).
   const wall = event.state === "live" && event.snapshot?.kind === "climbing" ? event.snapshot.wall : null;
   if (large) {
@@ -430,7 +432,7 @@ function FieldContent({ event, title, summary, large, reveal }: { event: ScoreEv
             <span className={styles.fieldTitle}>{title}</span>
             <span className={styles.fieldSubtitle}>{subtitle || event.caption}</span>
           </span>
-          {event.state !== "live" ? <NextUpCountdown start={event.start} field delayed={false} /> : null}
+          {event.state !== "live" && !dayOnlyStatus(event, Date.now()) ? <NextUpCountdown start={event.start} field delayed={false} /> : null}
         </span>
         <span className={styles.fill} />
         {wall ? <WallStrip state={wall} /> : null}

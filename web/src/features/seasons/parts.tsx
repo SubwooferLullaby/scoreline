@@ -8,6 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
 import { Icon, SectionTitle, TeamLogo } from "../../design/components";
 import { clockTime, updatedAgo } from "../../data/format";
+import { CHANNEL_URL } from "../../data/climbingBroadcast";
 import { monthYearLabel, type DayKey } from "../../data/days";
 import { useNow } from "../../state/clock";
 import styles from "./parts.module.css";
@@ -78,6 +79,11 @@ export function LinkButton({ title, href }: { title: string; href: string }) {
       <Icon name="external" size={8} />
     </a>
   );
+}
+
+/** World Climbing's channel: where to watch, and its replays, when the results service gives nothing. */
+export function ChannelLink() {
+  return <LinkButton title="World Climbing on YouTube" href={CHANNEL_URL} />;
 }
 
 /**

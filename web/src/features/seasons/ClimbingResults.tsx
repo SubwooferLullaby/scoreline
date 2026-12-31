@@ -24,7 +24,7 @@ import { ClimbingEventRow, useReducedMotion } from "./ClimbingRows";
 import { useHoverStore } from "./hover";
 import { gamePath } from "./links";
 import { climberRef, PlayerLink } from "../profiles/ProfileLinks";
-import { LinkButton, MonthLabel, SectionLink, SeasonFooter, SeasonSkeleton, SubLabel } from "./parts";
+import { ChannelLink, LinkButton, MonthLabel, SectionLink, SeasonFooter, SeasonSkeleton, SubLabel } from "./parts";
 import { SeasonCard, SeasonDockBar, scrollToTop, scrollUnderBar, useSeasonDock } from "./SeasonCard";
 import { SeasonFrame, SplitColumns, stackIn, useArrival, useFocusOnArrival, useSeasonKeys, useSeasonWidth } from "./SeasonPage";
 import styles from "./rows.module.css";
@@ -176,7 +176,7 @@ export function ClimbingResultsPage({ scope, mode, onMode, switched, crossfade }
       {data.status === "loading" ? (
         <SeasonSkeleton label="Loading results" />
       ) : data.events.length === 0 && data.status === "failed" ? (
-        <ErrorState subject="Results" retriesAutomatically retrying={data.fetching} onRetry={data.refresh} />
+        <ErrorState subject="Results" retriesAutomatically retrying={data.fetching} onRetry={data.refresh} elsewhere={<ChannelLink />} />
       ) : finished.length === 0 ? (
         <EmptyState icon="flag" title="No Results Yet" message={`No finished competitions in ${data.season ?? "this season"} yet.`} actions={<Button onClick={() => onMode("upcoming", false)}>Show Upcoming</Button>} />
       ) : (

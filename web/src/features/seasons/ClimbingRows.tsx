@@ -5,8 +5,9 @@ import { EditionStar } from "../settings/FollowStar";
  * both modes and anything that lists competitions.
  */
 import { memo, useState } from "react";
-import { Icon, LiveDot } from "../../design/components";
+import { ErrorCopy, Icon, LiveDot } from "../../design/components";
 import { dayKeyOf, dayRangeLabel, type DayKey } from "../../data/days";
+import { isCalendarID } from "../../data/climbingCalendar";
 import { capitalized } from "../../data/providers/ifsc";
 import type { SeasonEvent } from "../../data/schedule";
 import { capitalizedFirst, eventFlag, podiumEntry } from "../../data/seasons";
@@ -14,7 +15,7 @@ import { winners } from "../../data/seasonResults";
 import { flagFromIOC } from "../../data/teams";
 import { textWidth } from "../scores/measure";
 import { useLit, type HoverStore } from "./hover";
-import { Badge, LinkButton, partStyles, SubLabel } from "./parts";
+import { Badge, ChannelLink, LinkButton, partStyles, SubLabel } from "./parts";
 import styles from "./rows.module.css";
 
 export function useReducedMotion(): boolean {
@@ -148,7 +149,9 @@ export function ClimbingEventDetail({ event: e, countries, showsHeader = false, 
           <p className={styles.meta}>{[e.place, dayRangeLabel(e.startDay, e.endDay), e.lanes.map(capitalized).join(" · ")].filter(Boolean).join(" · ")}</p>
         </div>
       ) : null}
-      {!e.detailed ? (
+      {isCalendarID(e.id) ? (
+        <p className={styles.note}>{ErrorCopy.noResults}</p>
+      ) : !e.detailed ? (
         <p className={styles.note} role="status">
           Loading rounds…
         </p>
@@ -195,6 +198,7 @@ export function ClimbingEventDetail({ event: e, countries, showsHeader = false, 
       ) : null}
       <div className={styles.links}>
         {showsHeader ? null : star}
+        {isCalendarID(e.id) ? <ChannelLink /> : null}
         {e.link ? <LinkButton title="ifsc.results.info" href={e.link} /> : null}
         {e.infoSheet && e.status !== "finished" ? <LinkButton title="Info sheet" href={e.infoSheet} /> : null}
       </div>

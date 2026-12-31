@@ -27,7 +27,7 @@ import { rowDetail, ScheduleRow } from "../schedule/ScheduleRow";
 import rowStyles from "../schedule/ScheduleRow.module.css";
 import { gamePath, tournamentBracketPath, useFollowedCS } from "./links";
 import { climberRef, PlayerLink } from "../profiles/ProfileLinks";
-import { SectionLink, SeasonFooter, SeasonSkeleton, SubLabel } from "./parts";
+import { ChannelLink, SectionLink, SeasonFooter, SeasonSkeleton, SubLabel } from "./parts";
 import { ChampionCard, PlacementsTable } from "./placements";
 import { stackIn, useArrival } from "./SeasonPage";
 import styles from "./EventResults.module.css";
@@ -126,7 +126,7 @@ function ClimbingCategoryPage() {
             {results.discipline === "speed" ? <p className={styles.footnote}>Final times in seconds. In brackets, the qualification time, which orders athletes out in the same round.</p> : null}
           </>
         ) : page.status === "failed" ? (
-          <ErrorState subject="Results" retriesAutomatically retrying={page.fetching} onRetry={page.refresh} />
+          <ErrorState subject="Results" retriesAutomatically retrying={page.fetching} onRetry={page.refresh} elsewhere={<ChannelLink />} />
         ) : (
           <RankingSkeleton />
         )}

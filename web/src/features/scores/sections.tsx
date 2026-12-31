@@ -12,7 +12,7 @@ import { m } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon, LiveDot, TeamLogo, type IconName } from "../../design/components";
 import { spring } from "../../design/motion";
-import { countdown, dayAndTime, plural } from "../../data/format";
+import { countdown, dayAndTime, dayOnlyWords, plural } from "../../data/format";
 import { competitors, type Competitor, type ScoreEvent } from "../../data/models";
 import { useNow } from "../../state/clock";
 import { settings } from "../../state/settings";
@@ -283,6 +283,8 @@ function PreviewSummary({ events, className }: { events: readonly ScoreEvent[]; 
 /** "Starts in 2h 9m", "Tomorrow 7:00 AM", or "3 results" (CollapsedPreview.status). */
 function previewStatus(events: readonly ScoreEvent[], now: number): string {
   const next = events.filter((e) => e.state === "scheduled" && e.start > now).sort((a, b) => a.start - b.start)[0];
+  const day = events.map((e) => dayOnlyWords(e, now)).find(Boolean);
+  if (day) return day;
   if (next) {
     if (next.start - now < 3 * 3_600_000) {
       const c = countdown(next.start, now);
@@ -299,6 +301,8 @@ function spokenPreview(events: readonly ScoreEvent[], now: number): string {
   const live = events.filter((e) => e.state === "live").length;
   if (live > 0) return `${plural(live, "game")} in progress`;
   const next = events.filter((e) => e.state === "scheduled" && e.start > now).sort((a, b) => a.start - b.start)[0];
+  const day = events.map((e) => dayOnlyWords(e, now)).find(Boolean);
+  if (day) return day;
   if (next) return `Next starts ${dayAndTime(next.start, now)}`;
   if (events.some((e) => e.state === "scheduled")) return events[0]?.content.kind === "field" ? "Time to be announced" : "Starting soon";
   return plural(events.filter((e) => e.state === "final").length, "result");

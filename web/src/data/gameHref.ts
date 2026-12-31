@@ -5,10 +5,13 @@
  * Its own module, so the shell (the tab's alerts, rows, profiles) can link a
  * game without pulling in the game page's loaders and parsers.
  */
+import { isCalendarID } from "./climbingCalendar";
 import { CATALOG, espnPath } from "./leagues";
 import type { ScoreEvent } from "./models";
 
 export function gameHref(eventID: string, leagueID?: string | null): string {
+  // A competition known only from the calendar has no game page to fill: the season is its page.
+  if (isCalendarID(eventID)) return "/schedule/climbing";
   const path = `/game/${encodeURIComponent(eventID)}`;
   return leagueID ? `${path}?league=${encodeURIComponent(leagueID)}` : path;
 }

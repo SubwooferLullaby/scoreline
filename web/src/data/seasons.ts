@@ -22,7 +22,8 @@ import { arr, at, int, str, text, type JSONValue } from "./json";
 import { abbreviate, TIER } from "./providers/counterStrike";
 import { parseDate } from "./providers/espn";
 import { BO3_API } from "./providers/schedule";
-import { capitalized, parseSeason } from "./providers/ifsc";
+import { CALENDAR_SEASON, calendarID, climbingCalendar } from "./climbingCalendar";
+import { capitalized, parseSeason, type ClimbingCompetition } from "./providers/ifsc";
 import { scheduleTeam, type ClimbingRound, type RoundLink, type ScheduleTeam, type SeasonCategory, type SeasonEvent, type SeasonEventStatus, type PodiumAthlete } from "./schedule";
 import { disciplinesOf } from "./scoreboard";
 import { flagFromIOC, flagFromISO } from "./teams";
@@ -120,9 +121,16 @@ export function ifscStatus(startsAt: number | null, endsAt: number | null, now: 
 
 /** A season's competitions (`parseSeason`), as the calendar's events. */
 export function parseSeasonEvents(json: JSONValue, now: number): SeasonEvent[] {
-  return parseSeason(json).map(({ eventID, ...competition }) =>
-    seasonEvent({ ...competition, id: `ifsc-${eventID}`, kind: { kind: "climbing", id: eventID }, status: ifscStatus(competition.startsAt, competition.endsAt, now) }),
-  );
+  return parseSeason(json).map((c) => competitionEvent(c, `ifsc-${c.eventID}`, now));
+}
+
+function competitionEvent({ eventID, ...competition }: ClimbingCompetition, id: string, now: number): SeasonEvent {
+  return seasonEvent({ ...competition, id, kind: { kind: "climbing", id: eventID }, status: ifscStatus(competition.startsAt, competition.endsAt, now) });
+}
+
+/** A season from the calendar kept by hand, for when the service won't give it; none for any other year, or once it's over. */
+export function calendarSeason(season: string, now: number): SeasonEvent[] {
+  return season === CALENDAR_SEASON ? climbingCalendar(now).map((c) => competitionEvent(c, calendarID(c), now)) : [];
 }
 
 /** Statuses move with the clock, not the cache (SeasonResults.clocked). */
