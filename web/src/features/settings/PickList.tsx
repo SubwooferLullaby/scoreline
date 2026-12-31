@@ -157,7 +157,8 @@ export function TeamPicks({ league, picking = true }: { league: League; picking?
   };
 
   return (
-    <FormSection title={noun} icon={climbing ? "flag" : "star"}>
+    <FormSection title={noun} icon={climbing ? "flag" : "person"}>
+      {climbing ? <p className={styles.lead}>Pick countries to see their best-placed athlete on each round and highlighted in the standings.</p> : null}
       <div
         ref={root}
         onKeyDown={onKeyDown}
@@ -172,7 +173,10 @@ export function TeamPicks({ league, picking = true }: { league: League; picking?
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Search ${noun.toLowerCase()}`}
+              enterKeyHint="search"
               autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
               aria-controls={`picks-${league.id}`}
               aria-activedescendant={undefined}
             />
@@ -193,7 +197,7 @@ export function TeamPicks({ league, picking = true }: { league: League; picking?
           ) : (
             sections.map((section) => {
               const lit = highlight.keyboard && highlight.key != null && parseStop(highlight.key)?.section === section.id ? highlight.key : null;
-              const props = { section, league, mode, picks, followed, lit, outline, titled: sections.length > 1 || section.kind === "capped" };
+              const props = { section, league, mode, picks, followed, lit, outline, titled: (sections.length > 1 || section.kind === "capped") && section.title !== noun };
               return section.kind === "disclosure" ? <GroupSection key={section.id} {...props} /> : <PlainSection key={section.id} {...props} />;
             })
           )}
@@ -249,26 +253,28 @@ const GroupSection = memo(function GroupSection({ section, league, mode, picks, 
   const id = `picks-${section.id.replace(/\W+/g, "-")}`;
   return (
     <OutlineGlide outline={outline} as="section" aria-label={section.title}>
-      <DisclosureHeader
-        title={section.title}
-        count={section.options.length}
-        open={flag.open}
-        animated={flag.animating}
-        controls={id}
-        highlighted={lit === headerKey}
-        navKey={headerKey}
-        spokenPreview={picked > 0 ? `${picked} selected` : undefined}
-        onToggle={(viaKeyboard) => outline.toggle(section.id, viaKeyboard)}
-        preview={
-          <CrestStrip
-            group={section.id}
-            crests={section.options.map((o) => ({ id: o.id, name: o.name, logo: o.logo }))}
-            note={picked > 0 ? `${picked} selected` : undefined}
-            linking={flag.animating}
-            revealNote={flag.animating}
-          />
-        }
-      />
+      <div className={styles.outlineHeader}>
+        <DisclosureHeader
+          title={section.title}
+          count={section.options.length}
+          open={flag.open}
+          animated={flag.animating}
+          controls={id}
+          highlighted={lit === headerKey}
+          navKey={headerKey}
+          spokenPreview={picked > 0 ? `${picked} selected` : undefined}
+          onToggle={(viaKeyboard) => outline.toggle(section.id, viaKeyboard)}
+          preview={
+            <CrestStrip
+              group={section.id}
+              crests={section.options.map((o) => ({ id: o.id, name: o.name, logo: o.logo }))}
+              note={picked > 0 ? `${picked} selected` : undefined}
+              linking={flag.animating}
+              revealNote={flag.animating}
+            />
+          }
+        />
+      </div>
       {flag.open ? (
         <div id={id}>
           <GroupBox>
@@ -315,7 +321,7 @@ const PickRow = memo(
     // Climbing's countries are picked, never followed.
     const followable = league.source.kind !== "ifsc";
     return (
-      <div className={styles.teamRow} style={{ paddingLeft: 0 }}>
+      <div className={styles.pickRow}>
         {mode === "scoped" ? (
           <button type="button" className={styles.pick} role="checkbox" aria-checked={picked} data-nav-key={key} data-keyboard={lit === key} onClick={() => settings.togglePick(league.id, option.id)}>
             <span className={styles.check}>{picked ? <Icon name="check" size={11} /> : null}</span>

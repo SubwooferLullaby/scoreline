@@ -11,6 +11,7 @@ import { PageBack } from "../../app/PageBack";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { editionID } from "../../data/following";
 import { settings, useSettings } from "../../state/settings";
+import { NavRow } from "./NavRow";
 import { MyTeams, YourSports } from "./SettingsPage";
 import { editionTarget } from "./targets";
 import styles from "./Settings.module.css";
@@ -24,18 +25,8 @@ export function FollowingPage() {
       <PageHeader title="Following" leading={<PageBack />} />
       <div className={`${styles.column} ${styles.entrance}`}>
         <MyTeams />
-        <FormSection title="Competitions" icon="list" caption={competitions > 1 ? "Drag to reorder. Their order is the scores list's." : undefined}>
-          <YourSports
-            footer={
-              <Link className={`${styles.navRow} ${styles.addRow}`} to="/sports">
-                <span className={styles.leagueIcon}>
-                  <Icon name="plusCircle" size={13} />
-                </span>
-                <span className={styles.leagueName}>Add Competitions…</span>
-                <Icon name="chevronRight" size={9} className={styles.chevron} />
-              </Link>
-            }
-          />
+        <FormSection title="Competitions" icon="list" caption={competitions > 1 ? "Drag a handle to change the order. The scores list follows it." : undefined}>
+          <YourSports footer={<NavRow className={styles.addRow} to="/sports" icon="plusCircle" title="Add Competitions…" />} />
         </FormSection>
         {editions.length ? (
           <FormSection title="Tournaments & Events" icon="trophy" caption="Only these, not the rest of their sport.">

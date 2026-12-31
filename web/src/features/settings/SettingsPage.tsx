@@ -5,6 +5,7 @@ import { Reorder, useDragControls } from "motion/react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
+  ChoiceRow,
   FormSection,
   GroupBox,
   Icon,
@@ -13,7 +14,6 @@ import {
   SPORT_ICON,
   TeamLogo,
   ToggleRow,
-  formStyles,
 } from "../../design/components";
 import { spring } from "../../design/motion";
 import { leagueWithID } from "../../data/leagues";
@@ -25,6 +25,7 @@ import { isSupportedTeam, teamRef } from "../../data/profiles/models";
 import { LinkOrigin, linkNameClass, TeamLink } from "../profiles/ProfileLinks";
 import { AccountSection } from "./AccountSection";
 import { Credits, KeyboardSection, NotificationsSection, SoundsRow, TabSection } from "./ShellSettings";
+import { NavRow } from "./NavRow";
 import { AdminLink } from "../admin/AdminLink";
 import styles from "./Settings.module.css";
 
@@ -41,16 +42,15 @@ export function SettingsPage() {
 
         <FormSection title="Your Scoreline" icon="star">
           <GroupBox>
-            <Link className={styles.catalogRow} to="/following"><Icon name="star" size={13} /><span className={styles.leagueName}>Following</span><Icon name="chevronRight" size={9} /></Link>
-            <Link className={styles.catalogRow} to="/sports"><Icon name="sportscourt" size={13} /><span className={styles.leagueName}>Browse Sports</span><Icon name="chevronRight" size={9} /></Link>
-            <Link className={styles.catalogRow} to="/welcome?next=%2Fsettings"><Icon name="sparkles" size={13} /><span className={styles.leagueName}>Set Up Again</span><Icon name="chevronRight" size={9} /></Link>
+            <NavRow to="/following" icon="star" title="Following" />
+            <NavRow to="/sports" icon="sportscourt" title="Browse Sports" />
+            <NavRow to="/welcome?next=%2Fsettings" icon="sparkles" title="Set Up Again" />
           </GroupBox>
         </FormSection>
 
         <FormSection title="Appearance" icon="sun">
           <GroupBox>
-            <div className={formStyles.row}>
-              <span style={{ flex: 1 }}>Theme</span>
+            <ChoiceRow title="Theme">
               <SegmentedControl<Theme>
                 label="Theme"
                 value={s.theme}
@@ -61,7 +61,7 @@ export function SettingsPage() {
                   { value: "dark", label: "Dark", icon: "moon" },
                 ]}
               />
-            </div>
+            </ChoiceRow>
             <ToggleRow
               title="Shapes as well as color"
               subtitle="Charts tell teams and outcomes apart by shape too"
@@ -80,27 +80,20 @@ export function SettingsPage() {
 
         <TabSection />
 
-        {/* Celebrations.swift `CelebrationLevelRow`: the picker on the title's line, the subtitle full width under it. */}
         <FormSection title="Live Games" icon="sparkles" caption="With Reduce Motion on, movement becomes gentle fades.">
           <GroupBox>
-            <div className={formStyles.row} style={{ flexDirection: "column", alignItems: "stretch", gap: "calc(1 * var(--pt))" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "calc(8 * var(--pt))" }}>
-                <span className={formStyles.rowTitle} style={{ flex: 1 }}>
-                  Celebrations
-                </span>
-                <SegmentedControl<CelebrationLevel>
-                  label="Celebrations"
-                  value={s.celebrationLevel}
-                  onChange={(level) => settings.set("celebrationLevel", level)}
-                  options={[
-                    { value: "full", label: "Full" },
-                    { value: "subtle", label: "Subtle" },
-                    { value: "off", label: "Off" },
-                  ]}
-                />
-              </div>
-              <span className={formStyles.rowSubtitle}>Confetti, sparks and fireworks when big plays happen</span>
-            </div>
+            <ChoiceRow title="Celebrations" subtitle="Confetti, sparks and fireworks on big plays">
+              <SegmentedControl<CelebrationLevel>
+                label="Celebrations"
+                value={s.celebrationLevel}
+                onChange={(level) => settings.set("celebrationLevel", level)}
+                options={[
+                  { value: "full", label: "Full" },
+                  { value: "subtle", label: "Subtle" },
+                  { value: "off", label: "Off" },
+                ]}
+              />
+            </ChoiceRow>
             <ToggleRow title="Scoring slides" subtitle="A broadcast banner across the game when a team scores" checked={s.scoringSlides} onChange={(v) => settings.set("scoringSlides", v)} />
             <SoundsRow />
             <ToggleRow title="Odds" subtitle="Polymarket's live market and DraftKings' line on game pages" checked={s.odds} onChange={(v) => settings.set("odds", v)} />
@@ -258,7 +251,7 @@ function LeagueOrderRow({ league, onDragStart, onDragEnd, onKeyMove }: { league:
         type="button"
         className={styles.grip}
         aria-label={`Reorder ${league.name}`}
-        title="Drag to reorder"
+        title="Drag to reorder, or press ↑ or ↓"
         onPointerDown={(e) => controls.start(e)}
         onKeyDown={onKeyDown}
       >

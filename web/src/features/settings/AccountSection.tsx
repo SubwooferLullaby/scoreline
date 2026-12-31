@@ -1,10 +1,10 @@
 /**
  * Settings → Account: who you're signed in as, your passkeys (add, rename,
  * remove; the last way to sign in can't be removed), Sign Out, and Delete
- * Account behind a confirmation. Data and actions: state/account.ts.
+ * Account. Removing and deleting both ask first (`Confirm`). Data and actions: state/account.ts.
  * Hidden when nobody is signed in (the gate off, or the end-to-end harness).
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button, FormSection, GroupBox, Icon, Skeleton, formStyles } from "../../design/components";
 import { authErrorMessage } from "../../auth/passkeys";
 import { signInMethods, useAccount, useAccountActions, type Account, type AccountPasskey } from "../../state/account";
@@ -45,8 +45,10 @@ function AccountDetails({ account }: { readonly account: Account }) {
   const actions = useAccountActions();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [failedAt, setFailedAt] = useState<Action | null>(null);
   const [confirming, setConfirming] = useState(false);
   const errorID = useId();
+  const deleteID = useId();
   const lastMethod = signInMethods(account) <= 1;
 
   async function run(key: string, action: Action, work: () => Promise<void>) {
@@ -56,10 +58,18 @@ function AccountDetails({ account }: { readonly account: Account }) {
       await work();
     } catch (e) {
       setError(authErrorMessage(e, action));
+      setFailedAt(action);
     } finally {
       setBusy(null);
     }
   }
+
+  // Said under the group whose button it answers.
+  const failure = error ? (
+    <p id={errorID} className={styles.accountError} role="alert">
+      {error}
+    </p>
+  ) : null;
 
   return (
     <>
@@ -75,6 +85,7 @@ function AccountDetails({ account }: { readonly account: Account }) {
             </Button>
           </div>
         </GroupBox>
+        {failedAt === "sign-out" ? failure : null}
       </FormSection>
 
       <FormSection
@@ -96,49 +107,42 @@ function AccountDetails({ account }: { readonly account: Account }) {
           ))}
           <div className={formStyles.row}>
             <span style={{ flex: 1 }} className={formStyles.rowSubtitle}>
-              {account.passkeys.length === 0 ? "No passkeys yet." : account.passkeys.length === 1 ? "1 passkey" : `${account.passkeys.length} passkeys`}
+              {account.passkeys.length === 0 ? "No passkeys yet." : account.passkeys.length === 1 ? (lastMethod ? "1 passkey, your only way to sign in" : "1 passkey") : `${account.passkeys.length} passkeys`}
             </span>
             <Button disabled={busy !== null} onClick={() => void run("add", "add", actions.addPasskey)}>
               <Icon name="plusCircle" size={11} /> {busy === "add" ? "Adding…" : "Add a Passkey"}
             </Button>
           </div>
         </GroupBox>
-        {error ? (
-          <p id={errorID} className={styles.accountError} role="alert">
-            {error}
-          </p>
-        ) : null}
+        {failedAt !== "delete" && failedAt !== "sign-out" ? failure : null}
       </FormSection>
 
       <FormSection title="Delete Account" icon="warning">
         <GroupBox label="Delete Account">
           {confirming ? (
-            <div className={formStyles.row}>
-              <div className={formStyles.rowText}>
-                <span className={formStyles.rowTitle}>Delete your account?</span>
-                <span className={formStyles.rowSubtitle}>Your passkeys stop working here and your synced settings are erased. This can't be undone. This device keeps its own settings.</span>
-              </div>
-              <div className={styles.accountActions}>
-                <Button disabled={busy !== null} onClick={() => setConfirming(false)}>
-                  Cancel
-                </Button>
-                <Button className={styles.destructive} disabled={busy !== null} onClick={() => void run("delete", "delete", () => actions.deleteAccount(account))}>
-                  {busy === "delete" ? "Deleting…" : "Delete Account"}
-                </Button>
-              </div>
-            </div>
+            <Confirm
+              title="Delete your account?"
+              text="Your passkeys stop working here and your synced settings are erased. This can't be undone. This device keeps its own settings."
+              action={busy === "delete" ? "Deleting…" : "Delete Account"}
+              busy={busy !== null}
+              onCancel={() => {
+                setConfirming(false);
+                refocus(deleteID);
+              }}
+              onConfirm={() => void run("delete", "delete", () => actions.deleteAccount(account))}
+            />
           ) : (
             <div className={formStyles.row}>
-              <div className={formStyles.rowText}>
-                <span className={formStyles.rowTitle}>Delete Account</span>
-                <span className={formStyles.rowSubtitle}>Erases your account, passkeys and synced settings.</span>
-              </div>
-              <Button className={styles.destructive} disabled={busy !== null} onClick={() => setConfirming(true)}>
+              <span style={{ flex: 1 }} className={formStyles.rowSubtitle}>
+                Erases your account, passkeys and synced settings.
+              </span>
+              <Button id={deleteID} className={styles.destructive} disabled={busy !== null} onClick={() => setConfirming(true)}>
                 Delete Account…
               </Button>
             </div>
           )}
         </GroupBox>
+        {failedAt === "delete" ? failure : null}
       </FormSection>
     </>
   );
@@ -160,9 +164,11 @@ function PasskeyRow({
   readonly onRemove: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const fieldID = useId();
+  const removeID = useId();
   const name = passkey.name ?? "Passkey";
-  const subtitle = [passkey.createdAt ? `Added ${added.format(passkey.createdAt)}` : null, passkey.backedUp ? "Synced" : "This device only"].filter(Boolean).join(" · ");
+  const subtitle = [passkey.createdAt ? `Added ${added.format(passkey.createdAt)}` : null, passkey.backedUp ? "Synced" : "This device only"].filter(Boolean).join("\u00a0· ");
 
   function save(value: string) {
     setEditing(false);
@@ -170,8 +176,24 @@ function PasskeyRow({
     if (next && next !== passkey.name) void onRename(next);
   }
 
+  if (confirming) {
+    return (
+      <Confirm
+        title={`Remove “${name}”?`}
+        text="It stops signing you in to Scoreline. You can add a passkey again."
+        action={busy === `remove:${passkey.id}` ? "Removing…" : "Remove"}
+        busy={busy !== null}
+        onCancel={() => {
+          setConfirming(false);
+          refocus(removeID);
+        }}
+        onConfirm={() => void onRemove().then(() => setConfirming(false))}
+      />
+    );
+  }
+
   return (
-    <div className={formStyles.row}>
+    <div className={`${formStyles.row} ${styles.passkey}`}>
       <div className={formStyles.rowText}>
         {editing ? (
           <>
@@ -189,7 +211,12 @@ function PasskeyRow({
               onBlur={(e) => save(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.currentTarget.blur();
-                if (e.key === "Escape") setEditing(false);
+                if (e.key === "Escape") {
+                  // The field's own: not Back.
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setEditing(false);
+                }
               }}
             />
           </>
@@ -204,14 +231,59 @@ function PasskeyRow({
         </Button>
       )}
       <Button
+        id={removeID}
+        className={styles.destructive}
         disabled={busy !== null || lastMethod}
-        onClick={() => void onRemove()}
+        onClick={() => setConfirming(true)}
         aria-label={`Remove ${name}`}
         aria-describedby={describedBy}
         title={lastMethod ? "Add another passkey before removing this one: it's your only way to sign in." : undefined}
       >
-        {busy === `remove:${passkey.id}` ? "Removing…" : "Remove"}
+        Remove
       </Button>
+    </div>
+  );
+}
+
+/** Cancelled: the keys go back to the button that asked. */
+const refocus = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
+
+/** Asks before something that can't be taken back. Cancel has the keys (so Return can't delete), and Esc is Cancel. */
+function Confirm({ title, text, action, busy, onCancel, onConfirm }: { readonly title: string; readonly text: string; readonly action: ReactNode; readonly busy: boolean; readonly onCancel: () => void; readonly onConfirm: () => void }) {
+  const id = useId();
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => row.current?.querySelector("button")?.focus(), []);
+  return (
+    <div
+      ref={row}
+      role="alertdialog"
+      tabIndex={-1} // a click on its words keeps the keys here, so Esc still cancels
+      aria-labelledby={`${id}-t`}
+      aria-describedby={`${id}-s`}
+      className={styles.confirm}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || busy) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onCancel();
+      }}
+    >
+      <div className={formStyles.rowText}>
+        <span id={`${id}-t`} className={formStyles.rowTitle}>
+          {title}
+        </span>
+        <span id={`${id}-s`} className={formStyles.rowSubtitle}>
+          {text}
+        </span>
+      </div>
+      <div className={styles.confirmActions}>
+        <Button disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button tone="destructive" disabled={busy} onClick={onConfirm}>
+          {action}
+        </Button>
+      </div>
     </div>
   );
 }
