@@ -130,7 +130,7 @@
 }
 
 .item[data-active="true"] {
-  background: var(--accent);
+  background: var(--accent-selection);
   color: #fff;
 }
 
@@ -179,7 +179,7 @@
 
 @media (pointer: coarse) {
   .item {
-    min-height: calc(32 * var(--pt));
+    min-height: calc(38 * var(--pt));
   }
 }
 
