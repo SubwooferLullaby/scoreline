@@ -265,7 +265,8 @@
 }
 
 .track[data-replaying="true"] .now {
-  scale: 0.75;
+  /* In the transform: a separate `scale` would shrink the offset too, and move the dot. */
+  transform: translateX(calc(var(--end) * 100cqw)) scale(0.75);
 }
 
 .scrubScore {
