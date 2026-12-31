@@ -116,6 +116,8 @@ export interface SectionHeaderProps {
   readonly icon: IconName;
   readonly events: readonly ScoreEvent[];
   readonly collapsed: boolean;
+  /** Its games haven't arrived: collapsed, the preview's line is held. */
+  readonly pending?: boolean;
   readonly toggling: Toggling;
   readonly onToggle: (id: string, viaKeyboard: boolean) => void;
   /** Crests the preview shows before "N more". */
@@ -132,7 +134,7 @@ export interface SectionHeaderProps {
  * A section's (or tier's) header: the small caps label with its glyph and
  * a chevron. Collapsed, a preview hints at what's inside.
  */
-export function SectionHeader({ id, title, icon, events, collapsed, toggling, onToggle, maxLogos = 7, accessory, controls, menu, link }: SectionHeaderProps) {
+export function SectionHeader({ id, title, icon, events, collapsed, pending = false, toggling, onToggle, maxLogos = 7, accessory, controls, menu, link }: SectionHeaderProps) {
   const linking = toggling.id === id;
   const press = useRef<number | undefined>(undefined);
   const swallow = useRef(false);
@@ -213,6 +215,8 @@ export function SectionHeader({ id, title, icon, events, collapsed, toggling, on
             <CollapsedPreview sectionID={id} events={events} maxLogos={maxLogos} linking={linking} revealSummary={linking} />
             <span className="visually-hidden">, {spokenPreview(events, Date.now())}</span>
           </>
+        ) : collapsed && pending ? (
+          <span className={styles.preview} />
         ) : null}
       </button>
       {menu ? (

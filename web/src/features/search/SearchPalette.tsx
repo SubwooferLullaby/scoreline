@@ -292,7 +292,7 @@ export default function SearchPalette() {
               </div>
             );
           })}
-          {typed && flat.length > 0 && index.rostersLoading > 0 && !parent ? <div className={styles.pending}>Reading every roster: more players may appear.</div> : null}
+          {typed && flat.length > 0 && (index.indexing || index.rostersLoading > 0) && !parent ? <div className={styles.pending}>{index.indexing ? "Still reading every team and roster: more may appear." : "Reading every roster: more players may appear."}</div> : null}
           {flat.length === 0 ? <NoResults query={typed} scope={scope} indexing={index.indexing || index.rostersLoading > 0 || remote.isFetching} onAll={() => setScope("all")} parent={parent} /> : null}
         </div>
         <div className={styles.footer} aria-hidden="true">

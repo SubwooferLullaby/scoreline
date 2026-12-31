@@ -26,8 +26,27 @@
   grid-auto-rows: var(--tile-small);
 }
 
-.span {
+.span,
+.lone {
   grid-column: 1 / -1;
+}
+
+/* Across the row, a small tile keeps its face-off together, as a large one does. */
+.lone .smallFaceoff {
+  width: 100%;
+  max-width: calc(200 * var(--pt));
+  margin: 0 auto;
+}
+
+/* A little more air under a tier's title than a row needs: tiles have edges. */
+.tiles {
+  padding-top: calc(3 * var(--pt));
+}
+
+/* A tile's place, held until the leagues answer. */
+.heldTile {
+  border-radius: var(--radius-tile);
+  background: var(--fill-surface);
 }
 
 /* MARK: Tile surface (plain, not glass: glass never stacks on glass) */
@@ -295,6 +314,9 @@
 
 /* One line under a large tile: the situation, last goal, last play. */
 .detail {
+  display: block;
+  /* Holds its line when there's nothing to say yet, so strips line up from tile to tile. */
+  min-height: 1.3em;
   font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);

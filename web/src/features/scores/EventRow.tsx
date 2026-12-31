@@ -82,6 +82,7 @@ function EventRowView({ event, keyboard, selected, detail, stale, revealDelay, t
     <Link
       to={eventHref(event)}
       className={styles.row}
+      data-kind={event.content.kind}
       data-nav-id={event.id}
       data-keyboard={keyboard}
       aria-current={selected ? "page" : undefined}
@@ -98,12 +99,12 @@ function EventRowView({ event, keyboard, selected, detail, stale, revealDelay, t
           </>
         ) : (
           <span className={reveal?.className} style={reveal?.style}>
-            <span className={styles.fieldTitle} style={{ display: "block" }}>
+            <span className={styles.fieldTitle}>
               {event.content.title}
             </span>
             {/* With a lane, the summary moves into it. */}
             {event.content.summary && !lane ? (
-              <span className={styles.fieldSummary} style={{ display: "block", marginTop: "calc(4 * var(--pt))" }}>
+              <span className={styles.fieldSummary}>
                 {event.content.summary}
               </span>
             ) : null}
@@ -244,7 +245,7 @@ function DetailLane({ event, reveal }: { event: ScoreEvent; reveal: { className:
 function RowStatus({ event, stale }: { event: ScoreEvent; stale: boolean }) {
   switch (event.state) {
     case "live":
-      return <LiveStatus clock={event.clock} fallback={event.detail ?? "Live"} animated={!stale} />;
+      return <LiveStatus clock={event.clock} fallback={event.detail ?? "Live"} animated={!stale} className={styles.live} />;
     case "final":
       return <span className={styles.final}>{event.detail ?? "Final"}</span>;
     case "scheduled":
