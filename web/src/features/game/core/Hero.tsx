@@ -100,8 +100,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
 
   const live = event.state === "live";
   const match = event.content.kind === "match" ? event.content : null;
-  const glyphs = (s: Side) => (possession === s ? 1 : 0) + (trophy === s ? 1 : 0);
-  const nameExtras = match ? Math.max(heroNameExtras(match.top, glyphs("top")), heroNameExtras(match.bottom, glyphs("bottom"))) : 0;
+  const nameExtras = match ? Math.max(heroNameExtras(match.top), heroNameExtras(match.bottom)) : 0;
   const [nameColumn, nameSize] = useHeroNameSize(match ? [match.top.name, match.bottom.name] : [], nameExtras);
   const card =
     event.content.kind === "match" && palette ? (
@@ -109,7 +108,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
         <h1 className="visually-hidden">{spoken}</h1>
         {caption ? <p className={styles.caption}>{caption}</p> : null}
         <div className={styles.scoreboard}>
-          <TeamColumn event={event} c={event.content.top} size={nameSize} columnRef={nameColumn} color={(identity ?? palette).top} hasBall={possession === "top"} inAir={possessionInAir} trophy={trophy === "top" ? beats.trophies : null} />
+          <TeamColumn event={event} side="top" c={event.content.top} size={nameSize} columnRef={nameColumn} color={(identity ?? palette).top} hasBall={possession === "top"} inAir={possessionInAir} trophy={trophy === "top" ? beats.trophies : null} />
           <div className={styles.center}>
             {scores.top != null || scores.bottom != null ? (
               <span className={styles.score}>
@@ -121,7 +120,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
             <HeroStatus event={event} clock={clock ?? event.clock} stale={staleSince != null} fallback={clockFallback} second={liveSecond ?? null} ticking={surface === "hero"} chip={chip} stoppage={stoppage} behind={behind} />
             {note ? <span className={styles.note}>{note}</span> : null}
           </div>
-          <TeamColumn event={event} c={event.content.bottom} size={nameSize} color={(identity ?? palette).bottom} hasBall={possession === "bottom"} inAir={possessionInAir} trophy={trophy === "bottom" ? beats.trophies : null} />
+          <TeamColumn event={event} side="bottom" c={event.content.bottom} size={nameSize} color={(identity ?? palette).bottom} hasBall={possession === "bottom"} inAir={possessionInAir} trophy={trophy === "bottom" ? beats.trophies : null} />
         </div>
       </div>
     ) : event.content.kind === "field" ? (
@@ -243,11 +242,11 @@ function Trophy({ bounces }: { bounces: number }) {
 
 /**
  * The name's size (DetailView.swift `HeroName`): the largest step at which the
- * longest word of either name fits the column beside what shares its line, so
- * both names step down together and a long ranked name keeps its star beside
- * it rather than breaking mid-word. The web's 13 first, then the Mac's steps.
+ * longest word of either name fits the column beside its rank, so both names
+ * step down together rather than one breaking mid-word. The web's 13 first,
+ * then the Mac's steps, down to the type's floor.
  */
-const HERO_NAME_SIZES = [13, 12, 11.5, 11, 10.5] as const;
+const HERO_NAME_SIZES = [13, 12, 11.5, 11, 10.5, 10, 9.5] as const;
 
 /** The largest size whose longest word fits `room` points (the smallest if none does). (pure) */
 function heroNameSize(longestWords: readonly number[], room: number): number {
@@ -255,9 +254,9 @@ function heroNameSize(longestWords: readonly number[], room: number): number {
   return HERO_NAME_SIZES[HERO_NAME_SIZES.length - 1]!;
 }
 
-/** What else shares a name's line, in points: the rank and its gap, each glyph (ball, trophy) with its gap, the follow star (its button's 10pt footprint and gap), the line's padding. */
-function heroNameExtras(c: Competitor, glyphs: number): number {
-  return (c.rank != null ? textWidth(String(c.rank), 10, 600) + 3 : 0) + glyphs * 11 + (c.id != null ? 13 : 0) + 8;
+/** What else shares a name's line, in points: the rank and its gap, the line's padding. */
+function heroNameExtras(c: Competitor): number {
+  return (c.rank != null ? textWidth(String(c.rank), 10, 600) + 3 : 0) + 4;
 }
 
 /**
@@ -283,7 +282,13 @@ function useHeroNameSize(names: readonly string[], extras: number): [RefObject<H
   return [ref, size];
 }
 
-function TeamColumn({ event, c, size, columnRef, color, hasBall, inAir = false, trophy = null }: { event: ScoreEvent; c: Competitor; size: number; columnRef?: RefObject<HTMLDivElement | null>; color: string; hasBall: boolean; inAir?: boolean; trophy?: number | null }) {
+/**
+ * A side of the scoreboard, centered on its crest. The marks flank the crest,
+ * mirrored about the score: the ball (or the winner's trophy) on the score's
+ * side, the follow star on the outside, so the name under it stays centered
+ * and has the column to itself.
+ */
+function TeamColumn({ event, side, c, size, columnRef, color, hasBall, inAir = false, trophy = null }: { event: ScoreEvent; side: Side; c: Competitor; size: number; columnRef?: RefObject<HTMLDivElement | null>; color: string; hasBall: boolean; inAir?: boolean; trophy?: number | null }) {
   const following = useIsFollowing(c.id);
   const glow = color === NEUTRAL ? "var(--viz-neutral)" : color;
   const g = (pct: number) => `color-mix(in srgb, ${glow} ${pct}%, transparent)`;
@@ -293,10 +298,28 @@ function TeamColumn({ event, c, size, columnRef, color, hasBall, inAir = false, 
     </span>
   );
   return (
-    <div className={styles.team} ref={columnRef}>
+    <div className={styles.team} data-side={side} ref={columnRef}>
       <span className={styles.crest}>
         <span className={styles.glow} style={{ background: `radial-gradient(circle, ${g(35)} 0%, ${g(33)} 25%, ${g(17)} 34%, ${g(5)} 42%, transparent 50%)` }} aria-hidden="true" />
-        <TeamLogo url={c.logo} size={34} />
+        <TeamLogo url={c.logo} size={44} className={styles.logo} />
+        {hasBall || trophy != null ? (
+          <span className={styles.mark}>
+            {hasBall ? <Icon name={event.ref?.kind === "espn" && event.ref.sport === "basketball" ? "basketball" : "football"} size={9} className={styles.ball} label={inAir ? "Shot in the air" : "Has the ball"} style={{ opacity: inAir ? 0.55 : 1, transition: "opacity var(--dur-fade) var(--ease-out)" }} /> : null}
+            {trophy != null ? <Trophy bounces={trophy} /> : null}
+          </span>
+        ) : null}
+        {c.id ? (
+          <button
+            type="button"
+            className={styles.follow}
+            aria-pressed={following}
+            aria-label={following ? `Unfollow ${c.name}` : `Follow ${c.name}`}
+            title={following ? `Unfollow ${c.name}` : `Follow ${c.name}`}
+            onClick={() => settings.toggleFollow({ id: c.id!, name: c.name, logo: c.logo })}
+          >
+            <Icon name={following ? "star" : "starOutline"} size={11} />
+          </button>
+        ) : null}
       </span>
       <span className={styles.nameLine}>
         {c.rank != null ? <span className={styles.rank}>{c.rank}</span> : null}
@@ -308,20 +331,6 @@ function TeamColumn({ event, c, size, columnRef, color, hasBall, inAir = false, 
         ) : (
           name
         )}
-        {hasBall ? <Icon name={event.ref?.kind === "espn" && event.ref.sport === "basketball" ? "basketball" : "football"} size={8} className={styles.ball} label={inAir ? "Shot in the air" : "Has the ball"} style={{ opacity: inAir ? 0.55 : 1, transition: "opacity var(--dur-fade) var(--ease-out)" }} /> : null}
-        {trophy != null ? <Trophy bounces={trophy} /> : null}
-        {c.id ? (
-          <button
-            type="button"
-            className={styles.follow}
-            aria-pressed={following}
-            aria-label={following ? `Unfollow ${c.name}` : `Follow ${c.name}`}
-            title={following ? `Unfollow ${c.name}` : `Follow ${c.name}`}
-            onClick={() => settings.toggleFollow({ id: c.id!, name: c.name, logo: c.logo })}
-          >
-            <Icon name={following ? "star" : "starOutline"} size={9} />
-          </button>
-        ) : null}
       </span>
       {c.record ? <span className={styles.record}>{[enDash(c.record), c.conferenceRecord ? `${enDash(c.conferenceRecord)} conf` : null].filter(Boolean).join(" · ")}</span> : null}
     </div>

@@ -152,9 +152,9 @@ for (const size of WIDTHS) {
 }
 
 /**
- * The college hero at 390: a long ranked name keeps the rank and the follow
- * star on its line, the name giving way to two lines at most (the Mac's
- * HStack, `lineLimit(2)`), never the star wrapping under it. The recorded
+ * The college hero at 390: a long ranked name keeps the rank on its line and
+ * gives way to two lines at most (the Mac's `lineLimit(2)`), centered under
+ * its crest; the follow star sits beside the crest, clear of the name. The recorded
  * college final's summary, its teams renamed to the longest ranked names.
  */
 test.describe("390 college hero names", () => {
@@ -170,7 +170,7 @@ test.describe("390 college hero names", () => {
     Object.assign(c.team, { location: name, shortDisplayName: name, displayName: name });
   });
 
-  test("a long ranked name keeps its star beside it", async ({ page }) => {
+  test("a long ranked name is centered under its crest, its star beside the crest", async ({ page }) => {
     const errors = watchErrors(page);
     await page.route("**/api/site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=401856732**", (route) => route.fulfill({ json: summary }));
     await page.goto("/game/espn-401856732?league=college-football");
@@ -178,17 +178,22 @@ test.describe("390 college hero names", () => {
     for (const [name, rank] of names) {
       const star = hero.getByRole("button", { name: `Follow ${name}` });
       await expect(star).toBeVisible({ timeout: 20_000 });
-      const line = star.locator("xpath=..");
+      const team = star.locator("xpath=ancestor::*[contains(@class, '_team_')][1]");
+      const line = team.locator('[class*="_nameLine_"]');
       await expect(line).toContainText(`${rank}`);
       const box = (await line.boundingBox())!;
       // The star itself (its button is a larger target over a smaller footprint).
       const s = (await star.locator("svg").boundingBox())!;
       const label = line.locator('[class*="_name_"]');
       const text = (await label.boundingBox())!;
-      // The star sits beside the name, inside its line: not on a line of its own below it.
-      expect(s.x).toBeGreaterThanOrEqual(text.x + text.width - 1);
-      expect(s.y + s.height / 2).toBeGreaterThan(text.y);
-      expect(s.y + s.height / 2).toBeLessThan(text.y + text.height);
+      // The star is level with the crest and clear of it and of the name; the name's line is centered under the crest.
+      const crest = (await team.locator('[class*="_logo_"]').boundingBox())!;
+      expect(Math.abs(s.y + s.height / 2 - (crest.y + crest.height / 2))).toBeLessThan(1.5);
+      expect(s.x + s.width <= crest.x || s.x >= crest.x + crest.width).toBe(true);
+      expect(s.y + s.height).toBeLessThanOrEqual(text.y);
+      expect(s.x).toBeGreaterThanOrEqual(0);
+      expect(s.x + s.width).toBeLessThanOrEqual(390);
+      expect(Math.abs(box.x + box.width / 2 - (crest.x + crest.width / 2))).toBeLessThan(1.5);
       // Two lines of the name at most, and nothing outside the hero.
       const lineHeight = parseFloat(await label.evaluate((e) => getComputedStyle(e).lineHeight));
       expect(text.height).toBeLessThanOrEqual(2 * lineHeight + 1);

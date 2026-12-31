@@ -16,11 +16,11 @@
   mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.75) 45%, rgb(0 0 0 / 0.25) 75%, transparent 100%);
 }
 
-/* A pane much wider than the page: the wash stays behind the card, its sides fading out. */
-@container game (min-width: 70rem) {
+/* A pane much wider than the page: the wash stays behind the card, its sides fading out past it. */
+@container game (min-width: 108rem) {
   .wash {
     left: 50%;
-    width: calc(980 * var(--pt));
+    width: calc(1400 * var(--pt));
     transform: translateX(-50%);
     -webkit-mask-image:
       linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.75) 45%, rgb(0 0 0 / 0.25) 75%, transparent 100%),
@@ -93,7 +93,7 @@
   width: 100%;
 }
 
-/* Capped, so on a wide pane the scoreboard stays one tight, centered group. */
+/* Capped, so on a wide pane the scoreboard stays one centered group. */
 .team {
   display: flex;
   flex-direction: column;
@@ -110,7 +110,13 @@
   display: grid;
   place-items: center;
   width: calc(70 * var(--pt));
-  height: calc(34 * var(--pt));
+  height: var(--logo-hero);
+}
+
+/* The crest is asked for at its wide size and drawn at the page's. */
+.logo {
+  width: var(--logo-hero) !important;
+  height: var(--logo-hero) !important;
 }
 
 .glow {
@@ -124,11 +130,7 @@
   pointer-events: none;
 }
 
-/*
- * One line, as the Mac's HStack: the rank, the name, then the ball, the trophy and the star.
- * Only the name gives way (two lines at most), so the star never wraps onto a line of its own
- * under a long ranked name ("21 South Carolina" at 390).
- */
+/* The rank, then the name, which gives way (two lines at most). */
 .nameLine {
   display: flex;
   align-items: baseline;
@@ -136,7 +138,7 @@
   flex-wrap: nowrap;
   gap: calc(3 * var(--pt));
   max-width: 100%;
-  padding: 0 calc(4 * var(--pt));
+  padding: 0 calc(2 * var(--pt));
   text-align: center;
 }
 
@@ -168,23 +170,35 @@
   color: var(--label-secondary);
 }
 
+/* Beside the crest: the ball or the trophy toward the score, the star outside. */
+.mark,
+.follow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: calc(20 * var(--pt));
+  height: calc(20 * var(--pt));
+  margin-top: calc(-10 * var(--pt));
+}
+
+.team[data-side="top"] .mark,
+.team[data-side="bottom"] .follow {
+  left: calc(50% + var(--logo-hero) / 2 + 2 * var(--pt));
+}
+
+.team[data-side="top"] .follow,
+.team[data-side="bottom"] .mark {
+  right: calc(50% + var(--logo-hero) / 2 + 2 * var(--pt));
+}
+
 .ball {
-  flex-shrink: 0;
   color: var(--label-secondary);
-  align-self: center;
 }
 
 .follow {
-  flex-shrink: 0;
-  display: inline-grid;
-  place-items: center;
-  width: calc(18 * var(--pt));
-  height: calc(18 * var(--pt));
-  /* An 18pt target over a 10pt footprint: the 9pt star takes no more of the name's line than it needs. */
-  margin: calc(-3 * var(--pt)) calc(-4 * var(--pt));
   border-radius: 50%;
   color: var(--label-tertiary);
-  align-self: center;
   transition:
     transform var(--dur-press) var(--ease-out),
     color var(--dur-fade) var(--ease-out);
@@ -192,6 +206,15 @@
 
 .follow[aria-pressed="true"] {
   color: var(--star);
+}
+
+/* A finger's target, growing outward from the crest. */
+@media (pointer: coarse) {
+  .follow::after {
+    content: "";
+    position: absolute;
+    inset: calc(-10 * var(--pt)) calc(-9 * var(--pt));
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -247,6 +270,12 @@
   gap: calc(1 * var(--pt));
   font-size: var(--text-callout);
   text-align: center;
+}
+
+/* Under a score, the status takes the score's width and never sets it: a chip that doesn't fit beside the clock goes under it, and the teams stay put. */
+.score + .status {
+  width: 0;
+  min-width: 100%;
 }
 
 .statusSecond {
@@ -449,7 +478,9 @@
 .liveLine {
   display: inline-flex;
   align-items: center;
-  gap: calc(4 * var(--pt));
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--pt)) calc(4 * var(--pt));
 }
 
 .chip {
@@ -489,5 +520,43 @@
     from {
       opacity: 0;
     }
+  }
+}
+
+/* The split page (680pt up): the card is wide, so the scoreboard grows and opens out to fill it. */
+@container game (min-width: 52.3rem) {
+  .hero {
+    --logo-hero: calc(44 * var(--pt));
+    padding-block: calc(16 * var(--pt));
+  }
+
+  .team {
+    max-width: calc(300 * var(--pt));
+  }
+
+  .center {
+    min-width: calc(150 * var(--pt));
+  }
+
+  .name {
+    font-size: calc(15 * var(--pt));
+  }
+
+  .score {
+    font-size: calc(38 * var(--pt));
+  }
+}
+
+/* A phone: three-digit scores leave the names their room. */
+@container game (max-width: 30rem) {
+  .score {
+    gap: calc(6 * var(--pt));
+  }
+}
+
+/* The narrowest phones: the score gives way before a name breaks. */
+@container game (max-width: 23rem) {
+  .score {
+    font-size: calc(24 * var(--pt));
   }
 }
