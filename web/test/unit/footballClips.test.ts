@@ -13,8 +13,9 @@
 import { describe, expect, it } from "vitest";
 import { at, type JSONValue } from "../../src/data/json";
 import type { FootballTeams } from "../../src/data/liveFeeds/football";
-import { GridPlanner, GridSequencer, GridSport, GridWorld, gridFacts, type GridFacts, type GridPlay } from "../../src/data/theater/footballClips";
-import { parse } from "../../src/data/theater/footballScene";
+import { GridClip, GridPlanner, GridSequencer, GridSport, GridWorld, gridFacts, type GridFacts, type GridPlay } from "../../src/data/theater/footballClips";
+import { FootballScene, parse } from "../../src/data/theater/footballScene";
+import { FootballScript } from "../../src/data/theater/footballScript";
 import { FOOTBALL_AHEAD as AHEAD, footballArrivals, summaryPlays } from "../../src/data/theater/replayFootball";
 import { MotionLimits, v2 } from "../../src/data/theater/theaterEngine";
 import type { TimelinePlay } from "../../src/data/theater/theaterSource";
@@ -38,6 +39,22 @@ describe("the field as the world", () => {
       expect(back.frame.x).toBeCloseTo(frame.x, 9);
       expect(back.frame.y).toBeCloseTo(frame.y, 9);
       expect(back.frame.span).toBeCloseTo(frame.span, 9);
+    }
+  });
+
+  it("a kick is at the end its team attacks, though its camera squares up behind the posts either way", () => {
+    for (const type of ["fieldGoal", "extraPoint"] as const) {
+      for (const [yaw, y] of [
+        [Math.PI / 6, 255],
+        [-Math.PI / 6, 45],
+      ] as const) {
+        const scene = new FootballScene("kick", { type, good: true }, "top", 85, 85);
+        const clip = new GridClip(FootballScript.play(scene, yaw), scene, null, "top");
+        const ball = clip.ball(0);
+        expect(ball?.kind === "free" ? ball.at.y : null).toBeCloseTo(y, 6);
+        // Square on: no yaw but the half turn to the other end.
+        expect(Math.cos(clip.camera(0).w)).toBeCloseTo(yaw > 0 ? 1 : -1, 9);
+      }
     }
   });
 });

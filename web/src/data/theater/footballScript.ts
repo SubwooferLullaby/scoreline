@@ -309,6 +309,8 @@ export class FootballScript {
   shots: Shot[] = [];
   camera = new CameraPath({ x: 0, y: 60, span: 80 });
   yaw = Gridiron.yaw;
+  /** The yaw that says which end the play attacks, when the camera's squared up behind the posts for a kick (yaw 0 doesn't say); null: `yaw` does. */
+  facing: number | null = null;
   /** The ball is put away from here (a kick that's through the posts). */
   ballGone = Infinity;
   /** Each player's motion through the replay (his heading, stride and footfalls), measured once: by player. */
@@ -1290,8 +1292,10 @@ export class Builder {
   build(pace: number = FootballScript.actionPace): void {
     const scene = this.scene;
     if (!scene) return;
-    if (scene.kind.type === "fieldGoal") this.script.yaw = 0;
-    if (scene.kind.type === "extraPoint") this.script.yaw = 0;
+    if (scene.kind.type === "fieldGoal" || scene.kind.type === "extraPoint") {
+      this.script.facing = this.script.yaw;
+      this.script.yaw = 0;
+    }
     // A foul before the snap (a false start, a delay): the ball is never snapped, whatever college logs after it.
     const stopped = this.ruling?.flags.some((f) => f.timing === "beforeSnap" && f.status === "accepted") === true;
     switch (stopped ? "penalty" : scene.kind.type) {
