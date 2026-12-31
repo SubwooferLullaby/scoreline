@@ -34,9 +34,12 @@ function plotSize(widthPt: number): { width: number; height: number } {
 /** The result column fits its longest word ("Swinging") from the first pitch, so nothing moves when one arrives. */
 const RESULT_WIDTH = Math.max(...["Swinging", "Foul tip", "In play"].map((w) => textWidth(w, 10)));
 
-/** The longest of a pitch's names that fits `room` (StrikeZoneView.name). */
-function fittedName(names: readonly string[], room: number): string {
-  return names.find((n) => textWidth(n, 11, 600) <= room) ?? names[names.length - 1]!;
+/** Which of a pitch's names the list uses: MLB's full name, the short one, or Statcast's code. */
+type NameLevel = 0 | 1 | 2;
+
+/** The longest kind of name that fits `room` for every pitch, so the column never mixes "Sinker" with "FF". */
+function nameLevel(pitches: readonly Pitch[], room: number): NameLevel {
+  return ([0, 1] as const).find((level) => pitches.every((p) => textWidth(pitchNames(p)[level], 11, 600) <= room)) ?? 2;
 }
 
 export const StrikeZone = memo(function StrikeZone({ pitches, width }: { pitches: readonly Pitch[]; width: number }) {
@@ -77,7 +80,8 @@ export const StrikeZone = memo(function StrikeZone({ pitches, width }: { pitches
   const [room, setRoom] = useState(Infinity);
   const fixed = useMemo(() => {
     const speed = Math.max(0, ...pitches.map((p) => (p.mph != null ? textWidth(String(p.mph), 11) : 0)));
-    return 10 + 16 + 2 + RESULT_WIDTH + 5 * 6 + speed;
+    // The mark, the number, a point to spare each side, then four gaps and the row's own padding.
+    return 10 + 16 + 2 + RESULT_WIDTH + 6 * 6 + speed;
   }, [pitches]);
   useLayoutEffect(() => {
     const el = list.current;
@@ -92,6 +96,8 @@ export const StrikeZone = memo(function StrikeZone({ pitches, width }: { pitches
     observer.observe(el);
     return () => observer.disconnect();
   }, [fixed]);
+
+  const named = useMemo(() => nameLevel(pitches, room), [pitches, room]);
 
   // The lines stop short of the latest and the focused pitch.
   const clear = [latest, focused].filter((id, i, a): id is string => id != null && a.indexOf(id) === i).flatMap((id) => {
@@ -155,7 +161,7 @@ export const StrikeZone = memo(function StrikeZone({ pitches, width }: { pitches
       </VizWell>
       <div className={styles.list} ref={list}>
         {[...pitches].reverse().map((p) => (
-          <PitchRow key={p.id} pitch={p} latest={p.id === latest} room={room} />
+          <PitchRow key={p.id} pitch={p} latest={p.id === latest} named={named} />
         ))}
         {pitches.length === 0 ? <p className={styles.waiting}>Waiting for the first pitch</p> : null}
       </div>
@@ -163,7 +169,7 @@ export const StrikeZone = memo(function StrikeZone({ pitches, width }: { pitches
   );
 });
 
-function PitchRow({ pitch, latest, room }: { pitch: Pitch; latest: boolean; room: number }) {
+function PitchRow({ pitch, latest, named }: { pitch: Pitch; latest: boolean; named: NameLevel }) {
   const row = useLinkedRow({ play: pitch.id }, { pinnable: true });
   const lit = useFocus((f) => f?.play === pitch.id);
   const names = pitchNames(pitch);
@@ -172,7 +178,7 @@ function PitchRow({ pitch, latest, room }: { pitch: Pitch; latest: boolean; room
       <span className={styles.rowMark} data-result={pitch.result} />
       <span className={styles.rowNumber}>{pitch.number}</span>
       <span className={styles.rowName} title={names[0]}>
-        {fittedName(names, room)}
+        {names[named]}
       </span>
       <span className={styles.rowSpeed}>{pitch.mph ?? ""}</span>
       <span className={styles.rowResult} style={{ width: `calc(${RESULT_WIDTH} * var(--pt))` }}>

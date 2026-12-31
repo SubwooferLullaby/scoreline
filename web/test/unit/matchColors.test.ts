@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { coloredEvent, EMPTY_DETAIL, parseESPNDetail, type GameDetail } from "../../src/data/gameDetail";
-import { CHARCOAL, APART, eventColors, matchColors, matchPalette, WHITE, type MatchColors, type TeamKit } from "../../src/data/matchColors";
-import { dress } from "../../src/data/mlb/theaterTeams";
+import { CHARCOAL, APART, eventColors, kitRim, matchColors, matchPalette, WHITE, type MatchColors, type TeamKit } from "../../src/data/matchColors";
+import { dress, referee, umpire } from "../../src/data/mlb/theaterTeams";
 import type { Competitor, ScoreEvent, Side } from "../../src/data/models";
-import { chroma, hue, labDistance, NEUTRAL, oklabFromHex, type Scheme } from "../../src/data/teamColors";
+import { chroma, hue, labDistance, NEUTRAL, oklabFromHex, wornLab, type Scheme } from "../../src/data/teamColors";
 import { theaterLabels } from "../../src/data/theater/theaterNames";
 import { replayKits, type ReplayContext } from "../../src/data/replays";
 import { noteDetail } from "../../src/state/logoColors";
@@ -109,6 +109,45 @@ describe("match colors", () => {
     expect(navies.bottom.wear).toBe("own");
     const golds = matchColors(kit("fdb827"), kit("ffc52f"));
     expect(golds.top.color).toBe(CHARCOAL);
+  });
+});
+
+describe("figures against the field", () => {
+  /** The grass as it's drawn on each page, its lighter and darker stripes. */
+  const FIELD = { dark: ["#19271c", "#243227"], light: ["#adc0b3", "#bacbbf"] } as const;
+  /** How far the shirt, or the rim round it, stands from the grass (OKLab, the nearer stripe). */
+  const clearance = (u: { jersey: string; piping: string | null }, scheme: Scheme) => {
+    const from = (hex: string) => Math.min(...FIELD[scheme].map((f) => labDistance(oklabFromHex(hex.slice(0, 7))!, oklabFromHex(f)!)));
+    return Math.max(from(u.jersey), u.piping ? from(u.piping) : 0);
+  };
+  const CLEAR = 0.17;
+
+  // Black, the Texans' and the Seahawks' near-blacks, navies, silver, white, yellow, sky blue.
+  const shirts = ["000000", "03202f", "002a5c", "0b1c3a", "3d3d3d", "777777", "999999", "a5acaf", "c4ced4", "ffffff", "ffd520", "6cabdd", "e31837"];
+
+  for (const scheme of SCHEMES) {
+    it(`${scheme}: any shirt, or its rim, stands out from the field, home or away`, () => {
+      for (const home of shirts) {
+        for (const away of shirts) {
+          const dressed = dress(matchColors(kit(away), kit(home)), scheme);
+          expect(clearance(dressed.bottom, scheme), `${home} at home`).toBeGreaterThan(CLEAR);
+          expect(clearance(dressed.top, scheme), `${away} at ${home}`).toBeGreaterThan(CLEAR);
+        }
+      }
+    });
+    it(`${scheme}: so do the umpire and the referee`, () => {
+      expect(clearance(umpire(scheme), scheme)).toBeGreaterThan(CLEAR);
+      expect(clearance(referee(["#fad61a", "#db2933", "#009e99"], scheme), scheme)).toBeGreaterThan(CLEAR);
+    });
+  }
+
+  it("a rim only where the shirt needs one: black on dark, white on light", () => {
+    const rim = (hex: string, scheme: Scheme) => kitRim(wornLab(oklabFromHex(hex)!, scheme), scheme);
+    expect(rim("000000", "dark")).not.toBeNull();
+    expect(rim("000000", "light")).toBeNull();
+    expect(rim("ffffff", "light")).not.toBeNull();
+    expect(rim("ffffff", "dark")).toBeNull();
+    expect(rim("002a5c", "dark")).toBeNull(); // a navy lifts by itself
   });
 });
 
