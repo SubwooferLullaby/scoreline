@@ -71,7 +71,7 @@ describe("CS2 (bo3.gg)", () => {
     expect(abbreviate("G2")).toBe("G2");
     expect(abbreviate("FaZe")).toBe("FaZe");
     expect(abbreviate("MOUZ")).toBe("MOUZ");
-    expect(abbreviate("Natus Vincere")).toBe("NV");
+    expect(abbreviate("Natus Vincere")).toBe("NAVI");
     expect(abbreviate("The MongolZ")).toBe("MON");
     expect(abbreviate("Team Spirit")).toBe("SPI");
     expect(abbreviate("🐺 Wolves Esports")).toBe("WOL");

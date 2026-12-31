@@ -72,9 +72,10 @@ export function parseMatchLists(pages: readonly JSONValue[]): ScoreEvent[] {
 
 /**
  * A short name for tight spaces: "G2", "FaZe" and "MOUZ" stay; "Natus
- * Vincere" → "NV"; "The MongolZ" → "MON"; "Team Spirit" → "SPI".
+ * Vincere" → "NAVI", its own tag; "The MongolZ" → "MON"; "Team Spirit" → "SPI".
  */
 export function abbreviate(name: string): string {
+  if (name === "Natus Vincere") return "NAVI";
   const filler = new Set(["the", "team", "esports", "gaming", "club", "cs", "cs2", "academy"]);
   // Words, not decoration: "🐺 Wolves Esports" is "WOL", never "🐺W".
   const words = name.split(/[ .]/).filter((w) => /^[\p{L}\p{N}]/u.test(w));
