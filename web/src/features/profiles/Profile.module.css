@@ -270,11 +270,16 @@
   min-width: 0;
 }
 
+/* A long name takes a second line before it's cut. */
 .heroName {
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   font-size: var(--text-headline);
   font-weight: 600;
   line-height: 1.2;
@@ -332,8 +337,14 @@
   padding: calc(4 * var(--pt)) 0;
 }
 
+.held {
+  visibility: hidden;
+}
+
+/* Sits in the line it stands for, which keeps that line's own height. */
 .heroSkeleton {
-  margin: calc(3 * var(--pt)) 0;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .rankUp {
@@ -488,7 +499,9 @@
   color: var(--label-secondary);
 }
 
+/* Every way to the rest of a list sits the same 9pt or so under it, however its rows end. */
 .more {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: calc(3 * var(--pt));
@@ -505,6 +518,37 @@
   .more:hover {
     color: var(--label);
   }
+}
+
+/* Touch: a finger tall, without moving what's around it. */
+@media (pointer: coarse) {
+  .more::after,
+  .sectionEnd > *::after {
+    content: "";
+    position: absolute;
+    inset: calc(-9 * var(--pt)) calc(-8 * var(--pt));
+  }
+}
+
+.sectionEnd {
+  padding-top: calc(3 * var(--pt));
+}
+
+.sectionEnd > * {
+  position: relative;
+}
+
+.chips + .more {
+  padding-top: calc(9 * var(--pt));
+}
+
+.transactions > .more {
+  align-self: flex-start;
+  margin-top: calc(-3 * var(--pt));
+}
+
+.moreAlone .more {
+  padding-top: 0;
 }
 
 .more:active {
@@ -611,7 +655,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(12 * var(--pt));
-  padding: calc(14 * var(--pt)) 0;
+  padding: calc(18 * var(--pt)) var(--gutter);
 }
 
 .skeletonRow {
@@ -655,7 +699,17 @@
   color: var(--label-secondary);
 }
 
+.rosterSub {
+  display: flex;
+  align-items: baseline;
+  gap: calc(7 * var(--pt));
+  min-width: 0;
+}
+
 .status {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--label);
 }
@@ -746,7 +800,8 @@
 .twoUp {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 calc(20 * var(--pt));
+  /* The page's columns: a gutter each side of the middle. */
+  gap: 0 calc(2 * var(--gutter));
   align-items: start;
 }
 
@@ -984,8 +1039,6 @@
 
 .logGame {
   flex: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .logRow {
@@ -993,6 +1046,14 @@
   align-items: center;
   gap: calc(6 * var(--pt));
   min-width: 0;
+}
+
+/* Touch: one-line rows a finger can pick out, the league tables' height. */
+@media (pointer: coarse) {
+  .logRow,
+  .injuryRow {
+    padding-block: calc(3 * var(--pt));
+  }
 }
 
 .logOpponent {

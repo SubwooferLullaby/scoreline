@@ -129,6 +129,8 @@ const NONE: readonly never[] = [];
 // MARK: - Teams
 
 export type TeamPart = "header" | "roster" | "leaders" | "stats";
+/** The parts a team page lays out, each with a source of its own. */
+export type TeamSource = TeamPart | "next" | "transactions" | "career";
 
 export interface TeamProfile {
   readonly sport: Sport | null;
@@ -149,6 +151,8 @@ export interface TeamProfile {
   readonly rosterLoaded: boolean;
   /** Every first request has answered. */
   readonly loaded: boolean;
+  /** Parts still waiting on their first answer: the page holds their place. */
+  readonly pending: ReadonlySet<TeamSource>;
   readonly failed: ReadonlySet<TeamPart>;
   /** A first request is out (the error state's "Retrying…"). */
   readonly fetching: boolean;
@@ -270,6 +274,21 @@ export function useTeamProfile(ref: TeamRef): TeamProfile {
     return out;
   }, [headerQ, csTeamQ, lookupQ, slug, source, rosterQ, roster, e, path, leadersQ, statsQ]);
 
+  // A soccer team's league (and with it every other source) comes with the header; a CS2 team's slug with the lookup.
+  const waiting = (...queries: UseQueryResult<unknown>[]) => !queries.every(settled) || (path == null && !settled(headerQ)) || !settled(lookupQ);
+  const waits: Readonly<Record<TeamSource, boolean>> = {
+    header: waiting(headerQ, csTeamQ!),
+    next: waiting(headerQ, csNextQ!),
+    // The depth chart orders the roster and brings its switch.
+    roster: waiting(rosterQ!, depthQ!, csTeamQ!),
+    leaders: waiting(leadersQ!, rosterQ!),
+    stats: waiting(statsQ!),
+    transactions: waiting(transactionsQ!),
+    career: waiting(csCareerQ!),
+  };
+  const pendingKey = (Object.keys(waits) as TeamSource[]).filter((k) => waits[k]).join(",");
+  const pending = useMemo(() => new Set(pendingKey.split(",").filter(Boolean) as TeamSource[]), [pendingKey]);
+
   const primary = [headerQ, lookupQ, rosterQ!, csTeamQ!, leadersQ!, statsQ!];
   const loaded = primary.every(settled) && !(e && e.path == null && !headerQ.isFetched && !hasFailed(headerQ));
   const reload = useCallback(() => {
@@ -292,6 +311,7 @@ export function useTeamProfile(ref: TeamRef): TeamProfile {
     next: csNext ?? header?.next ?? null,
     rosterLoaded: settled(rosterQ!) && settled(csTeamQ!) && (e == null || path != null || headerQ.isFetched),
     loaded,
+    pending,
     failed,
     fetching: primary.some((q) => q.isFetching),
     reload,
@@ -309,6 +329,8 @@ function useFotMobSquad(name: string | null, league: string | null): fotmob.FotM
 // MARK: - Players
 
 export type PlayerPart = "bio" | "season" | "gameLog";
+/** What a player page's sections are drawn from, each with a source of its own. */
+export type PlayerSource = "bio" | "tiles" | "gameLog" | "overview" | "maps";
 
 export interface PlayerView {
   readonly sport: Sport;
@@ -320,6 +342,8 @@ export interface PlayerView {
   /** `none`: ESPN answered that he has no career line yet (a 404, or a line with no stats): nothing to retry. */
   readonly career: { readonly table: PlayerProfile["season"]; readonly loading: boolean; readonly failed: boolean; readonly none: boolean };
   readonly loaded: boolean;
+  /** Sources still waiting on their first answer: the page holds their sections' place. */
+  readonly pending: ReadonlySet<PlayerSource>;
   readonly failed: ReadonlySet<PlayerPart>;
   /** A first request is out (the error state's "Retrying…"). */
   readonly fetching: boolean;
@@ -492,6 +516,18 @@ export function usePlayerProfile(ref: PlayerRef, options: { careerRequested: boo
     void queryClient.refetchQueries({ predicate: (q) => q.queryKey[0] === "profile" && String(q.queryKey[1]).includes(ref.source.kind === "counterStrike" ? `/players/${slug}` : `/${ref.id}`) });
   }, [ref, slug]);
 
+  const waiting = (...queries: UseQueryResult<unknown>[]) => !queries.every(settled);
+  const waits: Readonly<Record<PlayerSource, boolean>> = {
+    bio: waiting(athleteQ!, coreQ!, csPlayerQ!, climberQ!),
+    // The league's leaders put the ranks under the tiles; a college line comes from the overview.
+    tiles: waiting(athleteQ!, coreQ!, leagueLeadersQ!, csPlayerQ!, csGeneralQ!, csAccuracyQ!, climberQ!) || (college && waiting(overviewQ!)),
+    gameLog: waiting(gameLogQ!, csMatchesQ!),
+    overview: waiting(overviewQ!),
+    maps: waiting(csMapsQ!),
+  };
+  const pendingKey = (Object.keys(waits) as PlayerSource[]).filter((k) => waits[k]).join(",");
+  const pending = useMemo(() => new Set(pendingKey.split(",").filter(Boolean) as PlayerSource[]), [pendingKey]);
+
   const fallbackBio = useMemo(() => linkBio(ref), [ref]);
   return {
     sport,
@@ -507,6 +543,7 @@ export function usePlayerProfile(ref: PlayerRef, options: { careerRequested: boo
       none: isAnswer(careerQ.error) || (careerQ.isSuccess && careerTable == null),
     },
     loaded: primary.every(settled),
+    pending,
     failed,
     fetching: primary.some((q) => q.isFetching),
     reload,

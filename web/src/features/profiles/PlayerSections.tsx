@@ -45,11 +45,11 @@ export function GameLogSection({ player, playerRef, width, tint, memoryKey }: {
   const league = profileGameLeague(playerRef.source.kind === "espn" ? playerRef.source.path : null);
   if (!log) return null;
   const caption = (() => {
-    if (log.matchStrip) return "League matches, oldest to newest. Click one to open it.";
+    if (log.matchStrip) return "League matches, oldest to newest. Select one to open it.";
     if (!drawsStrip(log)) return null;
-    if (sport === "esports") return `bo3 rating per match, last ${log.entries.length}. Click one to open it.`;
-    if (log.stripKey === "avgGameScore") return "Game Score by start (50 is an average start). Click one to open it.";
-    return `${log.stripLabel} by game this season. Click a game to open it.`;
+    if (sport === "esports") return `bo3 rating per match, last ${log.entries.length}. Select one to open it.`;
+    if (log.stripKey === "avgGameScore") return "Game Score by start (50 is an average start). Select one to open it.";
+    return `${log.stripLabel} by game this season. Select a game to open it.`;
   })();
   return (
     <DetailSection title={sport === "esports" ? "Recent Matches" : "Game Log"} caption={caption}>
@@ -257,7 +257,13 @@ export function CareerSection({ player, sport, position, width, memoryKey }: {
 }) {
   const [session, update] = usePageSession(memoryKey);
   const table = player.career.table;
-  if (!session.career) return <MoreButton onClick={() => update({ career: true })}>Show Career</MoreButton>;
+  if (!session.career) {
+    return (
+      <div className={styles.moreAlone}>
+        <MoreButton onClick={() => update({ career: true })}>Show Career</MoreButton>
+      </div>
+    );
+  }
   if (table) {
     const shown = session.expanded.includes("career");
     return (

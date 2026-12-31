@@ -114,9 +114,11 @@ export function TeamResultsSection({ season, sport, details, allResults }: { rea
           <TeamPageResult key={item.id} item={item} team={season.team.id} details={details} lit={hovered === item.id} onHover={setHovered} />
         ))}
       </div>
-      <SectionLink to={allResults} title="Every result this season">
-        All Results
-      </SectionLink>
+      <div className={styles.sectionEnd}>
+        <SectionLink to={allResults} title="Every result this season">
+          All Results
+        </SectionLink>
+      </div>
     </DetailSection>
   );
 }
@@ -234,7 +236,7 @@ const RosterGroupView = memo(function RosterGroupView({ group, sport, width, tin
     <div className={styles.group}>
       <GroupHeader title={ROSTER_GROUP_TITLE[group.kind]} columns={collapsed ? [] : columns} first={first} />
       {collapsed ? (
-        <MoreButton onClick={onExpand}>{`Show ${group.players.length} ${group.players.length === 1 ? "player" : "players"}`}</MoreButton>
+        <MoreButton onClick={onExpand}>{`Show ${group.players.length} ${group.players.length === 1 ? "Player" : "Players"}`}</MoreButton>
       ) : (
         group.players.map((p) => <RosterRow key={p.ref.id} player={p} columns={columns} sport={sport} group={group.kind} tint={tint} lightInk={lightInk} />)
       )}
@@ -258,10 +260,10 @@ const RosterRow = memo(function RosterRow({ player, columns, sport, group, tint,
         <PlayerPhoto url={player.ref.photo} name={player.ref.name} tint={tint} size={28} lightInk={lightInk} />
         <span className={styles.rowText}>
           <span className={`${styles.rosterName} ${linkNameClass}`}>{player.ref.name}</span>
-          <span className={styles.rowSub}>
+          {/* The number and position keep their place down the list; a status stands after them, apart. */}
+          <span className={styles.rosterSub}>
+            {sub.rest ? <span className={styles.rowSub}>{sub.rest}</span> : null}
             {sub.status ? <span className={styles.status}>{sub.status}</span> : null}
-            {sub.status && sub.rest ? " · " : null}
-            {sub.rest}
           </span>
         </span>
         <span className={styles.spacer} />

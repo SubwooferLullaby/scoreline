@@ -6,7 +6,7 @@
  * footnote, stat tiles, static skeletons, the live strip, the crest, and the
  * one- or two-column layout from 680pt.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "react-router";
 import { DetailSection as SharedDetailSection, Icon, LiveStatus, PageHeader, Skeleton, TeamLogo, type DetailSectionProps } from "../../design/components";
 import { scoreLine, spokenEventStatus, spokenScore } from "../../data/format";
@@ -232,16 +232,34 @@ export type Slot = "left" | "right" | "span";
  * column stacked in order; a spanning section closes the block and sits full
  * width below it.
  */
-export function SectionColumns<S extends string>({ sections, layout, slot, render, ready = true }: {
+export function SectionColumns<S extends string>({ sections, layout, slot, render, ready = true, pending = none }: {
   readonly sections: readonly S[];
   readonly layout: ProfileLayout;
   readonly slot: (s: S) => Slot;
   readonly render: (s: S, width: WidthClass) => ReactNode;
   /** `useAssembled`'s answer: until then a quiet placeholder holds the columns, so they assemble once instead of shuffling as each source lands. */
   readonly ready?: boolean;
+  /** A section whose source hasn't answered: its column waits there, so nothing already on the page is pushed down when it lands. */
+  readonly pending?: (s: S) => boolean;
 }) {
   if (!ready) return <SectionsSkeleton split={layout.split} />;
-  if (!layout.split) return <div className={styles.columnStack}>{sections.map((s) => <Entrance key={s}>{render(s, layout.page)}</Entrance>)}</div>;
+  const stack = (list: readonly S[], width: WidthClass) => {
+    const held = list.findIndex(pending);
+    return (
+      <div className={styles.columnStack}>
+        {(held < 0 ? list : list.slice(0, held)).map((s) => (
+          <Entrance key={s}>{render(s, width)}</Entrance>
+        ))}
+        {held < 0 ? null : (
+          // Keyed by the section it stands for: the next one's is a new shape under it, not this one sliding down.
+          <div key={`held-${list[held]}`} role="status" aria-label="Loading">
+            <SectionSkeleton rows={4} />
+          </div>
+        )}
+      </div>
+    );
+  };
+  if (!layout.split) return stack(sections, layout.page);
   const blocks: ({ kind: "span"; s: S } | { kind: "pair"; left: S[]; right: S[] })[] = [];
   for (const s of sections) {
     const where = slot(s);
@@ -253,15 +271,17 @@ export function SectionColumns<S extends string>({ sections, layout, slot, rende
     const pair = last?.kind === "pair" ? last : (blocks.push({ kind: "pair", left: [], right: [] }), blocks.at(-1) as { kind: "pair"; left: S[]; right: S[] });
     pair[where].push(s);
   }
+  // A block still waiting on a section holds what's under it too.
+  const held = blocks.findIndex((b) => (b.kind === "span" ? [b.s] : [...b.left, ...b.right]).some(pending));
   return (
     <div className={styles.columnStack}>
-      {blocks.map((b) =>
+      {(held < 0 ? blocks : blocks.slice(0, held + 1)).map((b, i) =>
         b.kind === "span" ? (
-          <Entrance key={b.s}>{render(b.s, layout.page)}</Entrance>
+          <Fragment key={b.s}>{stack([b.s], layout.page)}</Fragment>
         ) : (
-          <div key={`${b.left[0] ?? ""}|${b.right[0] ?? ""}`} className={styles.pair}>
-            <div className={styles.columnStack}>{b.left.map((s) => <Entrance key={s}>{render(s, layout.column)}</Entrance>)}</div>
-            <div className={styles.columnStack}>{b.right.map((s) => <Entrance key={s}>{render(s, layout.column)}</Entrance>)}</div>
+          <div key={`pair-${i}`} className={styles.pair}>
+            {stack(b.left, layout.column)}
+            {stack(b.right, layout.column)}
           </div>
         ),
       )}
@@ -269,7 +289,9 @@ export function SectionColumns<S extends string>({ sections, layout, slot, rende
   );
 }
 
-/** Past this, a slow source no longer holds the page: what's there shows, and the rest arrives as it lands. */
+const none = () => false;
+
+/** Past this, a slow source no longer holds the page: what's there shows, and the rest arrives in order. */
 const HOLD_MS = 800;
 
 /**
@@ -290,9 +312,22 @@ export function useAssembled(ready: boolean): boolean {
   return shown;
 }
 
-/** The columns' shape while the page's sources answer: a titled block or two of rows, as quiet as the roster's. */
-function SectionsSkeleton({ split }: { readonly split: boolean }) {
-  const block = (rows: number) => (
+/** How long a source that doesn't answer may hold the sections under it. */
+const GIVE_UP_MS = 6000;
+
+/** Whether a page has waited long enough: past this, what's there shows, whatever hasn't answered. */
+export function useOverdue(): boolean {
+  const [overdue, setOverdue] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setOverdue(true), GIVE_UP_MS);
+    return () => window.clearTimeout(t);
+  }, []);
+  return overdue;
+}
+
+/** One section's shape: a title and rows, as quiet as the roster's. */
+function SectionSkeleton({ rows }: { readonly rows: number }) {
+  return (
     <div className={styles.sectionSkeleton}>
       <Skeleton width={64} height={8} />
       {Array.from({ length: rows }, (_, i) => (
@@ -306,10 +341,14 @@ function SectionsSkeleton({ split }: { readonly split: boolean }) {
       ))}
     </div>
   );
+}
+
+/** The columns' shape while the page's sources answer. */
+function SectionsSkeleton({ split }: { readonly split: boolean }) {
   return (
     <div className={split ? styles.pair : styles.columnStack} role="status" aria-label="Loading">
-      <div className={styles.columnStack}>{block(4)}</div>
-      {split ? <div className={styles.columnStack}>{block(5)}</div> : null}
+      <div className={styles.columnStack}><SectionSkeleton rows={4} /></div>
+      {split ? <div className={styles.columnStack}><SectionSkeleton rows={5} /></div> : null}
     </div>
   );
 }
@@ -383,8 +422,10 @@ export function StatTiles({ tiles, rankSuffix, width }: { readonly tiles: readon
     if (!rankSuffix || !atLeast(width, "medium") || !(/^\d/.test(tile.rank) || tile.rank.startsWith("T-"))) return tile.rank;
     return `${tile.rank} ${rankSuffix}`;
   };
+  // The captions' line is kept while any tile has one, so a row's tiles stay one height.
+  const ranked = tiles.some((t) => caption(t) != null);
   return (
-    <div className={styles.tiles} style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.min(4, tiles.length))}, minmax(0, 1fr))` }}>
+    <div className={styles.tiles} style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.min(4, tiles.length))}, minmax(0, calc(116 * var(--pt))))` }}>
       {tiles.map((tile) => (
         <div key={tile.label} className={styles.tile} role="group" aria-label={[tile.label, tile.value, caption(tile)].filter(Boolean).join(", ")}>
           <span className={styles.tileValue} aria-hidden="true">
@@ -393,9 +434,11 @@ export function StatTiles({ tiles, rankSuffix, width }: { readonly tiles: readon
           <span className={styles.tileLabel} aria-hidden="true">
             {tile.label}
           </span>
-          <span className={styles.tileCaption} aria-hidden="true">
-            {caption(tile) ?? " "}
-          </span>
+          {ranked ? (
+            <span className={styles.tileCaption} aria-hidden="true">
+              {caption(tile) ?? " "}
+            </span>
+          ) : null}
         </div>
       ))}
     </div>
@@ -405,7 +448,7 @@ export function StatTiles({ tiles, rankSuffix, width }: { readonly tiles: readon
 /** Static placeholder tiles while the season loads (no shimmer: placeholders hold still). */
 export function TileSkeleton() {
   return (
-    <div className={styles.tiles} style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }} role="status" aria-label="Loading this season">
+    <div className={styles.tiles} style={{ gridTemplateColumns: "repeat(4, minmax(0, calc(116 * var(--pt))))" }} role="status" aria-label="Loading this season">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className={styles.tile}>
           <Skeleton width={44} height={18} radius={4} />

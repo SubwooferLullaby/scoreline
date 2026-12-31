@@ -34,7 +34,7 @@ import { useSplit } from "../../app/layout";
 import { useOwnBackTitle } from "../../app/navigation";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { LinkOrigin } from "./ProfileLinks";
-import { DetailSection, useSectionLink, Footnote, HeroGlow, LiveStrip, ProfileHeader, ProfileWash, RosterSkeleton, SectionColumns, StatTiles, TeamCrest, tintOf, useAssembled, useProfileLayout, useTeamColors, lightInkOn, type Slot } from "./ProfileParts";
+import { DetailSection, useSectionLink, Footnote, HeroGlow, LiveStrip, ProfileHeader, ProfileWash, RosterSkeleton, SectionColumns, StatTiles, TeamCrest, tintOf, useAssembled, useOverdue, useProfileLayout, useTeamColors, lightInkOn, type Slot } from "./ProfileParts";
 import { schedulePath } from "../../data/schedule";
 import { InjuryRows, LeadersGrid, NextGameRow, RosterSection, TeamResultsSection, TeamTable, TitleRows, TransactionRows } from "./TeamSections";
 import { RankTrack } from "./ProfileCharts";
@@ -101,6 +101,22 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
   const table = tableQ.data ?? null;
   // Every source has answered (a disabled query never will): the columns assemble once.
   const assembled = useAssembled(team.loaded && !(seasonQ.isPending && seasonQ.fetchStatus !== "idle") && !(tableQ.isPending && tableQ.fetchStatus !== "idle"));
+  const overdue = useOverdue();
+  const pending = (s: Section): boolean => {
+    if (overdue) return false;
+    switch (s) {
+      case "results":
+        return seasonQ.isPending && seasonQ.fetchStatus !== "idle";
+      case "standings":
+        return tableQ.isPending && tableQ.fetchStatus !== "idle";
+      case "injuries":
+        return team.pending.has("roster");
+      case "titles":
+        return team.pending.has("header");
+      default:
+        return team.pending.has(s);
+    }
+  };
   const inTable = useMemo(() => (table ? teamWindow(table, ref.id).length > 0 : false), [table, ref.id]);
 
   const order: Section[] = sport === "esports" ? ["next", "results", "roster", "career", "titles"] : ["next", "results", "roster", "leaders", "stats", "standings", "injuries", "transactions"];
@@ -131,7 +147,7 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
   };
   // A football roster (50 to 120 players) would run thousands of points down one column: it spans both, last.
   const rosterSpans = layout.split && sport === "football";
-  const shown = order.filter(has);
+  const shown = order.filter((s) => pending(s) || has(s));
   const sections = rosterSpans ? [...shown.filter((s) => s !== "roster"), ...shown.filter((s) => s === "roster")] : shown;
   const slot = (s: Section): Slot => {
     if (s === "roster" && rosterSpans) return "span";
@@ -148,7 +164,9 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
         className={following ? styles.followOn : undefined}
         onClick={() => settings.toggleFollow({ id: ref.id, name: shortName, logo: header?.logo ?? ref.logo })}
       />
-      {header?.link ? <IconButton icon="external" label="Open in Browser" onClick={() => window.open(header.link!, "_blank", "noopener,noreferrer")} /> : null}
+      {header?.link ? <IconButton icon="external" label="Open in Browser" onClick={() => window.open(header.link!, "_blank", "noopener,noreferrer")} />
+        // The link comes with the header: its place is held, so the star doesn't move under a finger.
+        : !header && !team.loaded ? <IconButton icon="external" label="Open in Browser" className={styles.held} disabled /> : null}
     </>
   );
 
@@ -173,7 +191,7 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
               </span>
               <span className={styles.heroText} aria-hidden="true">
                 <span className={styles.heroNameLine}>
-                  {name ? <span className={styles.heroName}>{name}</span> : <Skeleton width={150} height={14} className={styles.heroSkeleton} />}
+                  {name ? <span className={styles.heroName}>{name}</span> : <span className={styles.heroName}><Skeleton width={150} height={14} className={styles.heroSkeleton} /></span>}
                   {following ? <Icon name="star" size={8} className={styles.heroStar} /> : null}
                 </span>
                 {summaryLine(team)}
@@ -196,9 +214,9 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
           {failedEverything ? (
             <ErrorState subject="Team" retriesAutomatically retrying={team.fetching} onRetry={team.reload} />
           ) : (
-            <SectionColumns sections={sections} layout={layout} slot={slot} ready={assembled} render={(s, width) => renderSection(s, width, team, tint, lightInkOn(tint), ref, rosterSpans, injured, { season, details, table })} />
+            <SectionColumns sections={sections} layout={layout} slot={slot} ready={assembled} pending={pending} render={(s, width) => renderSection(s, width, team, tint, lightInkOn(tint), ref, rosterSpans, injured, { season, details, table })} />
           )}
-          {assembled ? <TeamFooter team={team} /> : null}
+          {assembled && !shown.some(pending) ? <TeamFooter team={team} /> : null}
         </div>
       </LinkOrigin>
     </article>
@@ -302,15 +320,15 @@ function rosterCaption(sport: TeamProfile["sport"], college: boolean): string | 
   }
 }
 
-/** The roster (and with it the coach) is still on its way, in a sport whose roster names one (ESPN's soccer coach is never shown). */
+/** The header or the roster (either brings the coach) is still on its way, in a sport whose roster names one (ESPN's soccer coach is never shown). */
 function coachComing(team: TeamProfile): boolean {
-  return !team.rosterLoaded && team.sport !== "esports" && team.sport !== "soccer";
+  return ((team.header == null && !team.loaded) || !team.rosterLoaded) && team.sport !== "esports" && team.sport !== "soccer";
 }
 
 /** "3–0 · 1st in Pacific Division"; CS2 "World #3 · ▲ 2", the arrow green or red as in the standings. */
 function summaryLine(team: TeamProfile) {
   const h = team.header;
-  if (!h) return team.loaded ? null : <Skeleton width={130} height={9} className={styles.heroSkeleton} />;
+  if (!h) return team.loaded ? null : <span className={styles.heroSummary}><Skeleton width={130} height={9} className={styles.heroSkeleton} /></span>;
   if (h.rank != null) {
     const change = h.rankChange ?? 0;
     return (

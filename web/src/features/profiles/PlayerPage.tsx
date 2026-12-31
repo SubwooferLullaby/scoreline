@@ -23,7 +23,7 @@ import { initialHeroPhoto, nextHeroPhoto, photoCrop } from "../../data/profiles/
 import { playerFromRoute, type ProfileNavState } from "../../data/profiles/routes";
 import { flagFromIOC, flagFromISO } from "../../data/teams";
 import { isPhotoLoaded } from "../../state/profilePhotos";
-import { usePageSession, usePlayerProfile, type PlayerView } from "../../state/profiles";
+import { usePageSession, usePlayerProfile, type PlayerSource, type PlayerView } from "../../state/profiles";
 import { useScoreboard } from "../../state/scores";
 import { useSplit } from "../../app/layout";
 import { useOwnBackTitle } from "../../app/navigation";
@@ -31,7 +31,7 @@ import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { DockedBarHost, PlayerDockBar } from "./DockedBar";
 import { MapPoolBars } from "./ProfileCharts";
 import { LinkOrigin, TeamLink } from "./ProfileLinks";
-import { DetailSection, flagColors, Footnote, HeroGlow, lightInkOn, LiveStrip, ProfileHeader, ProfileWash, SectionColumns, StatTiles, TileSkeleton, tintOf, useAssembled, useProfileLayout, useTeamColors, type Slot } from "./ProfileParts";
+import { DetailSection, flagColors, Footnote, HeroGlow, lightInkOn, LiveStrip, ProfileHeader, ProfileWash, SectionColumns, StatTiles, TileSkeleton, tintOf, useAssembled, useOverdue, useProfileLayout, useTeamColors, type Slot } from "./ProfileParts";
 import { PlayerPhoto } from "./PlayerPhoto";
 import { AboutGrid, CareerSection, ClimbResultRows, FlowChips, GameLogSection, NoteView, PodiumRows, StatTableView } from "./PlayerSections";
 import styles from "./Profile.module.css";
@@ -69,6 +69,21 @@ function NotAvailable({ retry, retrying = false }: { readonly retry?: () => void
     </div>
   );
 }
+
+/** Where each section's data comes from: until that answers, the section's place is held. */
+const SOURCE: Readonly<Record<Section, PlayerSource>> = {
+  season: "tiles",
+  gameLog: "gameLog",
+  mapPool: "maps",
+  podiums: "bio",
+  results: "bio",
+  note: "overview",
+  competitions: "overview",
+  table: "overview",
+  awards: "overview",
+  about: "bio",
+  career: "bio",
+};
 
 function PlayerViewPage({ playerRef: ref, viaKeyboard }: { readonly playerRef: PlayerRef; readonly viaKeyboard: boolean }) {
   const split = useSplit();
@@ -152,7 +167,9 @@ function PlayerViewPage({ playerRef: ref, viaKeyboard }: { readonly playerRef: P
         return profile.awards.length > 0;
     }
   };
-  const sections = order.filter(has);
+  const overdue = useOverdue();
+  const pending = (s: Section): boolean => !overdue && player.pending.has(SOURCE[s]);
+  const sections = order.filter((s) => pending(s) || has(s));
   const assembled = useAssembled(player.loaded);
   const slot = (s: Section): Slot => (s === "season" ? "span" : ["about", "career", "awards", "table"].includes(s) ? "right" : "left");
 
@@ -206,7 +223,7 @@ function PlayerViewPage({ playerRef: ref, viaKeyboard }: { readonly playerRef: P
               <LiveStrip event={live} />
             </div>
           ) : null}
-          <SectionColumns sections={sections} layout={layout} slot={slot} ready={assembled} render={(s, width) => renderSection(s, width, player, ref, tint, memoryKey, college)} />
+          <SectionColumns sections={sections} layout={layout} slot={slot} ready={assembled} pending={pending} render={(s, width) => renderSection(s, width, player, ref, tint, memoryKey, college)} />
           {assembled && player.failed.has("gameLog") && profile.gameLog == null && sport !== "climbing" ? <Footnote text="Couldn't load the game log." onRetry={player.reload} /> : null}
         </div>
       </LinkOrigin>
@@ -371,16 +388,17 @@ function FactsLine({ player, college }: { readonly player: PlayerView; readonly 
   ) : null;
 }
 
-/** "Out · Hamstring · Expected back Nov 1"; narrow, "Out · Back Nov 1". */
+/** "Out (Hamstring) · Expected back Nov 1"; narrow, "Out · Back Nov 1". What's hurt is in parentheses: "Out · Back" reads as a return. */
 function StatusLine({ injury, compact }: { readonly injury: InjuryNote; readonly compact: boolean }) {
   const back = injury.returnDate != null && injury.returnDate > Date.now() ? `Expected back ${new Date(injury.returnDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : null;
-  const full = [injury.detail, back].filter((x): x is string => x != null);
-  const parts = compact ? full.map((p) => shortMonth(p).replace("Expected back", "Back")).slice(-1) : full;
+  const showsDetail = injury.detail != null && (!compact || back == null);
+  const returns = back && compact ? shortMonth(back).replace("Expected back", "Back") : back;
   const out = injury.status.toLowerCase().startsWith("out") || injury.status.includes("Reserve");
   return (
     <span className={styles.heroStatus} aria-hidden="true">
       <span className={out ? styles.statusOut : styles.statusWord}>{injury.status}</span>
-      {parts.map((p) => ` · ${p}`).join("")}
+      {showsDetail ? ` (${injury.detail})` : null}
+      {returns ? ` · ${returns}` : null}
     </span>
   );
 }

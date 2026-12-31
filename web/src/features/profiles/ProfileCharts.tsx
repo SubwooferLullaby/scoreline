@@ -123,7 +123,7 @@ export const GameLogStrip = memo(function GameLogStrip({ log, tint, league = nul
         }}
         data-clickable={hovered != null}
       >
-        <title>{`${label} by game. Click a game to open it.`}</title>
+        <title>{`${label} by game. Select a game to open it.`}</title>
         <rect x={0} y={base - 0.5} width={plotWidth} height={1} className={styles.baseline} />
         {bars.map((bar, i) => {
           const dim = hovered != null && hovered !== i;
