@@ -37,6 +37,8 @@ export const SIGNED_OUT_EVENTS: readonly EventName[] = ["landing_view", "sign_in
 
 export const INGEST_PATH = "/api/t";
 export const MAX_BATCH = 50;
+/** Signed out, the landing's script sends one event at a time. */
+export const MAX_BATCH_SIGNED_OUT = 5;
 /** The largest body read; a bigger one is dropped unread. */
 export const MAX_BODY_BYTES = 64 * 1024;
 export const MAX_STACK = 2048;

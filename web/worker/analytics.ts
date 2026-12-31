@@ -12,11 +12,11 @@
  * Who is asking comes from the accounts layer as a `CurrentUser` (the
  * session's user, or null); this module never reads cookies itself.
  */
-import { EVENT_NAMES, MAX_BATCH, MAX_BODY_BYTES, MAX_MESSAGE, MAX_STACK, SIGNED_OUT_EVENTS } from "../shared/analytics";
+import { EVENT_NAMES, MAX_BATCH, MAX_BATCH_SIGNED_OUT, MAX_BODY_BYTES, MAX_MESSAGE, MAX_STACK, SIGNED_OUT_EVENTS } from "../shared/analytics";
 import { STATS_QUERIES, shapeStats, utcDay, type Row, type StatsQuery } from "../shared/stats";
 
-/** The signed-in user, from the accounts layer (worker/auth.ts' session), or null. */
-export type CurrentUser = { readonly id: string; readonly email?: string | null; readonly emailVerified?: boolean | null } | null;
+/** The signed-in user, from the accounts layer (worker/auth.ts' session), or null. `standIn`: the end-to-end harness's, who has no account. */
+export type CurrentUser = { readonly id: string; readonly email?: string | null; readonly emailVerified?: boolean | null; readonly standIn?: true } | null;
 
 /** What this module needs of the Worker's env (cloudflare.config.ts). */
 export interface AnalyticsEnv {
@@ -115,7 +115,9 @@ function refHost(raw: unknown, self: string): string | null {
 }
 
 const tag = (v: unknown): string | null => (typeof v === "string" && TAG.test(v) ? v.toLowerCase() : null);
-const text = (v: unknown, max: number): string | null => (typeof v === "string" && v.length > 0 ? v.slice(0, max) : null);
+/** Free text, cut to `max`, without the control characters a terminal would act on (`pnpm stats`); tabs and newlines stay. */
+const text = (v: unknown, max: number): string | null =>
+  typeof v === "string" && v.length > 0 ? v.slice(0, max).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "") || null : null;
 
 function props(raw: unknown): string | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -136,30 +138,10 @@ function props(raw: unknown): string | null {
 /** The client's clock if it's close to ours (the queue holds events up to 10 s), else ours. */
 const eventTime = (ts: unknown, now: number) => (typeof ts === "number" && ts > now - 10 * 60_000 && ts < now + 60_000 ? Math.round(ts) : now);
 
-// MARK: - Rate limit
-
-// Best effort, per isolate: a browser flushes at most every 10 s and when it's
-// hidden, so 30 batches a minute is far past honest use. The batch cap
-// (MAX_BATCH events, MAX_BODY_BYTES) bounds what any one request can write.
-const WINDOW_MS = 60_000;
-const PER_WINDOW = 30;
-const windows = new Map<string, { start: number; count: number }>();
-
-function allow(key: string | null, now: number): boolean {
-  if (!key) return true;
-  const entry = windows.get(key);
-  if (!entry || now - entry.start > WINDOW_MS) {
-    if (windows.size > 10_000) windows.clear();
-    windows.set(key, { start: now, count: 1 });
-    return true;
-  }
-  return ++entry.count <= PER_WINDOW;
-}
-
 // MARK: - Writing
 
-const INSERT_EVENT = `INSERT INTO events (ts, day, user_id, anon_id, session_id, name, path, league, props, country, device, referrer_host, utm_source, utm_medium, utm_campaign) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-const UPSERT_ERROR = `INSERT INTO client_errors (day, hash, ts, user_id, message, stack, path, release, count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+const INSERT_EVENT = `INSERT INTO events (ts, day, user_id, anon_id, session_id, name, path, league, props, country, device, referrer_host, utm_source, utm_medium, utm_campaign) VALUES (?, ?, ?/*user*/, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+const UPSERT_ERROR = `INSERT INTO client_errors (day, hash, ts, user_id, message, stack, path, release, count) VALUES (?, ?, ?, ?/*user*/, ?, ?, ?, ?, 1)
   ON CONFLICT (day, hash) DO UPDATE SET count = client_errors.count + 1, ts = excluded.ts, user_id = COALESCE(excluded.user_id, client_errors.user_id),
   stack = excluded.stack, path = excluded.path, release = excluded.release`;
 
@@ -177,16 +159,22 @@ async function errorHash(message: string, stack: string | null): Promise<string>
   return [...new Uint8Array(digest).slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function write(db: D1Database, events: readonly EventRow[], errors: readonly ErrorRow[]): Promise<void> {
+/**
+ * A session can outlive its account by the cookie cache's five minutes on
+ * another device: with `standIn` off, a user is written only while the
+ * account exists, so nothing keyed to a deleted one comes back.
+ */
+async function write(db: D1Database, events: readonly EventRow[], errors: readonly ErrorRow[], standIn = false): Promise<void> {
+  const known = (sql: string) => (standIn ? sql : sql.replace("?/*user*/", `(SELECT "id" FROM "user" WHERE "id" = ?)`));
   const statements: D1PreparedStatement[] = [];
   if (events.length > 0) {
-    const insert = db.prepare(INSERT_EVENT);
+    const insert = db.prepare(known(INSERT_EVENT));
     for (const e of events) {
       statements.push(insert.bind(e.ts, e.day, e.user_id, e.anon_id, e.session_id, e.name, e.path, e.league, e.props, e.country, e.device, e.referrer_host, e.utm_source, e.utm_medium, e.utm_campaign));
     }
   }
   if (errors.length > 0) {
-    const upsert = db.prepare(UPSERT_ERROR);
+    const upsert = db.prepare(known(UPSERT_ERROR));
     for (const e of errors) statements.push(upsert.bind(e.day, await errorHash(e.message, e.stack), e.ts, e.user_id, e.message, e.stack, e.path, e.release));
   }
   if (statements.length > 0) await db.batch(statements);
@@ -212,7 +200,7 @@ export function readBatch(body: unknown, request: Request, user: CurrentUser, no
   const base = { country: country(request), device: deviceClass(request.headers) };
   const self = new URL(request.url).hostname;
 
-  for (const raw of batch.events.slice(0, MAX_BATCH)) {
+  for (const raw of batch.events.slice(0, user ? MAX_BATCH : MAX_BATCH_SIGNED_OUT)) {
     if (!raw || typeof raw !== "object") continue;
     const e = raw as Record<string, unknown>;
     if (typeof e.name !== "string" || !NAMES.has(e.name)) continue;
@@ -267,13 +255,33 @@ export async function ingest(request: Request, env: AnalyticsEnv, ctx: Execution
     return accepted();
   }
 
-  const now = Date.now();
-  const anon = body && typeof body === "object" ? (body as { anon?: unknown }).anon : null;
-  if (!allow(user?.id ?? (typeof anon === "string" ? anon : null), now)) return accepted();
-
-  const { events, errors } = readBatch(body, request, user, now);
-  if (events.length > 0 || errors.length > 0) ctx.waitUntil(write(env.DB, events, errors).catch(logFailure("ingest")));
+  const { events, errors } = readBatch(body, request, user);
+  if (events.length > 0 || errors.length > 0) ctx.waitUntil(write(env.DB, events, errors, user?.standIn).catch(logFailure("ingest")));
+  if (Math.random() < PRUNE_CHANCE) ctx.waitUntil(prune(env.DB).catch(logFailure("prune")));
   return accepted();
+}
+
+// MARK: - Retention
+
+/** How long rows are kept (the privacy page says the same). */
+export const KEEP_EVENTS_DAYS = 180;
+export const KEEP_ERRORS_DAYS = 30;
+/** One batch in this many also clears what's past keeping: often enough to keep up, without a schedule of its own. */
+const PRUNE_CHANCE = 1 / 200;
+/** At most this many rows of a table go at once: deleting costs writes too. */
+const PRUNE_ROWS = 1000;
+
+/** Drops old events and error reports, and the expired sessions and sign-in challenges Better Auth leaves behind (a challenge begun and abandoned is a row). */
+export async function prune(db: D1Database, now = Date.now()): Promise<void> {
+  const day = (days: number) => utcDay(now - days * 86_400_000);
+  const past = new Date(now).toISOString();
+  const old = (table: string, where: string) => `DELETE FROM ${table} WHERE rowid IN (SELECT rowid FROM ${table} WHERE ${where} LIMIT ${PRUNE_ROWS})`;
+  await db.batch([
+    db.prepare(old("events", "day < ?")).bind(day(KEEP_EVENTS_DAYS)),
+    db.prepare(old("client_errors", "day < ?")).bind(day(KEEP_ERRORS_DAYS)),
+    db.prepare(old(`"session"`, `"expiresAt" < ?`)).bind(past),
+    db.prepare(old(`"verification"`, `"expiresAt" < ?`)).bind(past),
+  ]);
 }
 
 // MARK: - The landing page
