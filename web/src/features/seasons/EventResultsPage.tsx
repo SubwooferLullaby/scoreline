@@ -131,7 +131,7 @@ function ClimbingCategoryPage() {
           <RankingSkeleton />
         )}
       </div>
-      <SeasonFooter updated={page.updated} stale={page.stale} loading={page.status === "loading"} subject="results" />
+      {page.status === "loading" ? null : <SeasonFooter updated={page.updated} stale={page.stale} loading={false} subject="results" />}
     </div>
   );
 }
@@ -280,7 +280,7 @@ function RankingSkeleton() {
     <div className={styles.skeleton} role="status" aria-label="Loading results">
       <span style={{ width: "calc(170 * var(--pt))", height: "calc(8 * var(--pt))", marginTop: "calc(8 * var(--pt))" }} />
       <span style={{ width: "calc(60 * var(--pt))", height: "calc(7 * var(--pt))", marginTop: "calc(20 * var(--pt))" }} />
-      {Array.from({ length: 8 }, (_, row) => (
+      {Array.from({ length: 24 }, (_, row) => (
         <span key={row} className={styles.skeletonRow}>
           <span style={{ width: "calc(14 * var(--pt))" }} />
           <span style={{ width: "calc(12 * var(--pt))", borderRadius: "50%" }} />
@@ -399,11 +399,15 @@ function TournamentResultsDetailPage() {
       <PageHeader
         leading={back}
         title={displayName(name)}
-        trailing={<Menu label="More" align="end" triggerClassName={styles.more28} trigger={<Icon name="ellipsis" size={12} />} entries={more} />}
+        trailing={
+          <span className={styles.trailing}>
+            <EditionStar edition={{ source: "cs2", key: slug, name }} />
+            <Menu label="More" align="end" triggerClassName={styles.more28} trigger={<Icon name="ellipsis" size={12} />} entries={more} />
+          </span>
+        }
         className={styles.header}
       />
       <div className={styles.content}>
-        <EditionStar edition={{source:"cs2", key:slug, name}} />
         {t ? (
           split ? (
             // Split: who placed where on the left, how they got there on the right.
@@ -431,7 +435,7 @@ function TournamentResultsDetailPage() {
           <SeasonSkeleton label="Loading results" />
         )}
       </div>
-      <SeasonFooter updated={page.updated} stale={page.stale} loading={page.status === "loading"} subject="results" />
+      {page.status === "loading" ? null : <SeasonFooter updated={page.updated} stale={page.stale} loading={false} subject="results" />}
     </div>
   );
 }

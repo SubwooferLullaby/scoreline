@@ -359,15 +359,17 @@ const TournamentRow = memo(function TournamentRow({
 
 /** A tournament not drawn yet: the field (top-ranked first) and the prize money. */
 function TournamentDetail({ event: e, followed, showsHeader = false, inline = false, wide = false, onBracket }: { event: SeasonEvent; followed: ReadonlySet<string>; showsHeader?: boolean; inline?: boolean; wide?: boolean; onBracket: () => void }) {
+  // By the name when the detail says it, else with the links (the row above is one button).
+  const star = e.kind.kind === "tournament" ? <span className={styles.follow}><EditionStar edition={{source:"cs2", key:e.kind.slug, name:e.name}} /></span> : null;
   return (
-    <div className={[styles.openDetail, inline ? styles.inlineWide : null].filter(Boolean).join(" ")} style={{ gap: "calc(8 * var(--pt))" }}>
-      {e.kind.kind === "tournament" ? <EditionStar edition={{source:"cs2", key:e.kind.slug, name:e.name}} /> : null}
+    <div className={[styles.openDetail, inline ? styles.inline : null].filter(Boolean).join(" ")} style={{ gap: "calc(8 * var(--pt))" }}>
       {showsHeader ? (
         <div className={styles.currentCard} style={{ margin: 0, padding: 0, background: "none" }}>
           <TournamentLogo url={e.logo} size={28} />
           <div className={styles.currentText}>
             <h2 className={styles.detailTitle}>
               <span>{e.name}</span>
+              {star}
             </h2>
             <p className={styles.meta}>{[dayRangeLabel(e.startDay, e.endDay), e.place ? [eventFlag(e), e.place].filter(Boolean).join(" ") : null, e.format, prize(e.prize)].filter(Boolean).join(" · ")}</p>
           </div>
@@ -391,6 +393,7 @@ function TournamentDetail({ event: e, followed, showsHeader = false, inline = fa
         </ul>
       )}
       <div className={styles.links}>
+        {showsHeader ? null : star}
         {e.stages > 0 ? (
           <button type="button" className={styles.openBracket} onClick={onBracket}>
             Open Bracket

@@ -110,6 +110,9 @@ function markClass(e: SeasonEvent | undefined, next: string | null): string {
   }
 }
 
+/** Points a month's label needs before the next one starts. */
+const MONTH_LABEL = 27;
+
 const BIG = new Set(["World Championships", "Major", "Olympic Games"]);
 
 function timelineSummary(axis: SeasonAxis): string {
@@ -132,11 +135,15 @@ const SeasonTimeline = memo(function SeasonTimeline({ axis, hover, onSelect }: {
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, 320);
   const hovered = useHovered(hover);
-  const plot = Math.max(width - TIMELINE.labelWidth, 10);
+  // Room past the last mark for its ring.
+  const plot = Math.max(width - TIMELINE.labelWidth - 5, 10);
   const domain = timelineDomain(axis.events, axis.today);
   const marks = timelineLayout(axis.events, axis.lanes, domain, plot);
   const height = axis.lanes.length * TIMELINE.laneHeight + TIMELINE.axisHeight;
   const axisY = axis.lanes.length * TIMELINE.laneHeight;
+  const months = monthsOf(domain);
+  // A full year on a phone names every other month: "MayJun" isn't a label.
+  const every = Math.ceil((MONTH_LABEL * months.length) / plot);
   const byID = new Map(axis.events.map((e) => [e.id, e]));
   const showToday = compareDays(domain[0], axis.today) <= 0 && compareDays(axis.today, domain[1]) <= 0;
   const hit = useHitTest(box, marks, TIMELINE.labelWidth, TIMELINE.laneHeight);
@@ -163,14 +170,16 @@ const SeasonTimeline = memo(function SeasonTimeline({ axis, hover, onSelect }: {
           if (id) onSelect(id);
         }}
       >
-        {monthsOf(domain).map((m) => {
+        {months.map((m, i) => {
           const x = TIMELINE.labelWidth + timelineX(m, domain, plot);
           return (
             <g key={`${m.year}-${m.month}`}>
               <line className={styles.tick} x1={x} x2={x} y1={0} y2={axisY} />
-              <text className={styles.axisLabel} x={x + 3} y={axisY + 11}>
-                {monthLabel(m.month, "short", m.year)}
-              </text>
+              {i % every === 0 ? (
+                <text className={styles.axisLabel} x={x + 3} y={axisY + 11}>
+                  {monthLabel(m.month, "short", m.year)}
+                </text>
+              ) : null}
             </g>
           );
         })}

@@ -116,19 +116,13 @@ export function SeasonFooter({ updated, stale, loading, subject = "calendar" }: 
   );
 }
 
-/** A static timeline frame and event rows while the calendar loads. */
+/** The season card's place and event rows, a screen of them, while the calendar loads. */
 export function SeasonSkeleton({ label = "Loading calendar" }: { label?: string }) {
   return (
     <div className={styles.skeleton} role="status" aria-label={label}>
       <span className={styles.skeletonCard} />
-      {[0, 1, 2].map((row) => (
-        <span key={row} className={styles.skeletonLane} style={{ marginTop: row === 0 ? "calc(18 * var(--pt))" : "calc(9 * var(--pt))" }}>
-          <span style={{ width: "calc(36 * var(--pt))" }} />
-          <span style={{ width: `calc(${60 + row * 40} * var(--pt))`, marginLeft: `calc(${row * 30} * var(--pt))` }} />
-        </span>
-      ))}
-      {[0, 1, 2, 3].map((row) => (
-        <span key={`r${row}`} className={styles.skeletonRow}>
+      {Array.from({ length: 10 }, (_, row) => (
+        <span key={row} className={styles.skeletonRow}>
           <span className={styles.skeletonDot} />
           <span className={styles.skeletonLines}>
             <span style={{ width: "calc(90 * var(--pt))" }} />

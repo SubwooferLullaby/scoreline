@@ -54,6 +54,12 @@
   font-weight: 600;
 }
 
+.trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--pt));
+}
+
 .more28 {
   display: inline-grid;
   place-items: center;
@@ -71,7 +77,7 @@
 }
 
 .summary {
-  padding: calc(4 * var(--pt)) var(--gutter) 0;
+  padding: calc(8 * var(--pt)) var(--gutter) 0;
   font-size: var(--text-status);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
@@ -151,7 +157,7 @@
 
 .rank {
   flex: none;
-  width: calc(24 * var(--pt));
+  width: calc(20 * var(--pt));
   text-align: right;
   font-size: var(--text-status);
   font-weight: 600;
@@ -283,7 +289,7 @@
 }
 
 .cardWrap {
-  padding: calc(4 * var(--pt)) calc(10 * var(--pt)) 0;
+  padding: calc(8 * var(--pt)) calc(10 * var(--pt)) 0;
 }
 
 .block {
