@@ -21,7 +21,6 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: calc(6 * var(--pt));
   min-width: 0;
   /* The field's system colors, deep enough on both themes (Color.blue, Color.yellow). */
   --scrimmage: light-dark(#007aff, #0a84ff);
@@ -38,9 +37,11 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: calc(6 * var(--pt));
+  gap: calc(4 * var(--pt)) calc(6 * var(--pt));
   min-height: calc(16 * var(--pt));
+  margin-bottom: calc(6 * var(--pt));
   font-size: var(--text-dense);
   font-weight: 600;
   white-space: nowrap;
@@ -108,13 +109,27 @@
   min-width: calc(4 * var(--pt));
 }
 
+.timeoutPair {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10 * var(--pt));
+  flex: none;
+  font-size: var(--text-micro);
+  color: var(--label-secondary);
+}
+
 .timeouts {
   display: inline-flex;
+  align-items: center;
   gap: calc(2 * var(--pt));
   flex: none;
 }
 
-.timeouts > span {
+.timeoutName {
+  margin-right: calc(2 * var(--pt));
+}
+
+.timeout {
   width: calc(7 * var(--pt));
   height: calc(3 * var(--pt));
   border-radius: 999px;
@@ -509,16 +524,32 @@
   transform: translateX(calc(var(--x) * 1cqw - 50%));
 }
 
+/* Large text on a phone: every other number, so none touch. */
+@container (max-width: 15rem) {
+  .yards > span:nth-child(odd) {
+    display: none;
+  }
+}
+
+@container section (max-width: 15rem) {
+  .snapText {
+    -webkit-line-clamp: 4;
+  }
+}
+
 /* MARK: Legend */
 
+/* A line on a bit of field: as wide as the other swatches, so the legends share an edge. */
 .swatchLine {
-  width: calc(2 * var(--pt));
+  --line: var(--scrimmage);
+  width: calc(8 * var(--pt));
   height: calc(10 * var(--pt));
-  background: var(--scrimmage);
+  border-radius: calc(1 * var(--pt));
+  background: linear-gradient(90deg, transparent calc(3 * var(--pt)), var(--line) calc(3 * var(--pt)) calc(5 * var(--pt)), transparent calc(5 * var(--pt))) var(--viz-grid);
 }
 
 .swatchLine[data-tone="gain"] {
-  background: var(--first-down);
+  --line: var(--first-down);
 }
 
 .swatchBar {
@@ -567,6 +598,7 @@
 /* MARK: Under the field */
 
 .lastPlay {
+  margin-top: calc(8 * var(--pt));
   font-size: var(--text-caption);
   color: var(--label-secondary);
   max-width: var(--readable-width);
@@ -580,12 +612,11 @@
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--pt));
-  padding-top: calc(4 * var(--pt));
-  max-width: var(--readable-width);
+  padding-top: calc(8 * var(--pt));
 }
 
 .summary {
-  padding: 0 calc(6 * var(--pt)) calc(2 * var(--pt));
+  padding-bottom: calc(2 * var(--pt));
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--label-secondary);
@@ -603,6 +634,8 @@
   align-items: baseline;
   gap: calc(8 * var(--pt));
   padding: calc(3 * var(--pt)) calc(6 * var(--pt));
+  /* The text sits on the section's edge; its wash reaches past it. */
+  margin-inline: calc(-6 * var(--pt));
   border-radius: var(--radius-row);
   outline-offset: calc(-2 * var(--pt));
   transition: background-color var(--dur-fade) var(--ease-out);
