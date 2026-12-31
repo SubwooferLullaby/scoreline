@@ -33,6 +33,7 @@ import { DockedBarHost, PlayerDockBar } from "./DockedBar";
 import { MapPoolBars } from "./ProfileCharts";
 import { LinkOrigin, TeamLink } from "./ProfileLinks";
 import { DetailSection, flagColors, Footnote, HeroGlow, lightInkOn, LiveStrip, ProfileHeader, ProfileWash, SectionColumns, StatTiles, TileSkeleton, tintOf, useAssembled, useOverdue, useProfileLayout, useTeamColors, type Slot } from "./ProfileParts";
+import { ChannelLink } from "../seasons/parts";
 import { PlayerPhoto } from "./PlayerPhoto";
 import { AboutGrid, CareerSection, ClimbResultRows, FlowChips, GameLogSection, NoteView, PodiumRows, StatTableView } from "./PlayerSections";
 import styles from "./Profile.module.css";
@@ -57,13 +58,13 @@ export function PlayerPage() {
   return <PlayerViewPage key={playerKey(ref)} playerRef={ref} viaKeyboard={nav?.viaKeyboard === true} />;
 }
 
-function NotAvailable({ retry, retrying = false }: { readonly retry?: () => void; readonly retrying?: boolean }) {
+function NotAvailable({ retry, retrying = false, climber = false }: { readonly retry?: () => void; readonly retrying?: boolean; readonly climber?: boolean }) {
   useDocumentTitle("Player");
   return (
     <div className={styles.page}>
       <ProfileHeader />
       {retry ? (
-        <ErrorState level={1} subject="Player" retriesAutomatically retrying={retrying} onRetry={retry} />
+        <ErrorState level={1} subject="Player" retriesAutomatically retrying={retrying} onRetry={retry} elsewhere={climber ? <ChannelLink /> : null} />
       ) : (
         <EmptyState level={1} icon="sportscourt" title="Player Not Available" message="Scoreline doesn't have a page for this player yet." />
       )}
@@ -175,7 +176,7 @@ function PlayerViewPage({ playerRef: ref, viaKeyboard }: { readonly playerRef: P
   const slot = (s: Section): Slot => (s === "season" ? "span" : ["about", "career", "awards", "table"].includes(s) ? "right" : "left");
 
   const failedBio = player.loaded && !loadedBio;
-  if (failedBio) return <NotAvailable retry={player.failed.has("bio") ? player.reload : undefined} retrying={player.fetching} />;
+  if (failedBio) return <NotAvailable retry={player.failed.has("bio") ? player.reload : undefined} retrying={player.fetching} climber={sport === "climbing"} />;
 
   const trailing = bio.link ? <IconButton icon="external" label="Open in Browser" onClick={() => window.open(bio.link!, "_blank", "noopener,noreferrer")} /> : null;
   return (

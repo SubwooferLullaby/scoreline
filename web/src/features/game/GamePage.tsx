@@ -14,6 +14,7 @@
  * the hero, the docked bar, the sections, the tab and the alerts read the
  * game as presented at p; the theaters keep today's inputs.
  */
+import { ChannelLink } from "../seasons/parts";
 import { CompetitionContext, competitionLink } from "../settings/CompetitionContext";
 import { Suspense, use, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
@@ -104,14 +105,19 @@ export function GamePage() {
         {game.status === "loading" ? (
           <HeroSkeleton />
         ) : game.status === "failed" ? (
-          <ErrorState level={1} subject="Game" retriesAutomatically retrying={game.retrying} onRetry={game.refresh} />
+          <ErrorState level={1} subject="Game" retriesAutomatically retrying={game.retrying} onRetry={game.refresh} elsewhere={id.startsWith("ifsc-") ? <ChannelLink /> : null} />
         ) : (
           <EmptyState
             level={1}
             icon="sportscourt"
             title="Game Not Found"
             message="This game isn't on any scoreboard Scoreline reads, and its source didn't answer."
-            actions={<Button onClick={() => goBack()}>Back to Scores</Button>}
+            actions={
+              <>
+                <Button onClick={() => goBack()}>Back to Scores</Button>
+                {id.startsWith("ifsc-") ? <ChannelLink /> : null}
+              </>
+            }
           />
         )}
       </div>

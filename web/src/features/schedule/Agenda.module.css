@@ -378,9 +378,7 @@ h3.groupLabel {
   align-items: center;
   gap: calc(4 * var(--pt));
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .footerAction {

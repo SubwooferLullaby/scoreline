@@ -49,7 +49,9 @@ import {
   type StageInfo,
   type TournamentMatches,
 } from "../data/seasonResults";
+import { CALENDAR_SEASON, isCalendarID } from "../data/climbingCalendar";
 import {
+  calendarSeason,
   clocked,
   currentAndNext,
   IFSC_ROOT_URL,
@@ -133,7 +135,11 @@ export function useClimbingCountries(): readonly string[] {
 function useRoot() {
   return useQuery({
     queryKey: seasonKeys.ifscRoot,
-    queryFn: async ({ signal }) => parseSeasonRefs(await getJSON(IFSC_ROOT_URL, { signal })),
+    queryFn: async ({ signal }) => {
+      const list = parseSeasonRefs(await getJSON(IFSC_ROOT_URL, { signal }));
+      if (list.all.length === 0) throw new Error("The climbing results service answered without seasons");
+      return list;
+    },
     staleTime: 12 * HOUR,
     ...quiet,
   });
@@ -199,6 +205,8 @@ export interface ClimbingSeasons {
   readonly bySeason: Readonly<Record<string, readonly SeasonEvent[]>>;
   /** The season with the next unfinished competition. */
   readonly defaultSeason: string | null;
+  /** The service isn't answering: the dates are the calendar kept by hand, with no rounds or results. */
+  readonly calendarOnly: boolean;
   readonly status: LoadStatus;
   readonly updated: number | null;
   /** Data on screen whose latest refresh failed. */
@@ -213,6 +221,9 @@ export interface ClimbingSeasons {
  * any competition in `opened`; within the week, the rounds' times and
  * streams from World Climbing's YouTube schedule. Shared by the climbing page and the All
  * schedule (one cache entry per URL).
+ *
+ * A season the service won't give comes from the calendar kept by hand
+ * (data/climbingCalendar.ts) until it does: dates and places, nothing fetched.
  */
 export function useClimbingSeasons(opened: readonly string[] = []): ClimbingSeasons {
   const disciplines = useDisciplines();
@@ -226,13 +237,24 @@ export function useClimbingSeasons(opened: readonly string[] = []): ClimbingSeas
   const today = dayKeyOf(now);
 
   // Raw competitions (statuses from the clock), before any detail.
-  const seasonVersion = seasonQueries.map((q) => q.dataUpdatedAt).join(",");
-  const raw = useMemo(() => seasonQueries.flatMap((q) => clocked(q.data ?? [], now)), [seasonVersion, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rootFailed = hasFailed(root);
+  const seasonVersion = [rootFailed, ...seasonQueries.map((q) => `${q.dataUpdatedAt}${hasFailed(q)}`)].join(",");
+  const loaded = useMemo(
+    () =>
+      rootFailed
+        ? [{ name: CALENDAR_SEASON, events: calendarSeason(CALENDAR_SEASON, now) }]
+        : refs.map((ref, i) => {
+            const q = seasonQueries[i];
+            return { name: ref.name, events: clocked(q?.data ?? (q && hasFailed(q) ? calendarSeason(ref.name, now) : []), now) };
+          }),
+    [seasonVersion, minute], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const raw = useMemo(() => loaded.flatMap((s) => s.events), [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   // Details only for competitions in a discipline you follow.
   // The next competition too: the card and the split panel open on it, however far off.
   const followedRaw = raw.filter((e) => tracking(e, disciplines) != null);
   const soonest = nextEvent(followedRaw, now)?.id;
-  const wanted = followedRaw.filter((e) => wantsDetail(e, today) || e.id === soonest || opened.includes(e.id));
+  const wanted = followedRaw.filter((e) => !isCalendarID(e.id) && (wantsDetail(e, today) || e.id === soonest || opened.includes(e.id)));
   const detailQueries = useQueries({ queries: wanted.map((e) => eventQuery(e, now)) });
   const registered = wanted.filter((e) => e.status !== "finished" && countries.length > 0);
   const registrationQueries = useQueries({ queries: registered.map((e) => registrationsQuery(climbingID(e) ?? 0, countries)) });
@@ -276,22 +298,22 @@ export function useClimbingSeasons(opened: readonly string[] = []): ClimbingSeas
     };
     const bySeason: Record<string, SeasonEvent[]> = {};
     const seasons: string[] = [];
-    refs.forEach((ref, i) => {
-      const events = tracked(clocked(seasonQueries[i]?.data ?? [], now).map(merge), disciplines);
-      if (events.length > 0 || (seasonQueries[i]?.data?.length ?? 0) > 0) {
-        seasons.push(ref.name);
-        bySeason[ref.name] = events;
-      }
-    });
+    for (const season of loaded) {
+      if (season.events.length === 0) continue;
+      seasons.push(season.name);
+      bySeason[season.name] = tracked(season.events.map(merge), disciplines);
+    }
     const events = seasons.flatMap((s) => bySeason[s] ?? []);
     const next = nextEvent(events, now);
     return { events, seasons, bySeason, defaultSeason: next ? String(next.startDay.year) : (seasons[seasons.length - 1] ?? null) };
   }, [version, minute, disciplines.join(","), countries.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const anyData = seasonQueries.some((q) => q.data);
-  const status: LoadStatus = anyData ? "ready" : hasFailed(root) || (seasonQueries.length > 0 && seasonQueries.every(hasFailed)) ? "failed" : "loading";
+  const calendarOnly = raw.some((e) => isCalendarID(e.id));
+  const anyData = calendarOnly || seasonQueries.some((q) => q.data);
+  const status: LoadStatus = anyData ? "ready" : rootFailed || (seasonQueries.length > 0 && seasonQueries.every(hasFailed)) ? "failed" : "loading";
   return {
     ...derived,
+    calendarOnly,
     status,
     updated: updatedOf(seasonQueries),
     stale: staleOf([root, ...seasonQueries]),

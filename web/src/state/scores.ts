@@ -19,16 +19,19 @@ import { pollingIDs } from "../data/following";
  * - My Teams reaches into each followed team's schedule (`useNextGames`).
  * - Climbing rows take World Climbing's stream (`applyBroadcast`): a live
  *   stream marks its round live, an upcoming one gives it its real start.
+ *   While the results service gives nothing, the row is the calendar's
+ *   competition on now or next (`calendarEvents`).
  *
  *     const { sections, board, liveCount, status } = useScoreboard();
  */
 import { QueryClient, useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { applyBroadcast } from "../data/climbingBroadcast";
+import { applyBroadcast, type ClimbingBroadcast } from "../data/climbingBroadcast";
 import { leagueResolving } from "../data/leagues";
 import { getJSON } from "../data/http";
 import type { League, LeagueResult, ScoreEvent } from "../data/models";
 import { fetchLeagueEvents } from "../data/providers";
+import { calendarEvents } from "../data/providers/ifsc";
 import {
   allFailed,
   backgroundInterval,
@@ -51,6 +54,7 @@ import { laneScoresVersion, subscribeLaneScores, withLaneScores } from "./laneSc
 import { useLogoColorsVersion, wearColors } from "./logoColors";
 import { useNextGames, useRecentLeagues } from "./nextGames";
 import { pin, usePinnedID } from "./pin";
+import { hasFailed } from "./retry";
 import { getSettings, useSettings, type Settings } from "./settings";
 import { useStreams } from "./streams";
 
@@ -137,6 +141,22 @@ async function pollLeague(league: League, countries: readonly string[], signal: 
   return keepIdentity(previous, await withLiveRounds(merged, watch, getJSON, signal));
 }
 
+/**
+ * What a league shows for its query: its events, dressed; null before any
+ * answer. A league that has never answered counts as failed from its first
+ * failed try, through every one after (`hasFailed`): with nothing to show,
+ * "Can't Load Scores" beats a placeholder for the 50 s of retries. Climbing
+ * then has its calendar, and that's no failure.
+ */
+export function leagueResult(league: League, q: Parameters<typeof hasFailed>[0] & { readonly data: readonly ScoreEvent[] | undefined }, stream: ClimbingBroadcast | null, disciplines: readonly string[], now: number): LeagueResult | null {
+  const never = hasFailed(q);
+  if (q.data === undefined && !never) return null;
+  // Teams wear their logos' colors once read (TeamColors); climbing has no crests, and takes its stream.
+  if (league.id !== "ifsc") return { events: wearColors(q.data ?? []), failed: q.isError || never };
+  const calendar = never ? calendarEvents(now, disciplines) : [];
+  return { events: applyBroadcast(q.data ?? calendar, stream, now), failed: calendar.length === 0 && (q.isError || never) };
+}
+
 export interface ScoreboardOptions {
   /**
    * `true` polls at the page's cadence. `false` reads the same queries
@@ -205,14 +225,10 @@ export function useScoreboard({ poll = true, background = false }: ScoreboardOpt
     const byID = new Map<string, ScoreEvent>();
     leagues.forEach((league, i) => {
       const q = queries[i];
-      // A league that has never answered counts as failed from its first failed try (its retries go
-      // on): with nothing to show, "Can't Load Scores" beats a placeholder for the 50 s of retries.
-      const failedFirst = q != null && q.data === undefined && q.failureCount > 0;
-      if (!q || (q.data === undefined && !q.isError && !failedFirst)) return;
-      // Teams wear their logos' colors once read (TeamColors); climbing has no crests, and takes its stream.
-      const events = league.id === "ifsc" ? applyBroadcast(q.data ?? [], climbingStream, now) : wearColors(q.data ?? []);
-      results[league.id] = { events, failed: q.isError || failedFirst };
-      for (const e of events) {
+      const result = q && leagueResult(league, q, climbingStream, settings.climbingDisciplines, now);
+      if (!result) return;
+      results[league.id] = result;
+      for (const e of result.events) {
         if (!owner.has(e.id)) owner.set(e.id, league.id);
         if (!byID.has(e.id)) byID.set(e.id, e);
       }

@@ -105,19 +105,22 @@
   max-width: 100%;
 }
 
-/* Blocks one under another; from room for two halves side by side, regulation reads as one strip. */
+/* Blocks one under another, filling the column; from room for two halves side by side, regulation reads as one strip. */
 .blocks {
   display: grid;
-  grid-template-columns: max-content;
+  grid-template-columns: minmax(max-content, 1fr);
   gap: calc(10 * var(--pt)) calc(14 * var(--pt));
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-/* 34 + 2 × 262 + 14 = 572pt (RoundHistoryView.pairedWidth); container queries take rem (13pt). */
+/* 34 + 2 × 262 + 14 = 572pt (RoundHistoryView.pairedWidth); container queries take rem (13pt). The first half has the names' 34pt too. */
 @container section (min-width: 44rem) {
   .blocks {
-    grid-template-columns: max-content max-content;
+    grid-template-columns: minmax(max-content, calc(50% + 10 * var(--pt))) minmax(max-content, 1fr);
+  }
+  .blocks > .block:nth-child(even) {
+    --names: 0pt;
   }
   .blocks > .block:nth-child(even) .rowName,
   .blocks > .block:nth-child(even) .bandGutter,
@@ -126,7 +129,10 @@
   }
 }
 
+/* A round is a twelfth of a half's width, in an overtime's six too. */
 .block {
+  --names: calc(34 * var(--pt));
+  --round: calc((100% - var(--names) - 22 * var(--pt)) / 12);
   display: flex;
   flex-direction: column;
   gap: calc(3 * var(--pt));
@@ -147,7 +153,8 @@
   display: flex;
   align-items: center;
   gap: calc(6 * var(--pt));
-  width: calc(262 * var(--pt));
+  flex: 1;
+  min-width: calc(262 * var(--pt));
 }
 
 .blockTitle,
@@ -221,7 +228,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: calc(20 * var(--pt));
+  width: var(--round);
+  min-width: calc(20 * var(--pt));
   height: calc(16 * var(--pt));
   border-radius: calc(3 * var(--pt));
   background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
@@ -364,7 +372,8 @@
   flex-direction: column;
   align-items: center;
   gap: calc(1 * var(--pt));
-  width: calc(20 * var(--pt));
+  width: var(--round);
+  min-width: calc(20 * var(--pt));
   height: calc(18 * var(--pt));
   transition: opacity var(--dur-fade) var(--ease-out);
 }
@@ -518,25 +527,26 @@
 
 /*
  * The hero's co-stream badge: a glass capsule tinted Twitch purple, hung
- * from the card's edge in the space already under it. It's only known once
- * the streams load, so it takes no room of its own: nothing drops.
+ * in the space under the card, clear of it and of the first section. It's
+ * only known once the streams load, so a live match keeps the little extra
+ * room it needs from the start, badge or no badge: nothing drops.
  */
 .badgeRow {
   position: relative;
   z-index: 1;
   display: flex;
   justify-content: center;
-  height: 0;
+  height: calc(20 * var(--pt));
 }
 
 /* The hero's "Can't connect" line, when it's there too, starts below the badge. */
-.badgeRow + p {
-  margin-top: calc(20 * var(--pt));
+.badgeRow:not(:empty) + p {
+  margin-top: calc(16 * var(--pt));
 }
 
 .badge {
   position: absolute;
-  top: calc(-10 * var(--pt));
+  top: calc(4 * var(--pt));
   max-width: calc(100% - 2 * var(--gutter));
   white-space: nowrap;
   display: inline-flex;

@@ -20,7 +20,8 @@ import { Link } from "react-router";
 import { eventHref } from "../../data/gameHref";
 import { Icon, LiveStatus } from "../../design/components";
 import { FLASH } from "../../design/motion";
-import { contextLine, countdown, clockTime, dayName, enDash, isDelayed, laneLines, spokenRecord, spokenSummary, unplayed } from "../../data/format";
+import { contextLine, countdown, clockTime, dayName, dayOnlyStatus, enDash, isDelayed, laneLines, spokenRecord, spokenSummary, unplayed } from "../../data/format";
+import { isCalendarID } from "../../data/climbingCalendar";
 import type { RowDetail } from "../../data/listLayout";
 import { competitorKey, eventSport, stepsBack, type Competitor, type ScoreEvent } from "../../data/models";
 import { liveScoreChanged, sameEvent, scorers as findScorers } from "../../data/scoreboard";
@@ -255,6 +256,17 @@ function RowStatus({ event, stale }: { event: ScoreEvent; stale: boolean }) {
 
 function ScheduledStatus({ event }: { event: ScoreEvent }) {
   const now = useNow(30_000);
+  const day = dayOnlyStatus(event, now);
+  if (day) {
+    // A whole competition, known by its days: its first one, or that it's on.
+    if (day === event.detail) return <span className={styles.soon}>{day}</span>;
+    return (
+      <>
+        <span className={styles.time}>{day}</span>
+        <span className={styles.day}>Starts</span>
+      </>
+    );
+  }
   if (isDelayed(event, now)) {
     return (
       <>
@@ -271,8 +283,8 @@ function ScheduledStatus({ event }: { event: ScoreEvent }) {
       </span>
     );
   }
-  if (event.ref?.kind === "climbing" && event.ref.category === "") {
-    // A whole competition ahead (the off-season's next opener): its first day, not a midnight placeholder.
+  if (event.ref?.kind === "climbing" && event.ref.category === "" && !isCalendarID(event.id)) {
+    // A whole competition ahead, from the service: its first day. (From the calendar, a time here is its stream's.)
     return (
       <>
         <span className={styles.time}>{dayName(event.start, now) ?? "Today"}</span>
@@ -289,11 +301,11 @@ function ScheduledStatus({ event }: { event: ScoreEvent }) {
       </>
     );
   }
-  const day = dayName(event.start, now);
+  const name = dayName(event.start, now);
   return (
     <>
       <span className={styles.time}>{clockTime(event.start)}</span>
-      {day ? <span className={styles.day}>{day}</span> : null}
+      {name ? <span className={styles.day}>{name}</span> : null}
     </>
   );
 }

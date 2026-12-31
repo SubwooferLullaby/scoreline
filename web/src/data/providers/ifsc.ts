@@ -7,6 +7,8 @@
  * The service answers only with its own Referer, which the proxy adds
  * (shared/upstreams.ts). Seasons are addressed by ID, not year.
  */
+import { calendarID, climbingCalendar } from "../climbingCalendar";
+import { CHANNEL_URL } from "../climbingBroadcast";
 import { dayKeyFromISO, dayRangeLabel, compareDays, startOfDay, type DayKey } from "../days";
 import { ordinal } from "../format";
 import { arr, at, bool, int, str, text, type JSONValue } from "../json";
@@ -44,7 +46,9 @@ export async function fetchClimbing(countries: readonly string[], fetcher: Fetch
   const leagueSeason = (id: number) => int(at(leagues.find((l) => int(at(l, "league_id")) === id), "id"));
   const worldCup = leagueSeason(WORLD_CUP_LEAGUE);
   const promotional = leagueSeason(PROMOTIONAL_LEAGUE);
-  if (!seasonPath || worldCup == null) return [];
+  // An answer that isn't the service's is a failure, not an empty season.
+  if (!seasonPath) throw new Error("The climbing results service answered without a season");
+  if (worldCup == null) return [];
 
   const season = await fetcher(abs(seasonPath), { signal });
   const comps = arr(at(season, "events")).filter((e) => {
@@ -241,7 +245,7 @@ export interface ClimbingCompetition {
   readonly lanes: readonly string[];
   /** "World Championships", "Olympic Games". */
   readonly badge: string | null;
-  readonly link: string;
+  readonly link: string | null;
   /** World Climbing's info sheet (a PDF). */
   readonly infoSheet: string | null;
 }
@@ -351,6 +355,28 @@ export function openerEvent(c: ClimbingCompetition): ScoreEvent {
   });
 }
 
+/**
+ * The scores list's climbing while the service isn't answering: the calendar's
+ * competition on now or next (data/climbingCalendar.ts), in a discipline you
+ * follow. It never goes live by itself, only when World Climbing's stream does
+ * (`applyBroadcast`); until then one that's on says "Underway".
+ */
+export function calendarEvents(now: number, disciplines: readonly string[]): ScoreEvent[] {
+  const calendar = climbingCalendar(now);
+  const next = calendar.find((c) => c.endsAt! >= now && c.lanes.some((l) => disciplines.includes(l)));
+  if (!next) return [];
+  const event = openerEvent(next);
+  return [
+    {
+      ...event,
+      id: calendarID(next),
+      caption: next === calendar[0] ? event.caption : [next.badge, dayRangeLabel(next.startDay, next.endDay), next.lanes.map(capitalized).join(" · ")].filter(Boolean).join(" · "),
+      detail: next.startsAt! <= now ? "Underway" : null,
+      link: CHANNEL_URL,
+    },
+  ];
+}
+
 /** The current season and the one after it (by name), when published. */
 async function nextSeasonOpener(root: JSONValue, fetcher: Fetcher, signal: AbortSignal | undefined, now: number): Promise<ScoreEvent | null> {
   const seasons = arr(at(root, "seasons")).flatMap((s) => {
@@ -364,14 +390,18 @@ async function nextSeasonOpener(root: JSONValue, fetcher: Fetcher, signal: Abort
   const next = current ? seasons.find((s) => s.name === String(Number(current.name) + 1)) : undefined;
   const wanted = current ? [current, ...(next ? [next] : [])] : sorted.slice(-2);
   const events: ClimbingCompetition[] = [];
+  let failure: unknown = null;
   for (const season of wanted) {
     try {
       events.push(...parseSeason(await fetcher(abs(`/api/v1/seasons/${season.id}`), { signal })));
-    } catch {
-      // A season that won't load just isn't searched.
+    } catch (error) {
+      // A season that won't load isn't searched.
+      failure = error;
     }
   }
   const found = opener(events, now);
+  // Nothing found and a season missing: that's not "nothing on".
+  if (!found && failure) throw failure;
   return found ? openerEvent(found) : null;
 }
 

@@ -149,12 +149,12 @@ function ClimbingUpcoming({ league }: { league: League }) {
   const today = dayKeyOf(Date.now());
   const next = seasons.events.filter((e) => e.status === "live" || e.status === "upcoming").slice(0, 4);
   // The last two finished competitions (the season pages hold their podiums).
-  const done = seasons.events.filter((e) => e.status === "finished").slice(-2).reverse();
+  const done = seasons.calendarOnly ? [] : seasons.events.filter((e) => e.status === "finished").slice(-2).reverse();
   const lastDone = done[0];
   const first = next[0];
   const caption = first
     ? first.status === "live"
-      ? `Live now: ${[flagFromISO(first.countryCode), first.shortName].filter(Boolean).join(" ")} · ${dayRangeLabel(first.startDay, first.endDay)}`
+      ? `${seasons.calendarOnly ? "Underway" : "Live now"}: ${[flagFromISO(first.countryCode), first.shortName].filter(Boolean).join(" ")} · ${dayRangeLabel(first.startDay, first.endDay)}`
       : `Next: ${[flagFromISO(first.countryCode), first.shortName].filter(Boolean).join(" ")} · ${dayRangeLabel(first.startDay, first.endDay)} · ${relativeWhen(first.startDay, first.endDay, today).toLowerCase()}`
     : null;
   const scope = scopeFor(league);
@@ -182,6 +182,8 @@ function ClimbingUpcoming({ league }: { league: League }) {
               <SeasonRowLink key={e.id} to={schedulePath(scope, "results")} flag={flagFromISO(e.countryCode)} title={e.shortName} detail={[dayRangeLabel(e.startDay, e.endDay), e.lanes.map((l) => l[0]!.toUpperCase() + l.slice(1)).join(" · ")].join(" · ")} when="Finished" />
             ))}
           </div>
+        ) : seasons.calendarOnly ? (
+          <Note>{ErrorCopy.noResults}</Note>
         ) : null}
       </section>
     </>

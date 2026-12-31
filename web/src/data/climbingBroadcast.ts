@@ -174,7 +174,7 @@ function overlaid(event: ScoreEvent, round: string | null, content: { title: str
   if (b.isLive) {
     // Web: a round IFSC already has live keeps its own line ("Final · Leader …"); the stream marks the rest live.
     if (event.state === "live") return event;
-    return { ...event, state: "live", content: { kind: "field", title: content.title, summary: round ?? "Live" }, detail: "Live" };
+    return { ...event, state: "live", content: { kind: "field", title: content.title, summary: round ?? (event.ref?.kind === "climbing" && event.ref.category === "" ? content.summary : "Live") }, detail: "Live" };
   }
   if (b.start != null && b.start > now - HOUR && event.state === "scheduled" && event.start !== b.start) {
     return { ...event, start: b.start };

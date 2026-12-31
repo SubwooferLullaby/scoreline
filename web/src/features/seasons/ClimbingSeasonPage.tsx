@@ -182,7 +182,7 @@ function ClimbingUpcoming({ scope, mode, onMode, switched, crossfade }: Schedule
           {ready ? <SeasonDockBar summary={summary} axis={axis} hover={hover} onSelect={reveal} barRef={barRef} onTop={() => scrollToTop(root.current, !reduce)} /> : null}
         </ScheduleHeader>
       }
-      footer={<SeasonFooter updated={data.updated} stale={data.stale} loading={data.fetching} />}
+      footer={<SeasonFooter updated={data.updated} stale={data.stale} loading={data.fetching && !data.calendarOnly} />}
     >
       {data.status === "loading" ? (
         <SeasonSkeleton />

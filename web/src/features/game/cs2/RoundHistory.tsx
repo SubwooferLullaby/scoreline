@@ -51,6 +51,9 @@ import styles from "./CounterStrike.module.css";
 
 const REASON_ICON: Readonly<Record<RoundReason, IconName>> = { elimination: "xmark", bombed: "flame", defused: "scissors", time: "clock" };
 
+/** The legend's words, beside the glyphs: short enough to share a line with the economy's. */
+const LEGEND: Readonly<Record<RoundReason, string>> = { ...REASON_LABEL, bombed: "Exploded", defused: "Defused" };
+
 const selectRound = (f: Focus | null) => f?.round ?? null;
 
 /** A team's color for a mark, and the ink that reads on it (Viz.ink(on:)). */
@@ -144,7 +147,7 @@ export const RoundHistory = memo(function RoundHistory({ rounds, maps, bestOf, p
               {(["elimination", "bombed", "defused", "time"] as const).map((reason) => (
                 <LegendItem
                   key={reason}
-                  label={REASON_LABEL[reason]}
+                  label={LEGEND[reason]}
                   swatch={
                     <span className={styles.reasonSwatch}>
                       <Icon name={REASON_ICON[reason]} size={6.5} />

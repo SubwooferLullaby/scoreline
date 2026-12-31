@@ -127,8 +127,10 @@ export const StreamList = memo(function StreamList({ streams, coStream }: { stre
   );
 });
 
-/** "ohnePixel is co-streaming ↗", a glass capsule under the hero that opens their channel (their avatar in a purple ring). */
-export function CoStreamBadge({ name, url, avatar }: { name: string; url: string; avatar: string | null }) {
+/** "ohnePixel is co-streaming ↗", a glass capsule under the hero that opens their channel (their avatar in a purple ring); its room alone until someone is. */
+export function CoStreamBadge({ coStream }: { coStream: { name: string; url: string; avatar: string | null } | null }) {
+  if (!coStream) return <div className={styles.badgeRow} />;
+  const { name, url, avatar } = coStream;
   return (
     <div className={styles.badgeRow}>
       <a className={styles.badge} href={url} target="_blank" rel="noopener noreferrer" title="Watch on Twitch">

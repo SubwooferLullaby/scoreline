@@ -93,6 +93,9 @@ export const ErrorCopy = {
   retry: "Try Again",
   /** A section inside a page that keeps working. */
   inline: (subject: string, online = isOnline()) => `Couldn't load ${subject}. ${online ? "The source isn't answering; trying again shortly." : "Check your internet connection."}`,
+  /** Results a source won't give, on a page that works without them. */
+  noResults: "Results aren't available right now.",
+  noRounds: "Rounds and results aren't available right now.",
   /** While a page's automatic attempt is out. */
   retrying: "Retrying…",
   /** Data on screen whose refresh failed (the Mac's offline UpdatedLabel). */
@@ -107,12 +110,14 @@ export interface ErrorStateProps {
   /** An attempt is out (with `retriesAutomatically`): the quiet "Retrying…" under Try Again. */
   readonly retrying?: boolean;
   readonly onRetry: () => void;
+  /** Somewhere else to go meanwhile, beside Try Again. */
+  readonly elsewhere?: ReactNode;
 }
 
 /** How long "Retrying…" stays once shown: an attempt that fails in 80 ms reads as a calm beat, not a blink. */
 const RETRYING_HOLD = 1200;
 
-export function ErrorState({ subject, retriesAutomatically = false, retrying = false, onRetry, level }: ErrorStateProps) {
+export function ErrorState({ subject, retriesAutomatically = false, retrying = false, onRetry, elsewhere, level }: ErrorStateProps) {
   const online = useOnline();
   const showing = useHeld(retriesAutomatically && retrying, RETRYING_HOLD);
   return (
@@ -122,7 +127,12 @@ export function ErrorState({ subject, retriesAutomatically = false, retrying = f
         icon={online ? "warning" : "wifiSlash"}
         title={ErrorCopy.title(subject)}
         message={(retriesAutomatically ? ErrorCopy.automatic : ErrorCopy.message)(online)}
-        actions={<Button onClick={onRetry}>{ErrorCopy.retry}</Button>}
+        actions={
+          <>
+            <Button onClick={onRetry}>{ErrorCopy.retry}</Button>
+            {elsewhere}
+          </>
+        }
         note={
           retriesAutomatically ? (
             // The message already says it retries; the note is for the eye, not announced every attempt.
