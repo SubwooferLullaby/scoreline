@@ -392,3 +392,26 @@ describe("the league page's hub", () => {
     expect(hubUpcoming(items, new Set())).toHaveLength(0);
   });
 });
+
+it("a second leg nobody has scored in isn't called tied on aggregate", () => {
+  // The Carabao Cup's semifinals as drawn, weeks before their first legs (ESPN, 2026-12-30).
+  const leg = (goals: number) => ({
+    events: [{
+      id: "401945376",
+      date: "2027-02-03T20:00Z",
+      competitions: [{
+        timeValid: true,
+        leg: { value: 2, displayValue: "2nd Leg" },
+        status: { type: { state: "pre", name: "STATUS_SCHEDULED" } },
+        notes: [{ type: "event", headline: "2nd Leg - Tied on aggregate" }],
+        competitors: [
+          { homeAway: "home", aggregateScore: goals, team: { id: "384", displayName: "Crystal Palace", abbreviation: "CRY" } },
+          { homeAway: "away", aggregateScore: goals, team: { id: "364", displayName: "Liverpool", abbreviation: "LIV" } },
+        ],
+      }],
+    }],
+  });
+  const notes = (goals: number) => parseScoreboard(leg(goals), "soccer/eng.league_cup", "eng.league_cup", "soccer", Date.parse("2026-12-31T06:00Z"))[0]?.notes;
+  expect(notes(0)).toEqual(["2nd Leg"]);
+  expect(notes(1)).toEqual(["2nd Leg · Tied on aggregate"]);
+});

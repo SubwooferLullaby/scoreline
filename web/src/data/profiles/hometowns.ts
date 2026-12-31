@@ -273,10 +273,9 @@ export function townEntries(sources: readonly { league: string; index: HometownI
     .sort((a, b) => surname(a.townie.name).localeCompare(surname(b.townie.name)) || a.townie.name.localeCompare(b.townie.name) || order.indexOf(a.league) - order.indexOf(b.league));
 }
 
-/** An entry's year: its high school class (estimated), or outside the US and Canada a pro's birth year. */
+/** An entry's year: its high school class (estimated), or outside the US and Canada its birth year (college rosters give none). */
 function entryYear(e: TownEntry, season: number, classes: boolean): number | null {
-  const college = e.league === "college-football";
-  return classes || college ? classOf(e.townie, college, season) : bornYear(e.townie);
+  return classes ? classOf(e.townie, e.league === "college-football", season) : bornYear(e.townie);
 }
 
 export type TownGrouping = "class" | "league";

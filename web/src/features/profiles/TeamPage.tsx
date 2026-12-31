@@ -22,7 +22,7 @@ import { teamSport, type TeamRef } from "../../data/profiles/models";
 import { teamFromRoute, type ProfileNavState } from "../../data/profiles/routes";
 import { standingsPath } from "../../data/profiles/results";
 import { leagueWithID } from "../../data/leagues";
-import { teamWindow, type StandingsRow } from "../../data/standings";
+import { seasonRecord, teamWindow, type StandingsRow } from "../../data/standings";
 import type { TeamSeason } from "../../data/schedule";
 import { useTeamSeason } from "../../state/schedule";
 import { useStandings } from "../../state/standings";
@@ -99,6 +99,7 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
   const tablePath = standingsPath(sport, ref.id, team.path);
   const tableQ = useStandings(tablePath ? leagueWithID(tablePath.split("/")[1] ?? "") : undefined);
   const table = tableQ.data ?? null;
+  const record = seasonRecord(header?.record ?? null, table?.find((r) => r.id === ref.id)?.overall ?? null);
   // Every source has answered (a disabled query never will): the columns assemble once.
   const assembled = useAssembled(team.loaded && !(seasonQ.isPending && seasonQ.fetchStatus !== "idle") && !(tableQ.isPending && tableQ.fetchStatus !== "idle"));
   const overdue = useOverdue();
@@ -179,7 +180,7 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
         <div className={styles.inner} ref={inner}>
           <div className={styles.heroWrap}>
             <GlassCard variant="clear" className={styles.heroCard}>
-              <h1 className="visually-hidden">{[name ?? "Team", summaryWords(team)].filter(Boolean).join(", ")}</h1>
+              <h1 className="visually-hidden">{[name ?? "Team", summaryWords(team, record)].filter(Boolean).join(", ")}</h1>
               <span className={styles.heroMedia} aria-hidden="true">
                 <HeroGlow color={tint} diameter={60} />
                 {header || ref.logo || team.loaded ? (
@@ -194,7 +195,7 @@ function TeamView({ teamRef: ref, viaKeyboard }: { readonly teamRef: TeamRef; re
                   {name ? <span className={styles.heroName}>{name}</span> : <span className={styles.heroName}><Skeleton width={150} height={14} className={styles.heroSkeleton} /></span>}
                   {following ? <Icon name="star" size={8} className={styles.heroStar} /> : null}
                 </span>
-                {summaryLine(team)}
+                {summaryLine(team, record)}
                 {header?.coach ? (
                   <span className={styles.heroCoach}>{`${sport === "baseball" ? "Manager" : "Coach"} ${header.coach}`}</span>
                 ) : coachComing(team) ? (
@@ -326,7 +327,7 @@ function coachComing(team: TeamProfile): boolean {
 }
 
 /** "3–0 · 1st in Pacific Division"; CS2 "World #3 · ▲ 2", the arrow green or red as in the standings. */
-function summaryLine(team: TeamProfile) {
+function summaryLine(team: TeamProfile, record: string | null) {
   const h = team.header;
   if (!h) return team.loaded ? null : <span className={styles.heroSummary}><Skeleton width={130} height={9} className={styles.heroSkeleton} /></span>;
   if (h.rank != null) {
@@ -344,18 +345,18 @@ function summaryLine(team: TeamProfile) {
       </span>
     );
   }
-  const text = [h.record ? enDash(h.record) : null, h.standing].filter(Boolean).join(" · ");
+  const text = [record ? enDash(record) : null, h.standing].filter(Boolean).join(" · ");
   return text ? <span className={styles.heroSummary}>{text}</span> : null;
 }
 
-function summaryWords(team: TeamProfile): string | null {
+function summaryWords(team: TeamProfile, record: string | null): string | null {
   const h = team.header;
   if (!h) return null;
   if (h.rank != null) {
     const change = h.rankChange ?? 0;
     return change === 0 ? `World number ${h.rank}` : `World number ${h.rank}, ${change > 0 ? "up" : "down"} ${Math.abs(change)}`;
   }
-  return [h.record, h.standing, h.coach ? `${team.sport === "baseball" ? "Manager" : "Coach"} ${h.coach}` : null].filter(Boolean).join(", ") || null;
+  return [record, h.standing, h.coach ? `${team.sport === "baseball" ? "Manager" : "Coach"} ${h.coach}` : null].filter(Boolean).join(", ") || null;
 }
 
 /** NBA's Out group already lists who's out; football's IR group its long-term injuries. */

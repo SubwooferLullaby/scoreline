@@ -686,6 +686,15 @@ export function collegeOrder(rows: readonly StandingsRow[], focus: ReadonlySet<s
 }
 
 /**
+ * A team's season record, from whichever of ESPN's two has counted more games:
+ * a college team's own feed leaves out its bowl and the playoff ("11-2" for
+ * Miami's 12-3, seen 2026-12-30), and its conference's table counts them.
+ */
+export function seasonRecord(own: string | null, table: string | null): string | null {
+  return games(table) > games(own) ? table : own;
+}
+
+/**
  * A team page's table (TeamPage.swift `standingsWindow`): seven rows of the
  * team's own group (conference, division) around it, or none when the
  * table doesn't have it.

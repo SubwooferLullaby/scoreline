@@ -43,6 +43,7 @@ import {
   withLaneScore,
   zoneBoundary,
   type StandingsRow,
+  seasonRecord,
 } from "../../src/data/standings";
 import { fixture, replay } from "./fixtures";
 
@@ -381,4 +382,13 @@ describe("the NFL's, MLB's and WNBA's records", () => {
     expect(projectRecords(read("nfl"), [live]).every((r) => r.liveScore == null)).toBe(true);
     expect(projectRecords(read("nfl"), [{ ...live, stage: "regular-season" }]).filter((r) => r.liveScore != null)).toHaveLength(2);
   });
+});
+
+it("a college team's record counts its bowls, which its own feed leaves out", () => {
+  expect(seasonRecord("11-2", "12-3")).toBe("12-3");
+  expect(seasonRecord("25-8", null)).toBe("25-8");
+  expect(seasonRecord("5-9-1", "5-9-1")).toBe("5-9-1");
+  // The table can be the one that's behind.
+  expect(seasonRecord("26-8", "25-8")).toBe("26-8");
+  expect(seasonRecord(null, null)).toBeNull();
 });

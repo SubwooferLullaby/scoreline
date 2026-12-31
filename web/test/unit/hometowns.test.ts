@@ -198,6 +198,17 @@ describe("years", () => {
     expect(groupEntries(all, "class", { season: 2026, classes: false, self: null }).groups[0]!.title).toBe("Born 1995");
   });
 
+  it("never calls a college player's class year a birth year", () => {
+    const place = { city: "Melbourne", state: null, country: "Australia" };
+    const nfl: HometownIndex = { teams: [], players: [t("pro", { born: "1998-02-01", place })], missing: 0 };
+    const cfb: HometownIndex = { teams: [], players: [t("punter", { years: 2, place })], missing: 0 };
+    const all = townEntries([{ league: "nfl", index: nfl }, { league: "college-football", index: cfb }], "Melbourne, Australia");
+    expect(groupEntries(all, "class", { season: 2026, classes: false, self: null }).groups.map((g) => [g.title, g.entries.map((e) => e.townie.id)])).toEqual([
+      ["Born 1998", ["pro"]],
+      ["Birth Year Unknown", ["punter"]],
+    ]);
+  });
+
   it("says who was in high school at the same time and who was years apart", () => {
     expect(yearRelation(0, "Stroud", true)).toBe("Same class as Stroud");
     expect(yearRelation(-2, "Stroud", true)).toBe("2 years ahead of Stroud · in high school at the same time");
