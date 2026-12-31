@@ -68,7 +68,7 @@ function Standings({ league }: { league: League }) {
 
   return (
     <HighlightWord.Provider value={word}>
-      <TablePage title={league.name} footer={load.stale ? <StaleNote updated={load.updated} subject="table" /> : null}>
+      <TablePage title={league.name} footer={load.stale ? <StaleNote updated={load.updated} /> : null}>
         {(layout) =>
           kind === "none" ? (
             <EmptyState icon="list" title="No Table Yet" message={`${league.name} doesn't have a table in Scoreline.`} />

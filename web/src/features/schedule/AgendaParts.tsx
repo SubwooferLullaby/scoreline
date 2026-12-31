@@ -17,6 +17,7 @@ import { useNow } from "../../state/clock";
 import { TravelingLogo, travelID } from "../scores/sections";
 import styles from "./Agenda.module.css";
 import { option } from "../../design/keys";
+import { ErrorCopy, useOnline } from "../../design/components/States";
 
 /** "Today  Monday, Oct 26", or just the date further out. */
 function DayTitle({ day, today }: { day: DayKey; today: DayKey }) {
@@ -248,16 +249,17 @@ const zone = (() => {
  */
 export function AgendaFooter({ updated, loading, stale, missing = [], noun = "schedule", action }: { updated: number | null; loading: boolean; stale: boolean; missing?: readonly string[]; noun?: string; action?: { label: string; title: string; onClick: (viaKeyboard: boolean) => void } }) {
   const now = useNow(30_000);
+  const online = useOnline();
   let text: string;
   if (updated == null) text = loading ? "Updating…" : `Times in ${zone}`;
-  else if (stale) text = `Can't connect · Showing ${noun} from ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(updated)}`;
+  else if (stale) text = ErrorCopy.stale(updated, online);
   else if (loading) text = "Updating…";
   else if (missing.length > 0) text = `Couldn't load ${missing.length > 2 ? `${missing.length} of your ${noun === "schedule" ? "schedules" : noun}` : missing.join(" or ")} · ${updatedAgo(updated, now)}`;
   else text = `${updatedAgo(updated, now)} · Times in ${zone}`;
   return (
     <footer className={styles.footer}>
       <span className={styles.updated}>
-        {stale && updated != null ? <Icon name="wifiSlash" size={10} /> : null}
+        {stale && updated != null ? <Icon name={online ? "warning" : "wifiSlash"} size={10} /> : null}
         {text}
       </span>
       <span className={styles.flex} />

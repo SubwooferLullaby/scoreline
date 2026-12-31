@@ -35,6 +35,7 @@ import { pointSize, textWidth } from "../../scores/measure";
 import { BehindLiveHover } from "./broadcast";
 import type { BehindLive } from "../../../data/broadcast/behindLive";
 import styles from "./Hero.module.css";
+import { StaleNote } from "../../../design/components/States";
 
 export interface HeroProps {
   readonly event: ScoreEvent;
@@ -155,10 +156,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
         </div>
         {badge}
         {staleSince != null ? (
-          <p className={styles.stale}>
-            <Icon name="wifiSlash" size={10} />
-            Can't connect · Updated {new Date(staleSince).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
-          </p>
+          <StaleNote updated={staleSince} className={styles.stale} />
         ) : null}
       </div>
     </div>

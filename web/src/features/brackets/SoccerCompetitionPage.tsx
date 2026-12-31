@@ -76,7 +76,7 @@ export function SoccerCompetitionPage() {
           />
         </>
       }
-      footer={load.stale ? <StaleNote updated={load.updated} subject="competition" /> : null}
+      footer={load.stale ? <StaleNote updated={load.updated} /> : null}
     >
       {(layout) =>
         data ? (

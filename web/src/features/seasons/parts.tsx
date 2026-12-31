@@ -14,6 +14,7 @@ import { CHANNEL_URL } from "../../data/climbingBroadcast";
 import { monthYearLabel, type DayKey } from "../../data/days";
 import { useNow } from "../../state/clock";
 import styles from "./parts.module.css";
+import { ErrorCopy, useOnline } from "../../design/components/States";
 
 export { styles as partStyles };
 
@@ -110,15 +111,16 @@ export function TournamentLogo({ url, size }: { url: string | null; size: number
 }
 
 /** "Updated 2 minutes ago", or that the data is saved, not fresh. */
-export function SeasonFooter({ updated, stale, loading, subject = "calendar" }: { updated: number | null; stale: boolean; loading: boolean; subject?: string }) {
+export function SeasonFooter({ updated, stale, loading }: { updated: number | null; stale: boolean; loading: boolean }) {
   const now = useNow(30_000);
+  const online = useOnline();
   let text = "";
   if (updated == null) text = loading ? "Updating…" : "";
-  else if (stale) text = `Can't connect · Showing ${subject} from ${clockTime(updated)}`;
+  else if (stale) text = ErrorCopy.stale(updated, online);
   else text = updatedAgo(updated, now);
   return (
     <footer className={styles.footer}>
-      {stale && updated != null ? <Icon name="wifiSlash" size={9.5} /> : null}
+      {stale && updated != null ? <Icon name={online ? "warning" : "wifiSlash"} size={9.5} /> : null}
       <span>{text}</span>
     </footer>
   );

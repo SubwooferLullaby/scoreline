@@ -43,7 +43,7 @@ export function BracketPage() {
   if (!source) return <NotFound />;
   const data = query.data;
   return (
-    <TablePage title={title} trailing={source.kind === "csTournament" ? <EditionStar edition={{source:"cs2", key:source.slug, name:title}} /> : null} footer={load.stale ? <StaleNote updated={load.updated} subject="bracket" /> : null}>
+    <TablePage title={title} trailing={source.kind === "csTournament" ? <EditionStar edition={{source:"cs2", key:source.slug, name:title}} /> : null} footer={load.stale ? <StaleNote updated={load.updated} /> : null}>
       {(layout) =>
         data ? (
           data.swiss == null && data.bracket == null ? (

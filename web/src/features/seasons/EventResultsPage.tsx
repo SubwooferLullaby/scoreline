@@ -131,7 +131,7 @@ function ClimbingCategoryPage() {
           <RankingSkeleton />
         )}
       </div>
-      {page.status === "loading" ? null : <SeasonFooter updated={page.updated} stale={page.stale} loading={false} subject="results" />}
+      {page.status === "loading" ? null : <SeasonFooter updated={page.updated} stale={page.stale} loading={false} />}
     </div>
   );
 }
@@ -435,7 +435,7 @@ function TournamentResultsDetailPage() {
           <SeasonSkeleton label="Loading results" />
         )}
       </div>
-      {page.status === "loading" ? null : <SeasonFooter updated={page.updated} stale={page.stale} loading={false} subject="results" />}
+      {page.status === "loading" ? null : <SeasonFooter updated={page.updated} stale={page.stale} loading={false} />}
     </div>
   );
 }

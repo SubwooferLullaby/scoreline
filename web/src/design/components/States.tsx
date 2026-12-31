@@ -16,7 +16,7 @@
  *
  *     <ErrorState subject="Scores" retriesAutomatically onRetry={refresh} />
  *     <ErrorState subject="Table" retriesAutomatically retrying={load.retrying} onRetry={refetch} />
- *     {load.stale ? <StaleNote updated={load.updated} subject="table" /> : null}
+ *     {load.stale ? <StaleNote updated={load.updated} /> : null}
  */
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { clockTime } from "../../data/format";
@@ -167,7 +167,7 @@ function useHeld(value: boolean, hold: number): boolean {
 }
 
 /** "Source isn't answering · Updated 10:42 AM", or "Can't connect · …" offline: data on screen whose refresh failed. */
-export function StaleNote({ updated, className }: { readonly updated: number | null; readonly subject: string; readonly className?: string }) {
+export function StaleNote({ updated, className }: { readonly updated: number | null; readonly className?: string }) {
   const online = useOnline();
   if (updated == null) return null;
   return (

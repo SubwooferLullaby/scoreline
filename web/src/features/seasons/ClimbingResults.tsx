@@ -170,7 +170,7 @@ export function ClimbingResultsPage({ scope, mode, onMode, switched, crossfade }
           {ready ? <SeasonDockBar summary={summary} axis={axis} hover={hover} onSelect={reveal} barRef={barRef} onTop={() => scrollToTop(root.current, !reduce)} /> : null}
         </ScheduleHeader>
       }
-      footer={<SeasonFooter updated={data.updated} stale={data.stale} loading={data.fetching} subject="results" />}
+      footer={<SeasonFooter updated={data.updated} stale={data.stale} loading={data.fetching} />}
     >
       {data.status === "loading" ? (
         <SeasonSkeleton label="Loading results" />

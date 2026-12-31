@@ -43,7 +43,7 @@ export function RankingsPage() {
   // The playoff committee ranks without points: ESPN sends 0 for every team.
   const hasPoints = poll?.entries.some((e) => (e.points ?? 0) > 0) ?? false;
   return (
-    <TablePage title="Top 25" footer={load.stale ? <StaleNote updated={load.updated} subject="rankings" /> : null}>
+    <TablePage title="Top 25" footer={load.stale ? <StaleNote updated={load.updated} /> : null}>
       {(layout) =>
         poll ? (
           <>

@@ -135,7 +135,7 @@ export function TournamentResultsPage({ scope, mode, onMode, switched, crossfade
           {ready ? <SeasonDockBar summary={summary} axis={axis} hover={hover} onSelect={reveal} barRef={barRef} onTop={() => scrollToTop(root.current, !reduce)} /> : null}
         </ScheduleHeader>
       }
-      footer={<SeasonFooter updated={data.updated} stale={data.stale} loading={data.status === "loading"} subject="results" />}
+      footer={<SeasonFooter updated={data.updated} stale={data.stale} loading={data.status === "loading"} />}
     >
       {data.status === "loading" ? (
         <SeasonSkeleton label="Loading results" />
