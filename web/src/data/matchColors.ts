@@ -156,8 +156,19 @@ export function identityPalette(colors: MatchColors, scheme: Scheme): TeamPalett
 }
 
 /**
- * A side dressed for this page (`MatchColors.Team.uniform`). A pale jersey
- * on a light page takes a rim of its own, deepened, not the white halo; a
+ * The rim a shirt needs to stand out from this page's field, or null where
+ * the page's own halo does: a pale shirt on a light page takes its color
+ * deepened, a dark one on a dark page its color lifted. The shirt itself
+ * stays as it is, so black is still black. (pure; tested)
+ */
+export function kitRim(worn: OKLab, scheme: Scheme): string | null {
+  if (scheme === "dark") return worn.l < 0.55 ? toHex(fromLCH(0.78, chroma(worn), hue(worn))) : null;
+  return worn.l > 0.64 ? toHex(fromLCH(0.42, chroma(worn), hue(worn))) : null;
+}
+
+/**
+ * A side dressed for this page (`MatchColors.Team.uniform`). A shirt too
+ * near the field takes a rim of its own (`kitRim`), not the page's halo; a
  * side in a contrast kit keeps its color at the cap and the trim. A null
  * accent is the page's primary ink. (pure; tested)
  */
@@ -172,12 +183,12 @@ export function uniform(team: MatchTeam, scheme: Scheme): Uniform {
   const accent = own ? toHex(!dark && own.l > 0.7 ? fromLCH(0.6, chroma(own), hue(own)) : own) : null;
   if (team.wear === "contrast") {
     const color = toHex(own ?? gray);
-    return { jersey: toHex(worn), cap: color, piping: dark || worn.l < 0.5 ? null : `${color}e6`, accent };
+    return { jersey: toHex(worn), cap: color, piping: (dark ? worn.l >= 0.55 : worn.l < 0.5) ? null : `${color}e6`, accent };
   }
   return {
     jersey: toHex(worn),
     cap: toHex(worn),
-    piping: !dark && worn.l > 0.7 ? toHex(fromLCH(0.42, chroma(worn), hue(worn))) : null,
+    piping: kitRim(worn, scheme),
     accent,
   };
 }

@@ -7,8 +7,8 @@
  * team with no usable color).
  */
 import type { Side } from "../models";
-import { APART, matchColors, uniform, type MatchColors } from "../matchColors";
-import { chroma, hue, labDistance, NEUTRAL, oklabFromHex, toHex, type OKLab, type Scheme } from "../teamColors";
+import { APART, kitRim, matchColors, uniform, type MatchColors } from "../matchColors";
+import { labDistance, NEUTRAL, oklabFromHex, type OKLab, type Scheme } from "../teamColors";
 
 export type { TeamKit } from "../matchColors";
 export { APART } from "../matchColors";
@@ -23,7 +23,7 @@ export interface Uniform {
   readonly jersey: string;
   /** The head: always the team's own color. */
   readonly cap: string;
-  /** A rim in the team's color round light uniforms on a light field (null: the ink's halo). */
+  /** A rim in the team's color round light uniforms on a light field and dark ones on a dark field (null: the ink's halo). */
   readonly piping: string | null;
   /** Type in the team's color: a hit's stamp, the banner, the runs pill. Null: the primary ink. */
   readonly accent: string | null;
@@ -37,11 +37,6 @@ export interface TheaterTeams {
   readonly batting: Uniform;
   readonly fielding: Uniform;
 }
-
-const fromLCH = (l: number, c: number, h: number): OKLab => {
-  const r = (h * Math.PI) / 180;
-  return { l, a: c * Math.cos(r), b: c * Math.sin(r) };
-};
 
 /** A gray as SwiftUI's `Color(white:)` draws it. */
 const white = (v: number) => {
@@ -83,8 +78,8 @@ export function kitsOf(
  * the field only while the data has one doing something): football's and
  * basketball's zebra shirt with black trousers, soccer's
  * referee in FIFA yellow with black shorts, baseball's umpire in navy with
- * gray slacks; a black cap on each. On a light panel a pale shirt takes a
- * rim of its own, as home whites do, instead of the white halo.
+ * gray slacks; a black cap on each. A pale shirt on a light panel, or a dark
+ * one on a dark panel, takes a rim of its own, as the teams' do.
  */
 const OFFICIAL_CAP = white(0.12);
 const BLACK_KIT = white(0.12);
@@ -97,9 +92,11 @@ export function zebra(scheme: Scheme): Uniform {
 /** A team's trainers and the floor's crew: slate, a pale cap (FootballFrame.staff; basketball's crew at the half wears it too). */
 export const STAFF: Uniform = { jersey: "#6b7887", cap: "#cccccc", piping: null, accent: "#808080" };
 
+const UMPIRE_NAVY = "#213152";
+
 /** Baseball's umpire: a navy shirt, gray slacks. */
 export function umpire(scheme: Scheme): Uniform {
-  return { jersey: "#213152", cap: OFFICIAL_CAP, piping: null, accent: "#ffffff", legs: white(scheme === "dark" ? 0.62 : 0.55) };
+  return { jersey: UMPIRE_NAVY, cap: OFFICIAL_CAP, piping: kitRim(oklabFromHex(UMPIRE_NAVY)!, scheme), accent: "#ffffff", legs: white(scheme === "dark" ? 0.62 : 0.55) };
 }
 
 /** The referee's shirts, in the order he reaches for them. */
@@ -121,8 +118,7 @@ export function referee(shirts: readonly string[], scheme: Scheme): Uniform {
     REFEREE_SHIRTS.find((hex) => clearance(hex) >= APART) ??
     REFEREE_SHIRTS.reduce((best, hex) => (clearance(hex) > clearance(best) ? hex : best), REFEREE_SHIRTS[0]);
   const lab = oklabFromHex(shirt);
-  const rim = lab !== null && scheme === "light" && lab.l > 0.7 ? toHex(fromLCH(0.42, chroma(lab), hue(lab))) : null;
-  return { jersey: shirt, cap: OFFICIAL_CAP, piping: rim, accent: shirt, legs: BLACK_KIT };
+  return { jersey: shirt, cap: OFFICIAL_CAP, piping: lab ? kitRim(lab, scheme) : null, accent: shirt, legs: BLACK_KIT };
 }
 
 /** The pair as batting and fielding, for the play's batting side (else the live one; else the visitors, who bat first). */
