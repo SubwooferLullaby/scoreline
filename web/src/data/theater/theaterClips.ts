@@ -25,6 +25,8 @@ import { AnchorSolver, type AnchorInput } from "./theaterAnchors";
 import type { YawRule } from "./theaterCamera";
 import {
   add2,
+  dot2,
+  isRestKind,
   length2,
   scale2,
   sub2,
@@ -405,8 +407,9 @@ export const Splice = {
       const man = atStart.find((m) => m.state.id === id);
       if (!man) return;
       const moving = entry > clip.still + 1e-6;
-      travel.set(
-        id,
+      const duration = Math.max(joinAt - start, 1e-3);
+      const band = bandOf(man, easy);
+      const landing = (a1: Point) =>
         TheaterMotion.travel(
           man.state.position,
           man.state.velocity,
@@ -414,12 +417,15 @@ export const Splice = {
           start,
           clip.position(i, entry),
           moving ? clipVelocity(clip, i, entry) : ZERO2,
-          moving ? clipAcceleration(clip, i, entry) : ZERO2,
-          Math.max(joinAt - start, 1e-3),
-          bandOf(man, easy),
+          a1,
+          duration,
+          band,
           limits.cruiseOver,
-        ),
-      );
+        );
+      // Joining a clip as it moves, he takes up its acceleration too, where his legs allow (the time was found without it).
+      let path = landing(moving ? clipAcceleration(clip, i, entry) : ZERO2);
+      if (moving && !TheaterMotion.fits(path, start, start + duration, band)) path = landing(ZERO2);
+      travel.set(id, path);
       join.set(id, joinAt);
     });
     return { cast: ids2, start, offset, entry, travel, join, leaving, slip, newcomers };
@@ -817,6 +823,13 @@ export interface ClipMove {
   point(t: number): Point;
 }
 
+/** The share of his sprint a run's cruise may take: the rest is for the curve at its corners and its ends. */
+const CRUISE = 0.92;
+/** The share of his sprint two corners may ask for on average: past it, the curve between them asks for more than he has. */
+const FULL = 0.85;
+/** The cosine of the sharpest turn a man keeps at a run (50°, §5.5.3). */
+const CORNER = Math.cos((50 * Math.PI) / 180);
+
 /**
  * Each figure's path in today's scripts re-made through the motion layer
  * (CHOREOGRAPHY §5.5.3): today's moves are polylines, each its own easing, so
@@ -887,33 +900,45 @@ export const ClipPaths = {
       if (index < 0) index = keys.length;
       keys.splice(index, 0, { t, at: v2(at.x, at.y), kind: "through", hard: true });
     }
-    // A contact past either end of his moves is where he starts or finishes: that spot stands too.
+    // A contact (or a moment he has to keep) past either end of his moves is where he starts or finishes: that spot stands too.
+    const pinned = [...contacts, ...seams];
     const first = keys[0];
     const last = keys[keys.length - 1];
-    if (first && contacts.some((c) => c <= first.t)) keys[0] = { ...first, hard: true };
-    if (last && contacts.some((c) => c >= last.t)) keys[keys.length - 1] = { ...last, hard: true };
+    // He has to be there for the ball, not before: a run that ends early may take until then, one that starts late may start from then.
+    if (first) {
+      const before = Math.max(...pinned.filter((c) => c <= first.t));
+      if (first.t - before < 0.06) keys[0] = { ...first, hard: true };
+      else if (Number.isFinite(before)) keys.unshift({ t: before, at: first.at, kind: "depart", hard: true });
+    }
+    if (last) {
+      const after = Math.min(...pinned.filter((c) => c >= last.t));
+      if (after - last.t < 0.06) keys[keys.length - 1] = { ...last, hard: true };
+      else if (Number.isFinite(after)) keys.push({ t: after, at: last.at, kind: "arrive", hard: true });
+    }
     if (keys.length <= 1) return null;
     return TheaterMotion.path(solve ? ClipPaths.solved(keys, band, span) : keys, band);
   },
 
   /**
    * The least time a run of `length` takes him, as he stands at either end:
-   * from rest to rest whichever of one easing and a ramp, a cruise and a ramp
-   * is quicker; from or to a run, half of that; between two runs, his sprint.
+   * with a stand, whichever of one easing and a ramp to a cruise (and one
+   * back down to a stand) is quicker; between two runs, his sprint.
    */
   least(length: number, restA: boolean, restB: boolean, band: Band): number {
-    if (restA && restB) return Math.min(TheaterMotion.shortest(length, band), ClipPaths.cruising(length, band).time);
-    if (restA || restB) return Math.max((1.5 * length) / band.sprint, Math.sqrt((3.5 * length) / Math.min(band.accel, band.decel)));
-    return length / band.sprint;
+    if (!restA && !restB) return length / band.sprint;
+    const c = ClipPaths.ramps(restA, restB, band);
+    const v = Math.min(Math.sqrt(length / c), CRUISE * band.sprint);
+    const cruising = length / Math.max(v, 1e-9) + c * v;
+    if (restA && restB) return Math.min(TheaterMotion.shortest(length, band), cruising);
+    return Math.min(Math.max((1.5 * length) / band.sprint, Math.sqrt((3.5 * length) / Math.min(band.accel, band.decel))), cruising);
   },
 
-  /** Rest to rest by a ramp (at the band's push), a cruise and a ramp: the least time and the cruise's speed. */
-  cruising(length: number, band: Band): { time: number; speed: number } {
-    // A quintic ramp to speed v takes 1.875 v / push and covers half of v times that.
-    const c = 0.9375 * (1 / band.accel + 1 / band.decel);
-    const best = Math.sqrt(length / c);
-    const v = Math.min(best, band.sprint);
-    return { time: length / v + c * v, speed: v };
+  /**
+   * What his ramps cost a run, per ft/s of its cruise: a quintic ramp to speed v
+   * takes 1.875 v / push and covers half of v times that.
+   */
+  ramps(restA: boolean, restB: boolean, band: Band): number {
+    return 0.9375 * ((restA ? 1 / band.accel : 0) + (restB ? 1 / band.decel : 0));
   },
 
   /** How far along his path he can get in `time`, as he stands at either end (`least`, turned round). */
@@ -935,17 +960,34 @@ export const ClipPaths = {
    * - he leaves earlier (from where he stood) or arrives later (where he
    *   stops), never past a ball contact nor the clip's ends;
    * - he runs it as a run, up to speed and holding it, not one long easing;
+   * - he cuts a corner he can't turn at a run;
    * - he ends short of a spot he's not credited with reaching, how far he got
    *   is where what he does next starts; his last run of the clip he's still
    *   on, so the next clip carries him on from there;
-   * - a man who must meet the ball starts as near it as he has to.
+   * - a man who must meet the ball starts as near it as he has to;
+   * - a stand there's no time for (he can't both get to it and leave it for
+   *   the ball) goes: he runs through it, or straight on from the ball before.
    * Two contacts too close for his legs are the only thing left as it is: the ball wins.
    */
   solved(input: readonly MotionKey[], band: Band, span: Span): MotionKey[] {
     if (input.length <= 1) return input.map((k) => ({ ...k }));
     const keys = input.map((k) => ({ ...k }));
     const bound = (k: MotionKey) => k.hard || k.kind === "depart" || k.kind === "arrive";
-    const rest = (k: MotionKey, first: boolean) => k.kind === "depart" || k.kind === "arrive" || (first && !k.hard);
+    /** Whether he stops at a contact `i`: he waits there (the key before or after is the same spot) or turns back from it. */
+    const waits = (i: number) => {
+      const into = sub2(keys[i]!.at, keys[i - 1]!.at);
+      const out = sub2(keys[i + 1]!.at, keys[i]!.at);
+      return length2(into) < 0.05 || length2(out) < 0.05 || dot2(into, out) < 0;
+    };
+    /** Whether a run has to be down to a stand (or start from one) at key `i`: a start or a stop, his first or last, or a contact he waits at or is slow the far side of (`past`: which way that is). */
+    const rest = (i: number, past: 1 | -1) => {
+      const k = keys[i]!;
+      const beyond = keys[i + past];
+      if (isRestKind(k.kind) || !keys[i - 1] || !keys[i + 1] || !beyond) return true;
+      return waits(i) || length2(sub2(beyond.at, k.at)) < band.jog * Math.abs(beyond.t - k.t);
+    };
+    /** The stands a run moved nearer the ball it has to meet, and where each was. */
+    const met = new Map<MotionKey, Point>();
     let a = 0;
     let passes = 0;
     while (a < keys.length - 1 && passes < 4 * input.length) {
@@ -960,20 +1002,38 @@ export const ClipPaths = {
         fastest = Math.max(fastest, d / Math.max(keys[k + 1]!.t - keys[k]!.t, 1e-6));
       }
       const length = along[along.length - 1]!;
-      const restA = rest(keys[a]!, a === 0);
-      const restB = rest(keys[b]!, false);
+      const restA = rest(a, -1);
+      const restB = rest(b, 1);
       const need = ClipPaths.least(length, restA, restB, band);
       let t0 = keys[a]!.t;
       let t1 = keys[b]!.t;
       // Today's own timing when he can make it (one easing or a walk: nothing to see).
       const plain =
-        !restA ||
-        !restB ||
+        (!restA && !restB) ||
         ((1.875 * length) / Math.max(t1 - t0, 1e-6) <= band.sprint && (5.77 * length) / Math.max(t1 - t0, 1e-6) ** 2 <= Math.min(band.accel, band.decel));
-      if (!(length > 0.05) || (t1 - t0 >= need && fastest <= band.sprint && plain)) {
+      // His first strides out of a stand, and his last into one, are inside the run: the first corner may come too soon for them.
+      const strides =
+        b - a < 2 ||
+        ((!restA || ClipPaths.least(along[1]!, true, false, band) <= keys[a + 1]!.t - t0 + 1e-6) &&
+          (!restB || ClipPaths.least(length - along[b - a - 1]!, false, true, band) <= t1 - keys[b - 1]!.t + 1e-6));
+      if (!(length > 0.05) || (t1 - t0 >= need && fastest <= FULL * band.sprint && plain && strides)) {
         a = b;
         continue;
       }
+      // Hurried, he doesn't run out to a spot only to turn hard or double back from it: he cuts the corner, and joins
+      // his way where it runs on with him.
+      let straight = true;
+      for (let k = a + 1; k < b; ) {
+        const into = sub2(keys[k]!.at, keys[k - 1]!.at);
+        const out = sub2(keys[k + 1]!.at, keys[k]!.at);
+        if (length2(into) < 0.01 || dot2(into, out) < CORNER * length2(into) * length2(out)) {
+          keys.splice(k, 1);
+          b -= 1;
+          straight = false;
+          k = Math.max(k - 1, a + 1);
+        } else k += 1;
+      }
+      if (!straight) continue;
       if (t1 - t0 < need) {
         let short = need - (t1 - t0);
         // Later into a stop that isn't pinned (up to the next key, or the clip's end).
@@ -998,6 +1058,16 @@ export const ClipPaths = {
         continue;
       }
       const got = ClipPaths.reach(time, restA, restB, band);
+      const spot = met.get(keys[b]!);
+      if (spot) {
+        // A stand the ball after it pulls one way and the run before it the other: there's no time to stand. He runs
+        // through where it was (or, where that's the contact before it, straight on from the ball).
+        let e = b;
+        while (met.has(keys[e + 1]!)) e += 1;
+        const through: MotionKey = { t: keys[b]!.t, at: spot, kind: "through", hard: false };
+        keys.splice(b, e + 1 - b, ...(length2(sub2(keys[a]!.at, spot)) < 0.5 ? [] : [through]));
+        continue;
+      }
       if (!keys[b]!.hard) {
         // He ends short, or (the clip's last run) is still on his way when it ends.
         const last = b === keys.length - 1;
@@ -1023,15 +1093,32 @@ export const ClipPaths = {
         }
         // What he does next starts from where he got to.
         let k = b + 1;
-        while (k < keys.length && length2(sub2(keys[k]!.at, was)) < 0.5) {
-          if (!keys[k]!.hard) keys[k]!.at = here;
-          k += 1;
+        while (k < keys.length && !keys[k]!.hard && length2(sub2(keys[k]!.at, was)) < 0.5) {
+          // (A spot he only ran through there goes: he's not been.)
+          if (keys[k]!.kind === "through") keys.splice(k, 1);
+          else {
+            keys[k]!.at = here;
+            k += 1;
+          }
         }
         keys.splice(a + 1, b - (a + 1), ...inside);
-        a += inside.length + 1;
-        continue;
+        if (!open) continue; // Within his legs now: once more, for its timing.
+        const way = [0];
+        for (let i = a; i < keys.length - 1; i++) way.push(way[way.length - 1]! + length2(sub2(keys[i + 1]!.at, keys[i]!.at)));
+        ClipPaths.shape(keys, a, keys.length - 1, t0, t1, way, restA, false, band);
+        // (Up to a cruise, he's still at it as the clip ends.)
+        const cruise = keys[keys.length - 2]!.velocity;
+        if (cruise) keys[keys.length - 1]!.velocity = scale2(direction, length2(cruise));
+        break;
       }
       if (!keys[a]!.hard && (a === 0 || keys[a]!.kind === "depart" || keys[a]!.kind === "arrive")) {
+        if (a > 0 && keys[a - 1]!.hard && length2(sub2(keys[a - 1]!.at, keys[a]!.at)) < 0.5) {
+          // From one ball to the next with a stand between: no time for it, he goes straight on from the first.
+          keys.splice(a, 1);
+          a -= 1;
+          while (a > 0 && !bound(keys[a]!)) a -= 1;
+          continue;
+        }
         // He has to meet the ball: he starts as near it as his legs need.
         const from = pointAlong(along, keys, a, length - got);
         const inside: MotionKey[] = [];
@@ -1040,6 +1127,7 @@ export const ClipPaths = {
           inside.push({ ...keys[k]!, t: t0 + ((along[k - a]! - (length - got)) / Math.max(got, 1e-6)) * time });
         }
         const was = keys[a]!.at;
+        met.set(keys[a]!, met.get(keys[a]!) ?? was);
         keys[a]!.t = t0;
         keys[a]!.at = from;
         keys.splice(a + 1, b - (a + 1), ...inside);
@@ -1047,6 +1135,7 @@ export const ClipPaths = {
         if (a > 0) {
           let k = a - 1;
           while (k >= 0 && length2(sub2(keys[k]!.at, was)) < 0.5 && !keys[k]!.hard) {
+            met.set(keys[k]!, met.get(keys[k]!) ?? keys[k]!.at);
             keys[k]!.at = from;
             k -= 1;
           }
@@ -1059,12 +1148,20 @@ export const ClipPaths = {
             continue;
           }
         }
-        a += inside.length + 1;
+        // Within his legs now: once more, for its timing.
         continue;
       }
-      // Contact to contact: the ball's moments stand.
+      // Contact to contact: the ball's moments stand. He covers the way between at a run, starting and stopping as
+      // hard as that takes; where no push would do, at one pace.
+      const push = Math.max((ClipPaths.ramps(restA, restB, band) * length) / (0.16 * time * time), 1);
+      const ramped = push < 4;
+      ClipPaths.shape(keys, a, b, t0, t1, along, ramped && restA, ramped && restB, { ...band, accel: band.accel * push, decel: band.decel * push });
       a = b;
     }
+    // A contact he waits at or turns back from: he stands there, rather than drifting by it and back.
+    keys.forEach((k, i) => {
+      if (k.kind === "through" && k.hard && !k.velocity && i > 0 && i < keys.length - 1 && waits(i)) k.velocity = ZERO2;
+    });
     return keys;
   },
 
@@ -1078,15 +1175,18 @@ export const ClipPaths = {
     const time = t1 - t0;
     keys[a]!.t = t0;
     keys[b]!.t = t1;
-    const oneEasing = (1.875 * length) / time <= band.sprint && (5.77 * length) / (time * time) <= Math.min(band.accel, band.decel);
-    const c = 0.9375 * (1 / band.accel + 1 / band.decel);
-    // A run needs room for its two ramps: short of that, one easing is the quicker of the two.
-    if (restA && restB && !oneEasing && time * time >= 4 * c * length) {
-      // A ramp, a cruise and a ramp: the cruise as slow as the time allows.
+    // (An easing's peaks over the average, speed and push. From or to one stand it's gentler than between two, and kept
+    // short of his sprint: the runs either side of it add to its peak.)
+    const [fastest, hardest] = restA && restB ? [1.875, 5.77] : [1.34 / 0.97, 4];
+    const oneEasing = (fastest * length) / time <= band.sprint && (hardest * length) / (time * time) <= Math.min(band.accel, band.decel);
+    const c = ClipPaths.ramps(restA, restB, band);
+    // A run needs room for its ramps: short of that, one easing is the quicker of the two.
+    if ((restA || restB) && !oneEasing && time * time >= 4 * c * length) {
+      // A ramp, a cruise and a ramp (one ramp where he runs on): the cruise as slow as the time allows.
       const root = Math.sqrt(time * time - 4 * c * length);
       const v = (time - root) / (2 * c);
-      const r1 = (1.875 * v) / band.accel;
-      const r3 = (1.875 * v) / band.decel;
+      const r1 = restA ? (1.875 * v) / band.accel : 0;
+      const r3 = restB ? (1.875 * v) / band.decel : 0;
       const d1 = (v * r1) / 2;
       const d3 = (v * r3) / 2;
       const run: MotionKey[] = [];

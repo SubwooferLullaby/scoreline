@@ -165,5 +165,7 @@ The Win Probability section shows Polymarket's price against ESPN's win probabil
   - bake cost
   - checking soccer goal lanes and sparse NBA key plays against real data
   - a basketball replay held at its end that fades its players
-- Redraw the other sports' balls. Only football's was redone, in 1.0.33.
+- Redraw the Mac's other balls. Only football's was redone, in 1.0.33; the web has all four (`core/theater/balls.ts`).
+- **Capacity:** the Cloudflare account is on Workers Free (100,000 requests a day, reset at 00:00 UTC). A list open on a busy night asks about 520 times an hour, an NFL game page about 760, so it holds some 40 to 65 people for a three-hour evening. Workers Paid (from $5 a month, the owner's call) includes 10 million a month; deploy again after upgrading, because the CPU limit is set at upload. ESPN rejects date ranges, so a daily league can't be read in one request.
+- `web/scripts/scrub-sessions.sql` clears the browser details and Google tokens stored before 2026-12-31. It erases for good, so it waits for the owner's yes.
 - Before charging money: Developer ID signing and notarization, pricing, and data licensing.
