@@ -187,6 +187,7 @@ test("a passkey account from sign-up to deletion", async ({ browser, context, pa
   // The passkey can't sign in again: Chromium drops it from the authenticator
   // when the page signals it unknown (WebAuthn's Signal API); a browser without
   // that signal is told by the server it belongs to no account.
+  await page.waitForLoadState("load"); // the landing's script: a click before it does nothing
   await page.getByRole("button", { name: "Already have an account? Sign In" }).click();
   await expect(page.getByRole("status")).toContainText(/doesn't belong to a Scoreline account|No passkey was used/);
   await expect(page).toHaveURL(/\/$/);
