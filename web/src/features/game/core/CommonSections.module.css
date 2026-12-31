@@ -334,17 +334,27 @@
 @container section (max-width: 17rem) {
   .momentRow {
     flex-wrap: wrap;
-    row-gap: calc(2 * var(--pt));
+    gap: calc(2 * var(--pt)) calc(4 * var(--pt));
   }
 
   .momentClock {
-    margin-right: auto;
+    flex: 1 0 auto;
+    width: auto;
   }
 
+  .momentScore {
+    margin-left: auto;
+  }
+
+  /* The words, then the replay's glyph after them. */
   .momentText {
     order: 1;
-    flex-basis: 100%;
+    flex: 1 1 calc(100% - 24 * var(--pt));
     overflow-wrap: anywhere;
+  }
+
+  .momentText + :not(.momentTeam, .momentScore) {
+    order: 2;
   }
 }
 
@@ -434,6 +444,8 @@ a.watchRow:active,
 }
 
 .watchName {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 500;
 }
 
@@ -523,4 +535,12 @@ a.watchRow:active,
   inset: 0;
   border-radius: 999px;
   transition: transform var(--dur-standard) var(--ease-out);
+}
+
+/* Reduce Motion: the bars take their new lengths at once. */
+@media (prefers-reduced-motion: reduce) {
+  .wpBar,
+  .splitSegment {
+    transition: none;
+  }
 }

@@ -354,6 +354,15 @@
   }
 }
 
+/* Reduce Motion: it only fades in. */
+@media (prefers-reduced-motion: reduce) {
+  .trophy {
+    @starting-style {
+      transform: none;
+    }
+  }
+}
+
 
 /* Tucks under the header as the page scrolls (geometry.ts writes its transform and opacity). */
 .tuck {
@@ -547,16 +556,74 @@
   }
 }
 
-/* A phone: three-digit scores leave the names their room. */
+/* A phone: the score sits level with the crests, so a line arriving under it (CLUTCH, a stoppage) moves nothing; three digits step down, leaving the names and the ball their room. */
 @container game (max-width: 30rem) {
+  .center {
+    --score-size: var(--text-hero-score);
+  }
+
+  .center[data-long="true"] {
+    --score-size: calc(25 * var(--pt));
+  }
+
+  .center:has(> .score) {
+    align-self: flex-start;
+    padding-top: calc((var(--logo-hero) - 1.05 * var(--score-size)) / 2);
+  }
+
   .score {
     gap: calc(6 * var(--pt));
+    font-size: var(--score-size);
+  }
+
+  .liveLine {
+    flex-direction: column;
   }
 }
 
 /* The narrowest phones: the score gives way before a name breaks. */
 @container game (max-width: 23rem) {
-  .score {
-    font-size: calc(24 * var(--pt));
+  .nameLine {
+    padding: 0;
+  }
+
+  .center {
+    --score-size: calc(24 * var(--pt));
+    min-width: calc(86 * var(--pt));
+  }
+
+  .center[data-long="true"] {
+    --score-size: calc(22 * var(--pt));
+  }
+}
+
+/* Very large text on a phone: the teams side by side, the score on a line of its own under them. */
+@container game (max-width: 17rem) {
+  .hero {
+    --logo-hero: calc(26 * var(--pt));
+    padding-inline: calc(2 * var(--pt));
+  }
+
+  .scoreboard {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: calc(6 * var(--pt));
+  }
+
+  .team {
+    flex-basis: 40%;
+  }
+
+  .center {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .center:has(> .score) {
+    padding-top: 0;
+  }
+
+  .center[data-long="true"] {
+    --score-size: calc(20 * var(--pt));
   }
 }

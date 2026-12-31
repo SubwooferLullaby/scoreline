@@ -109,7 +109,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
         {caption ? <p className={styles.caption}>{caption}</p> : null}
         <div className={styles.scoreboard}>
           <TeamColumn event={event} side="top" c={event.content.top} size={nameSize} columnRef={nameColumn} color={(identity ?? palette).top} hasBall={possession === "top"} inAir={possessionInAir} trophy={trophy === "top" ? beats.trophies : null} />
-          <div className={styles.center}>
+          <div className={styles.center} data-long={[scores.top, scores.bottom].some((s) => (s?.length ?? 0) >= 3)}>
             {scores.top != null || scores.bottom != null ? (
               <span className={styles.score}>
                 <BeatScore value={scores.top} live={live} dimmed={stepsBack(event, event.content.top)} pops={beats.pops.top} color={palette.top} active={surface === "hero"} />
