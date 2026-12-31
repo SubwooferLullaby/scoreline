@@ -97,7 +97,7 @@
 }
 
 .back span {
-  max-width: calc(120 * var(--pt));
+  max-width: min(calc(120 * var(--pt)), 34vw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -169,6 +169,28 @@
   gap: calc(8 * var(--pt));
   min-height: calc(44 * var(--pt));
   padding: calc(8 * var(--pt)) var(--page-header-inset);
+}
+
+/*
+ * Back's label stays whole and the title gives way: it leaves the center for the space the sides
+ * don't use, then ends in an ellipsis. (A path folds itself to its room, so it keeps the rule above.)
+ */
+.header:not([data-untitled]):has(> .leading > .back) {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+}
+
+/* No room for both (a phone at a large text size): Back is its chevron, still spoken in full. A media query, since a container here would trap the title's menu. */
+@media (width < 16rem) {
+  .header:not([data-untitled]) .back {
+    justify-content: center;
+    width: var(--control-size);
+    min-width: 0;
+    padding: 0;
+  }
+
+  .header:not([data-untitled]) .back > span {
+    display: none;
+  }
 }
 
 /* Nothing to center (a profile's header): Back, or the path, has the room the buttons leave. */

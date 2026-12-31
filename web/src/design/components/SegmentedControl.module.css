@@ -39,11 +39,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: calc(5 * var(--pt));
   position: relative;
   min-width: calc(28 * var(--pt));
   height: calc(24 * var(--pt));
-  padding: 0 calc(10 * var(--pt));
   border-radius: 999px;
   font-size: var(--text-status);
   font-weight: 500;
@@ -52,8 +50,33 @@
   transition: color var(--dur-fade) var(--ease-out);
 }
 
-/* A label with less room than it needs ends in an ellipsis; it never runs into its neighbor. */
+/* Two classes, so a caller's own button padding doesn't come on top of the label's space. */
+.track > .option {
+  padding: 0 calc(2 * var(--pt));
+}
+
+/* The space either side of a label: it goes before any of the label does. */
+.room {
+  flex: 0 1000000 auto;
+  width: calc(8 * var(--pt)); /* a width, not a basis: the control's own width counts it */
+  min-width: 0;
+}
+
+.compact .room {
+  width: calc(5 * var(--pt));
+}
+
+.option > svg {
+  flex: none;
+}
+
+.track:not(.compact) .option > svg {
+  margin-right: calc(5 * var(--pt));
+}
+
+/* A label with less room than it needs, its spacing spent, ends in an ellipsis; it never runs into its neighbor. */
 .label {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -74,10 +97,6 @@
 
 .option[aria-checked="true"] {
   color: var(--label);
-}
-
-.compact .option {
-  padding: 0 calc(7 * var(--pt));
 }
 
 @media (hover: hover) and (pointer: fine) {
