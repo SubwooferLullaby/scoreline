@@ -1,7 +1,8 @@
 .atPlate {
   display: flex;
   flex-direction: column;
-  gap: calc(8 * var(--pt));
+  gap: calc(4 * var(--pt));
+  container-type: inline-size;
   /* The count's system colors, deep enough on both themes. */
   --ball: light-dark(#34c759, #30d158);
   --strike: light-dark(#ff9500, #ff9f0a);
@@ -10,8 +11,9 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: calc(18 * var(--pt));
+  gap: calc(8 * var(--pt)) calc(18 * var(--pt));
 }
 
 .diamond {
@@ -137,10 +139,17 @@
 }
 
 .matchup {
-  display: flex;
-  flex-direction: column;
-  gap: calc(3 * var(--pt));
+  flex: 1 1 calc(100 * var(--pt));
+  display: grid;
+  gap: calc(4 * var(--pt)) calc(18 * var(--pt));
   min-width: 0;
+}
+
+/* With room, batter and pitcher face off across the rest of the row. */
+@container (min-width: 28rem) {
+  .matchup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .person {

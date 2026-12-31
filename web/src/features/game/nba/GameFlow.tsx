@@ -42,7 +42,7 @@ import { FittedName, useLabelGutter } from "../core/chartLabels";
 import styles from "./GameFlow.module.css";
 
 const TRAILING = 18;
-const PAD = 8;
+const PAD = 10;
 
 export interface GameFlowProps {
   readonly flow: readonly FlowPoint[];

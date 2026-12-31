@@ -76,7 +76,7 @@ import { ReplayScrubber, type ScrubberHandle } from "./ReplayScrubber";
 import { REPLAY_RATE, useStage, useStageStore } from "./stage";
 import styles from "./Court.module.css";
 
-/** The court fills the width until it's this tall, then centres with its footer. */
+/** The court fills its well until it's this tall, then centers in it. */
 const MAX_PLOT_HEIGHT = 280;
 const ASPECT = 94 / 50;
 
@@ -413,9 +413,9 @@ export const Court = memo(function Court(props: CourtProps) {
   const scoreText = scene.score ? scoreLine(scene.score.top, scene.score.bottom, topName, bottomName) : "";
   const latest = scene.latest;
   return (
-    <div className={styles.court} style={{ maxWidth: `calc(${MAX_PLOT_HEIGHT * ASPECT + 20} * var(--pt))` }}>
+    <div className={styles.court}>
       <VizWell>
-        <div ref={box} className={styles.plot} style={{ aspectRatio: `${94} / ${50}` }} role="img" aria-label={label} {...hover}>
+        <div ref={box} className={styles.plot} style={{ aspectRatio: "94 / 50", maxWidth: `calc(${MAX_PLOT_HEIGHT * ASPECT} * var(--pt))` }} role="img" aria-label={label} {...hover}>
           <canvas ref={markings} className={styles.layer} />
           <canvas ref={base} className={styles.layer} data-receded={dimmed} />
           <canvas ref={lit} className={styles.layer} />
@@ -503,7 +503,7 @@ export const Court = memo(function Court(props: CourtProps) {
           ) : null}
           <Legend>
             <LegendItem label={`${topName} →`} swatch={<span className={styles.dot} style={{ background: css(palette.top) }} />} />
-            <LegendItem label={`← ${bottomName}`} swatch={<span className={styles.dot} style={{ background: css(palette.bottom) }} />} />
+            <LegendItem label={`${bottomName} ←`} swatch={<span className={styles.dot} style={{ background: css(palette.bottom) }} />} />
             <LegendItem label="Made" swatch={<span className={styles.dot} style={{ background: "var(--viz-neutral)" }} />} />
             <LegendItem label="Missed" swatch={<span className={styles.ring} />} />
             {scene.style === "trail" ? <LegendItem label="Turnover" swatch={<Icon name="xmark" size={6.5} className={styles.cross} />} /> : null}

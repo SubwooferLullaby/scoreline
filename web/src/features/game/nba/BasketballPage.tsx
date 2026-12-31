@@ -33,6 +33,7 @@ import { espnPlayerRef } from "../../profiles/ProfileLinks";
 import { DetailSection } from "../core/DetailSection";
 import { LANE_INTERVAL, useFastLane, type GameContext, type SportPage } from "../core/sport";
 import { useCommonSections } from "../core/useCommonSections";
+import { useMediaQuery } from "../core/useMedia";
 import { useReplaySync } from "../core/replay/useReplaySync";
 import { NBATableWindow, useLeagueLive, useTableRows } from "../tables/GameTables";
 import { Court } from "./Court";
@@ -144,6 +145,7 @@ export function useBasketballPage(game: GameContext): SportPage {
   const followTop = useIsFollowing(event.content.kind === "match" ? event.content.top.id : null);
   const followBottom = useIsFollowing(event.content.kind === "match" ? event.content.bottom.id : null);
   const sectionWidth = game.split ? 320 : 380;
+  const press = useMediaQuery("(pointer: coarse)") ? "Tap" : "Click";
   // The Live View owns the court's bursts while it's open.
   const theaterOpen = useModuleOpen(event.ref, "liveView");
 
@@ -219,7 +221,7 @@ export function useBasketballPage(game: GameContext): SportPage {
       <DetailSection
         id="box"
         title="Box Score"
-        caption={`${live ? "A dot marks the five on court. " : "Starters, then the bench. "}${nbaLeague ? "Click a player for their shots, their name for their page." : "Click a player to see only their shots."}`}
+        caption={`${live ? "Dots mark the five on court. " : "Starters, then the bench. "}${nbaLeague ? `${press} a row for shots, a name for the page.` : `${press} a row to see only their shots.`}`}
         accessory={live ? "live" : event.state === "final" ? "final" : undefined}
       >
         <BoxScore

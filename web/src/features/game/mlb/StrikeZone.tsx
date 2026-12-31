@@ -103,7 +103,7 @@ export const StrikeZone = memo(function StrikeZone({ pitches, width }: { pitches
   return (
     // A labeled group: the zone is a picture of the pitches, but the list beside it is buttons (pin a pitch).
     <div className={styles.atBat} role="group" aria-label={spoken(pitches)}>
-      <VizWell className={styles.well} style={{ width: `calc(${plot.width + 20} * var(--pt))` }} aria-hidden>
+      <VizWell className={styles.well} aria-hidden>
         <div className={styles.plot} style={{ width: `calc(${plot.width} * var(--pt))`, height: `calc(${plot.height} * var(--pt))` }}>
           <svg viewBox={`0 0 ${plot.width} ${plot.height}`} className={styles.lines} aria-hidden="true">
             <defs>
@@ -145,6 +145,7 @@ export const StrikeZone = memo(function StrikeZone({ pitches, width }: { pitches
                 style={{ left: `calc(${at.x} * var(--pt))`, top: `calc(${at.y} * var(--pt))`, zIndex: z } as CSSProperties}
                 onPointerEnter={(e) => e.pointerType === "mouse" && store?.hover({ play: p.id }, true)}
                 onPointerLeave={(e) => e.pointerType === "mouse" && store?.hover({ play: p.id }, false)}
+                onClick={() => store?.togglePin({ play: p.id })}
               >
                 <span className={styles.number}>{p.number}</span>
               </span>

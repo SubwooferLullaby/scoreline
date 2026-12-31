@@ -133,22 +133,21 @@
   }
 }
 
-/* The list: newest first. A short list: past 280pt, speed and result drift away from the name. */
+/* The list, newest first, its results on the section's edge. */
 .list {
   display: flex;
   flex-direction: column;
   gap: calc(1 * var(--pt));
   flex: 1;
   min-width: 0;
-  max-width: calc(280 * var(--pt) + 12 * var(--pt));
-  margin: calc(-2 * var(--pt)) calc(-6 * var(--pt)) 0;
+  margin: calc(-3 * var(--pt)) calc(-6 * var(--pt)) 0;
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: calc(6 * var(--pt));
-  padding: calc(2 * var(--pt)) calc(6 * var(--pt));
+  padding: calc(3 * var(--pt)) calc(6 * var(--pt));
   border-radius: var(--radius-row);
   font-size: var(--text-status);
   font-variant-numeric: tabular-nums;
@@ -182,6 +181,24 @@
     from {
       opacity: 0;
     }
+  }
+}
+
+/* A narrow phone, or large text: the list goes under the zone, so a pitch keeps its name. */
+@container section (max-width: 21rem) {
+  .atBat {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .plot {
+    margin-inline: auto;
+  }
+}
+
+/* Touch: taller rows, so a tap lands on one pitch. */
+@media (pointer: coarse) {
+  .row {
+    padding-block: calc(4.5 * var(--pt));
   }
 }
 
@@ -237,7 +254,7 @@
 }
 
 .waiting {
-  padding: calc(2 * var(--pt)) calc(6 * var(--pt));
+  padding: calc(3 * var(--pt)) calc(6 * var(--pt));
   font-size: var(--text-caption);
   color: var(--label-secondary);
 }

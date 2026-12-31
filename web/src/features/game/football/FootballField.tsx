@@ -219,11 +219,15 @@ export const FootballField = memo(function FootballField({ situation, plays, nam
   const summary = driveSummary(rows, drive, ballSide, names);
   const travel = moment?.kind === "sack" ? "quick" : "travel";
 
+  // The header spans the well: the field and its padding.
+  const fit = headerFit({ team: ballSide && names[ballSide], dd: situation.downDistance, redZone: situation.redZone, drill: twoMinuteDrill, names, width: width + 20 });
+  const timeoutsKey = fit.timeouts !== "titled" && (situation.topTimeouts != null || situation.bottomTimeouts != null);
+
   const ballStyle = { "--x": at(ballX), "--y": ballY } as CSSProperties;
   return (
     <div className={styles.field} aria-label={[situation.downDistance, situation.redZone ? "Red zone" : null, twoMinuteDrill ? "Two-minute drill" : null, summary].filter(Boolean).join(". ")} role="group">
-      <Header situation={situation} names={names} spoken={spoken} palette={palette} side={ballSide} twoMinuteDrill={twoMinuteDrill} width={width + 16} />
-      <VizWell padding={8}>
+      <Header situation={situation} names={names} spoken={spoken} palette={palette} side={ballSide} twoMinuteDrill={twoMinuteDrill} fit={fit} />
+      <VizWell>
         <div ref={field} className={styles.turf} style={{ height: `calc(${height} * var(--pt))` }} data-motion={reduce ? "none" : travel} aria-hidden="true">
           <div className={styles.layers} style={{ "--bx": at(ballX), "--by": ballY } as CSSProperties}>
             <EndZone label={names.top} color={palette.top} side="left" />
@@ -273,7 +277,7 @@ export const FootballField = memo(function FootballField({ situation, plays, nam
               origin={stageOrigin ? { x: stageOrigin.x * px, y: stageOrigin.y * px } : null}
               colors={{ primary: color(scoringSide) }}
               direction={((scoringSide === "top" ? -150 : -30) * Math.PI) / 180}
-              inset={8}
+              inset={10}
               effects={bigPlaySparks ? [{ kind: "sparks", rays: 4, length: 9, base: 10 }] : undefined}
             />
           </div>
@@ -286,7 +290,7 @@ export const FootballField = memo(function FootballField({ situation, plays, nam
           ))}
         </div>
       </VizWell>
-      <FieldFooter rows={rows} moment={moment} redZone={situation.redZone} />
+      <FieldFooter rows={rows} moment={moment} redZone={situation.redZone} timeouts={timeoutsKey} />
       {drive.length === 0 && situation.lastPlay ? <p className={styles.lastPlay}>{linkText ? linkText(situation.lastPlay) : situation.lastPlay}</p> : null}
       {drive.length > 0 ? <DriveList drive={drive} summary={summary} listed={width >= WIDTH.large ? MAX_ROWS : 4} initial={initial} linkText={linkText} /> : null}
     </div>
@@ -294,11 +298,10 @@ export const FootballField = memo(function FootballField({ situation, plays, nam
 });
 
 /** Who has the ball (first: the thing a glance is for), the down and distance, the chips, and the timeouts. */
-function Header({ situation, names, spoken, palette, side, twoMinuteDrill, width }: { situation: Football; names: FootballFieldProps["names"]; spoken: FootballFieldProps["spoken"]; palette: TeamPalette; side: Side | null; twoMinuteDrill: boolean; width: number }) {
+function Header({ situation, names, spoken, palette, side, twoMinuteDrill, fit }: { situation: Football; names: FootballFieldProps["names"]; spoken: FootballFieldProps["spoken"]; palette: TeamPalette; side: Side | null; twoMinuteDrill: boolean; fit: HeaderFit }) {
   const team = side === "top" ? names.top : side === "bottom" ? names.bottom : null;
   const dot = side ? (side === "top" ? palette.top : palette.bottom) : null;
   const dd = situation.downDistance;
-  const fit = headerFit({ team, dd, redZone: situation.redZone, drill: twoMinuteDrill, width });
   return (
     <div className={styles.header}>
       {team ? (
@@ -329,23 +332,35 @@ function Header({ situation, names, spoken, palette, side, twoMinuteDrill, width
         </span>
       ) : null}
       <span className={styles.spacer} />
-      <Timeouts count={situation.topTimeouts} color={palette.top} team={spoken.top} />
-      <Timeouts count={situation.bottomTimeouts} color={palette.bottom} team={spoken.bottom} />
+      <span className={styles.timeoutPair}>
+        {fit.timeouts === "titled" && (situation.topTimeouts != null || situation.bottomTimeouts != null) ? <span aria-hidden="true">Timeouts</span> : null}
+        <Timeouts count={situation.topTimeouts} color={palette.top} team={spoken.top} name={fit.timeouts ? names.top : null} />
+        <Timeouts count={situation.bottomTimeouts} color={palette.bottom} team={spoken.bottom} name={fit.timeouts ? names.bottom : null} />
+      </span>
     </div>
   );
+}
+
+interface HeaderFit {
+  readonly ball: boolean;
+  readonly spot: boolean;
+  readonly drill: boolean;
+  readonly timeouts: "titled" | "named" | null;
 }
 
 /**
  * What fits in the header row (the Mac's ViewThatFits with layout
  * priorities): the team keeps "ball" longest, then the down keeps its spot
- * (the field shows it), and the chips give way first ("2 MIN"). Measured from
- * the texts at the row's width, never per layout pass.
+ * (the field shows it), and the chips give way first ("2 MIN"). The timeouts
+ * say whose they are, and what they are, only in room nothing else needs
+ * (else the legend says what the dashes are).
+ * Measured from the texts at the row's width, never per layout pass.
  */
-function headerFit({ team, dd, redZone, drill, width }: { team: string | null; dd: string | null; redZone: boolean; drill: boolean; width: number }): { ball: boolean; spot: boolean; drill: boolean } {
+function headerFit({ team, dd, redZone, drill, names, width }: { team: string | null; dd: string | null; redZone: boolean; drill: boolean; names: FootballFieldProps["names"]; width: number }): HeaderFit {
   const gap = 6;
   const chip = (text: string) => textWidth(text, 9, 700) + text.length * 0.5 + 12;
-  // Two timeout groups (3 × 7 + 2 × 2 each) and the spacer's minimum.
-  let room = width - 2 * 25 - gap - 4;
+  // Two timeout groups (3 × 7 + 2 × 2 each, 10 apart) and the spacer's minimum.
+  const room = Math.max(width - 2 * 25 - 10 - gap - 4, 0);
   const parts = (ball: boolean, spot: boolean, long: boolean) => {
     let used = 0;
     if (team) used += 7 + 4 + textWidth(ball ? `${team} ball` : team, 12, 600) + gap;
@@ -355,25 +370,31 @@ function headerFit({ team, dd, redZone, drill, width }: { team: string | null; d
     if (drill) used += chip(long ? "2-MIN DRILL" : "2 MIN") + 4;
     return used;
   };
-  room = Math.max(room, 0);
+  const named = textWidth(names.top, 9.5, 600) + textWidth(names.bottom, 9.5, 600) + 2 * 4 + 4;
+  const titled = named + textWidth("Timeouts", 9.5, 600) + 10;
+  const spare = room - parts(true, true, true);
+  if (spare >= named) return { ball: true, spot: true, drill: true, timeouts: spare >= titled ? "titled" : "named" };
   for (const [ball, spot, long] of [
     [true, true, true],
     [true, true, false],
     [true, false, false],
     [false, false, false],
   ] as const) {
-    if (parts(ball, spot, long) <= room) return { ball, spot, drill: long };
+    if (parts(ball, spot, long) <= room) return { ball, spot, drill: long, timeouts: null };
   }
-  return { ball: false, spot: false, drill: false };
+  return { ball: false, spot: false, drill: false, timeouts: null };
 }
 
-function Timeouts({ count, color, team }: { count: number | null; color: string; team: string }) {
-  const n = count ?? 0;
+/** The timeouts a team has left, a dash each; `name` labels them where the header has room. */
+function Timeouts({ count, color, team, name }: { count: number | null; color: string; team: string; name: string | null }) {
+  if (count == null) return null;
+  const n = count;
   const label = `${team}: ${n} timeout${n === 1 ? "" : "s"} left`;
   return (
     <span className={styles.timeouts} title={label} role="img" aria-label={label}>
+      {name ? <span className={styles.timeoutName}>{name}</span> : null}
       {[0, 1, 2].map((i) => (
-        <span key={i} data-on={i < n} style={i < n ? { background: color === NEUTRAL ? "var(--viz-neutral)" : color } : undefined} />
+        <span key={i} className={styles.timeout} data-on={i < n} style={i < n ? { background: color === NEUTRAL ? "var(--viz-neutral)" : color } : undefined} />
       ))}
     </span>
   );
@@ -425,6 +446,7 @@ function DriveBar({ play, index, palette, lit, receded, initial, glint }: { play
       style={{ "--x": at(a), "--w": at(b) - at(a), "--row": index } as CSSProperties}
       onPointerEnter={(e) => e.pointerType === "mouse" && store?.hover({ play: play.id }, true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && store?.hover({ play: play.id }, false)}
+      onClick={() => store?.togglePin({ play: play.id })}
     >
       <span className={styles.capsule} data-loss={loss} data-kind={play.kind} data-dir={rightward ? "right" : "left"} data-initial={initial} style={{ "--tone": tone } as CSSProperties}>
         {glint ? <span ref={sweep} className={styles.sweep} /> : null}
@@ -435,7 +457,7 @@ function DriveBar({ play, index, palette, lit, receded, initial, glint }: { play
 }
 
 /** The footer: a pointed-at snap in words, else what just happened, else the legend. Reads the focus, not the field. */
-function FieldFooter({ rows, moment, redZone }: { rows: readonly DrivePlay[]; moment: LiveMoment | null; redZone: boolean }) {
+function FieldFooter({ rows, moment, redZone, timeouts }: { rows: readonly DrivePlay[]; moment: LiveMoment | null; redZone: boolean; timeouts: boolean }) {
   const focused = useFocus((f) => f?.play ?? null);
   const play = focused ? rows.find((r) => r.id === focused) : undefined;
   const readout = play ? { lead: yardsText(play.yards) ?? "No gain", detail: [play.downDistance, play.text].filter(Boolean).join(" · ") } : null;
@@ -453,6 +475,18 @@ function FieldFooter({ rows, moment, redZone }: { rows: readonly DrivePlay[]; mo
           </>
         ) : null}
         {redZone ? <LegendItem label="Red zone: inside the 20" swatch={<span className={styles.swatchZone} />} /> : null}
+        {timeouts ? (
+          <LegendItem
+            label="Timeouts left"
+            swatch={
+              <span className={styles.timeouts}>
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className={styles.timeout} style={{ background: "var(--viz-neutral)" }} />
+                ))}
+              </span>
+            }
+          />
+        ) : null}
       </Legend>
     </ChartFooter>
   );

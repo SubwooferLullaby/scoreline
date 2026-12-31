@@ -24,6 +24,7 @@ import { useWidth } from "../../../design/useWidth";
 import { PlayerLink, TeamLink, teamRefFrom, type PlayerRef } from "../../profiles/ProfileLinks";
 import { useGoToPlayer } from "../../profiles/GoToMenu";
 import { PlayerPhoto } from "../../profiles/PlayerPhoto";
+import { textWidth } from "../../scores/measure";
 import { useFocus, useLinkedRow } from "../core/linked";
 import { useStage, useStageStore } from "./stage";
 import styles from "./Players.module.css";
@@ -118,6 +119,28 @@ function LeaderCell({ leader, other, trailing, streaks, playerRef, path }: { lea
 const RANKED = new Set(["PTS", "REB", "AST", "STL", "BLK"]);
 const HIGHLIGHT = new Set(["PTS", "REB", "AST"]);
 
+/** The least a name gets before the widest columns give way. */
+const NAME_ROOM = 84;
+const CLASSES = ["xlarge", "large", "medium", "compact"] as const;
+
+/**
+ * The columns that fit `width`, each as wide as its longest entry ("49-102"
+ * in the team's line needs more than any player's): the width class's, or the
+ * next one down when they'd squeeze the names.
+ */
+function fittedColumns(width: number, lines: readonly Readonly<Record<string, string>>[]): { gap: number; columns: { column: BoxColumn; width: number }[] } {
+  const fit = (size: (typeof CLASSES)[number]) =>
+    boxColumnsFor(size).map((column) => ({
+      column,
+      width: Math.max(column.width, ...lines.map((line) => textWidth((line[column.label] ?? "").replace(/\d/g, "0"), 11.5, 600) + 1)),
+    }));
+  for (const size of CLASSES.slice(CLASSES.indexOf(widthClassOf(width)))) {
+    const columns = fit(size);
+    if (width - columns.reduce((sum, c) => sum + c.width + 8, 0) >= NAME_ROOM) return { gap: 8, columns };
+  }
+  return { gap: 6, columns: fit("compact") };
+}
+
 export const BoxScore = memo(function BoxScore({
   top,
   bottom,
@@ -144,7 +167,6 @@ export const BoxScore = memo(function BoxScore({
   const [selection, setSelection] = useState<Side>(initial);
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, 340);
-  const columns = boxColumnsFor(widthClassOf(width));
   const players = selection === "top" ? top : bottom;
   const playedList = players.filter(played);
   // Just after tip-off ESPN may not have flagged the starters yet.
@@ -156,7 +178,10 @@ export const BoxScore = memo(function BoxScore({
   const highs: Record<string, number> = {};
   for (const label of RANKED) highs[label] = Math.max(0, ...playedList.map((p) => Number.parseInt(p.stats[label] ?? "", 10) || 0));
   const totals = selection === "top" ? topTotals : bottomTotals;
-  const grid = { gridTemplateColumns: `minmax(0, 1fr) ${columns.map((c) => `calc(${c.width} * var(--pt))`).join(" ")}` };
+  // Both teams' lines count, so the columns hold still when the team changes.
+  const fitted = useMemo(() => fittedColumns(width, [...top, ...bottom].map((p) => p.stats).concat(topTotals, bottomTotals)), [width, top, bottom, topTotals, bottomTotals]);
+  const columns = fitted.columns.map((c) => c.column);
+  const grid = { columnGap: `calc(${fitted.gap} * var(--pt))`, gridTemplateColumns: `minmax(0, 1fr) ${fitted.columns.map((c) => `calc(${c.width} * var(--pt))`).join(" ")}` };
   return (
     <div ref={box} className={styles.box}>
       <SegmentedControl

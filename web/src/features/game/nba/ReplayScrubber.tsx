@@ -2,7 +2,8 @@
  * The court's replay control (BasketballReplay.swift `ReplayScrubber`):
  * play/pause, a track over game time with quarter ticks, then the score
  * where the thumb is. Drag or click anywhere on it to hold the replay there;
- * at the end (or past "now" in a live game) it's the whole game again.
+ * at the end (or past "now" in a live game) it's the whole game again. A
+ * finger that swipes up or down across it scrolls the page and holds nothing.
  * Pointing reads out the time and score in the chart's footer. A slider for
  * assistive tech and the keyboard (←/→ a minute; it takes no keys the page uses).
  *
@@ -43,6 +44,8 @@ export const ReplayScrubber = memo(function ReplayScrubber({ length, end, live, 
   const track = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const dragging = useRef(false);
+  /** Where a finger landed, until it moves along the track (a scrub), lifts (a tap) or scrolls the page (neither). */
+  const touched = useRef<{ x: number; y: number } | null>(null);
   const fraction = (t: number) => Math.min(Math.max(t / Math.max(length, 1), 0), 1);
   const thumb = time ?? end;
 
@@ -79,6 +82,10 @@ export const ReplayScrubber = memo(function ReplayScrubber({ length, end, live, 
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    if (e.pointerType === "touch") {
+      touched.current = { x: e.clientX, y: e.clientY };
+      return;
+    }
     dragging.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
     const t = at(e.clientX);
@@ -86,11 +93,23 @@ export const ReplayScrubber = memo(function ReplayScrubber({ length, end, live, 
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const t = at(e.clientX);
+    const from = touched.current;
+    if (from && Math.abs(e.clientX - from.x) > 4 && Math.abs(e.clientX - from.x) > Math.abs(e.clientY - from.y)) {
+      touched.current = null;
+      dragging.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
     if (dragging.current) {
       if (t != null) onSeek(t);
     } else if (e.pointerType === "mouse" && t != null) onHover(Math.max(0, Math.min(t, end)));
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const t = touched.current ? at(e.clientX) : null;
+    if (t != null) onSeek(t);
+    onPointerCancel();
+  };
+  const onPointerCancel = () => {
+    touched.current = null;
     dragging.current = false;
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -127,7 +146,7 @@ export const ReplayScrubber = memo(function ReplayScrubber({ length, end, live, 
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onPointerLeave={() => onHover(null)}
         onKeyDown={onKeyDown}
       >

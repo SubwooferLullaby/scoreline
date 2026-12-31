@@ -5,7 +5,7 @@
 .leaders {
   display: flex;
   flex-direction: column;
-  gap: calc(8 * var(--pt));
+  gap: calc(4 * var(--pt));
 }
 
 .leaderLine {
@@ -29,7 +29,7 @@
   align-items: center;
   gap: calc(7 * var(--pt));
   min-width: 0;
-  padding: calc(2 * var(--pt)) calc(6 * var(--pt));
+  padding: calc(4 * var(--pt)) calc(6 * var(--pt));
   margin: 0 calc(-6 * var(--pt));
   border-radius: calc(6 * var(--pt));
   transition: background-color var(--dur-fade) var(--ease-out);
@@ -177,7 +177,6 @@
 .totals {
   display: grid;
   align-items: center;
-  column-gap: calc(6 * var(--pt));
 }
 
 .header > *:not(:first-child),
@@ -295,6 +294,38 @@
   }
 }
 
+/* Large text on a phone: the table scrolls sideways, and the leaders stack. */
+@container (max-width: 17rem) {
+  .table {
+    margin-inline: calc(-6 * var(--pt));
+    padding-inline: calc(6 * var(--pt));
+    overflow-x: auto;
+  }
+  .header,
+  .row,
+  .totals {
+    min-width: calc(250 * var(--pt));
+  }
+}
+
+@container section (max-width: 15rem) {
+  .leader,
+  .leader[data-trailing="true"] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .leader[data-trailing="true"] {
+    align-items: flex-end;
+  }
+  .headshot {
+    display: none;
+  }
+  .who {
+    max-width: 100%;
+  }
+}
+
 /* MARK: Injuries */
 
 .injuries {
@@ -349,12 +380,11 @@
   text-overflow: ellipsis;
 }
 
+/* When he's back matters most and comes last: it wraps, never cut. */
 .injuryDetail {
   font-size: var(--text-caption);
   color: var(--label-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-wrap: pretty;
 }
 
 .injuryStatus {
@@ -366,6 +396,13 @@
 .injuryStatus[data-out="true"] {
   font-weight: 600;
   color: var(--label);
+}
+
+/* Touch: taller rows, so a tap lands on one player. */
+@media (pointer: coarse) {
+  .row {
+    padding-block: calc(6 * var(--pt));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
