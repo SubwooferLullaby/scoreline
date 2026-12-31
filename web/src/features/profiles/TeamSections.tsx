@@ -98,7 +98,7 @@ function GameTrailing({ game, eventID }: { readonly game: GameRef; readonly even
  */
 export function TeamResultsSection({ season, sport, details, allResults }: { readonly season: TeamSeason; readonly sport: Sport | null; readonly details: boolean; readonly allResults: string }) {
   const [hovered, setHovered] = useState<string | null>(null);
-  const caption = sport === "soccer" ? "All competitions, newest first." : sport === "esports" ? "From bo3.gg." : "This season, newest first.";
+  const caption = sport === "soccer" ? "All competitions, newest first." : sport === "esports" ? "From bo3.gg." : season.isCurrent ? "This season, newest first." : `${season.season} season, newest first.`;
   const marks = season.form.slice(-5);
   return (
     <DetailSection id="results" title="Results" caption={caption}>

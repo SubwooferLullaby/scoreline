@@ -123,8 +123,10 @@ export interface ScoreEvent {
   readonly id: string;
   readonly content: Content;
   readonly state: EventState;
-  /** Epoch ms. */
+  /** Epoch ms. With `timeTBA`, the end of its day: it sorts after the day's timed games and stays listed all day. */
   readonly start: number;
+  /** The day is known but the time isn't: never show or count down to `start`. */
+  readonly timeTBA?: boolean;
   /** Short live/final detail from the source ("67'", "Top 9th", "Final/OT"). */
   readonly detail: string | null;
   /** Context such as tournament or round name. */

@@ -15,6 +15,7 @@ import {
   visibility,
 } from "../../src/data/matchRules";
 import { liveMoment, MomentCenter, shortened, Tier, type LiveMoment } from "../../src/data/moments";
+import { shortText } from "../../src/data/soccer";
 import { arrangement, sectionOrder, wideArrangement, widePlan } from "../../src/data/sections";
 import type { EventRef } from "../../src/data/models";
 
@@ -165,6 +166,15 @@ describe("the moment slot", () => {
     expect(shortened("Aitor Paredes Goal - Header")).toBe("Aitor Paredes (header)");
     expect(shortened("Fer Niño Penalty - Scored")).toBe("Fer Niño (pen)");
     expect(shortened("Something else")).toBe("Something else");
+  });
+
+  it("reads a type ESPN cut off at 32 characters", () => {
+    const read = (text: string, type: string) => shortened(shortText({ shortText: text, type: { text: type } })!);
+    expect(read("Taylor Harwood-Bellis Yellow Car", "Yellow Card")).toBe("Taylor Harwood-Bellis");
+    expect(read("Alexis Mac Allister Goal - Heade", "Goal - Header")).toBe("Alexis Mac Allister (header)");
+    expect(read("Dominic Calvert-Lewin Penalty - ", "Penalty - Scored")).toBe("Dominic Calvert-Lewin (pen)");
+    expect(read("Alexis Mac Allister Yellow Card", "Yellow Card")).toBe("Alexis Mac Allister");
+    expect(read("Pau Torres Goal", "Goal")).toBe("Pau Torres");
   });
 });
 

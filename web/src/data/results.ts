@@ -6,7 +6,7 @@
  * ESPN parser runs inside the schedule parser (`providers/schedule.ts`), so
  * every string a row shows is made once, at parse time.
  */
-import { addingDays, compareDays, daysBetween, dayKeyIn, dayRangeLabel, longDayLabel, mediumDayLabel, dayID, weekStart, type DayKey } from "./days";
+import { addingDays, compareDays, daysBetween, dayKeyIn, dayRangeLabel, EASTERN, longDayLabel, mediumDayLabel, dayID, weekStart, type DayKey } from "./days";
 import { ordinal, plural, spokenStatus, enDash } from "./format";
 import { arr, at, bool, int, str, type JSONValue } from "./json";
 import type { League, Sport } from "./models";
@@ -34,8 +34,6 @@ import {
   type Scorer,
   type TeamSeason,
 } from "./schedule";
-
-export const EASTERN = "America/New_York";
 
 // MARK: - Parsing (ResultParse)
 
@@ -1107,20 +1105,22 @@ export function formMark(item: ScheduleItem, letter: string, mine: ScheduleTeam,
 }
 
 /**
- * ESPN's `season=` for the season under way: soccer counts from the start
- * year (2026 is 2026–27), basketball from the end year (2027 is 2026–27),
- * football from the September it starts.
+ * ESPN's `season=` for the season under way, or the last one until the next
+ * begins: soccer counts from the start year (2026 is 2026–27), basketball
+ * from the end year (2027 is 2026–27), football from the September it starts.
+ * Seasons inside one calendar year (MLB, MLS, the WNBA) don't turn over with
+ * the year: in January, last fall's is still the latest played.
  */
 export function currentSeasonYear(sport: Sport, league: string | null, today: DayKey): number {
   switch (sport) {
     case "soccer":
-      return league === "usa.1" ? today.year : today.month >= 7 ? today.year : today.year - 1;
+      return today.month >= (league === "usa.1" ? 2 : 7) ? today.year : today.year - 1;
     case "basketball":
-      return league === "wnba" ? today.year : today.month >= 10 ? today.year + 1 : today.year;
+      return league === "wnba" ? (today.month >= 5 ? today.year : today.year - 1) : today.month >= 10 ? today.year + 1 : today.year;
     case "football":
       return today.month >= 3 ? today.year : today.year - 1;
     default:
-      return today.year;
+      return sport === "baseball" && today.month < 3 ? today.year - 1 : today.year;
   }
 }
 

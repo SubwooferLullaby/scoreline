@@ -14,7 +14,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { addingDays, compareDays, dayID, dayKeyIn, dayKeyOf, daysBetween, startOfDay, type DayKey } from "../data/days";
+import { addingDays, compareDays, dayID, dayKeyIn, dayKeyOf, daysBetween, EASTERN, startOfDay, type DayKey } from "../data/days";
 import { getJSON } from "../data/http";
 import { leagueWithID } from "../data/leagues";
 import type { League } from "../data/models";
@@ -46,7 +46,6 @@ import {
   csHistoryURL,
   currentSeasonYear,
   dayRound,
-  EASTERN,
   isFriendly,
   latestRound,
   pastGameDays,
@@ -639,6 +638,19 @@ async function growBack(league: League, calendar: ScheduleCalendar | null): Prom
   }
 }
 
+/**
+ * The calendar results are read from. Between seasons ESPN's is already the
+ * next one's (MLB, the WNBA and MLS by December), with nothing played in it:
+ * the last season's then. 300 days before a season opens is well inside the
+ * one before, in every league.
+ */
+async function resultsCalendar(path: string): Promise<ScheduleCalendar> {
+  const calendar = await fetchCalendar(path);
+  const opens = calendar.seasonStart ?? calendar.days[0];
+  if (!opens || compareDays(opens, todayEastern()) <= 0) return calendar;
+  return cached([...calendarKey(path), "last"], CALENDAR_TTL, async () => parseCalendar(await getJSON(scoreboardURL(path, { kind: "day", day: addingDays(opens, -300) }))));
+}
+
 /** The newest round with a result, loading as little as it can to know. */
 async function findLatest(league: League, calendar: ScheduleCalendar | null): Promise<{ round: ResultRound | null; ok: boolean }> {
   const visited = new Set<string>();
@@ -667,7 +679,7 @@ async function findLatest(league: League, calendar: ScheduleCalendar | null): Pr
 export async function loadLeagueResults(league: League, requested: string | null, back: string | null): Promise<ResultsPage> {
   if (league.source.kind !== "espn") return emptyResults(false);
   let calendarFailed = false;
-  const calendar = await fetchCalendar(league.source.path).catch(() => {
+  const calendar = await resultsCalendar(league.source.path).catch(() => {
     calendarFailed = true;
     return null;
   });
@@ -766,14 +778,21 @@ export async function loadTeamSeason(team: ScheduleTeamRef, year: number | null,
   const parseLeague = byLeague ? (leagueID ?? source.league) : source.league;
   const ttl = year == null ? TEAM_TTL : FINAL_TTL;
   const get = (url: string) => fetchTeamSchedule(url, path, parseLeague, ttl).catch(() => null);
-  const fetched: (TeamSchedule & { fetchedAt: number })[] = [];
-  if (year != null) {
+  let fetched: (TeamSchedule & { fetchedAt: number })[] = [];
+  const league = team.league ?? (source.sport === "soccer" ? null : source.league);
+  const seasonYear = year ?? currentSeasonYear(source.sport, league, todayEastern());
+  let current = year == null;
+  const loadSeason = async (season: number) => {
+    const out: typeof fetched = [];
     const types: (number | null)[] = source.sport === "soccer" ? [null] : [2, 3];
     for (const type of types) {
-      const f = await get(teamScheduleURL(path, source.team, { season: year, seasonType: type }));
-      if (f) fetched.push(f);
+      const f = await get(teamScheduleURL(path, source.team, { season, seasonType: type }));
+      if (f) out.push(f);
     }
-  } else {
+    return out;
+  };
+  if (year != null) fetched = await loadSeason(year);
+  else {
     const main = await get(teamScheduleURL(path, source.team));
     if (main) {
       fetched.push(main);
@@ -782,14 +801,20 @@ export async function loadTeamSeason(team: ScheduleTeamRef, year: number | null,
         if (regular) fetched.push(regular);
       }
       // Soccer: results come from the default list; fixtures aren't results.
+      // Between seasons the default is already the next one's (MLB) or empty (MLS clubs), with nothing played: the last season's then.
+      if (source.sport !== "football" && !fetched.some((f) => f.items.some((i) => i.status === "final"))) {
+        const last = await loadSeason(seasonYear);
+        if (last.length > 0) {
+          fetched = last;
+          current = false;
+        }
+      }
     }
   }
   if (fetched.length === 0) return emptyResults(false);
   const seen = new Set<string>();
   const items = fetched.flatMap((f) => f.items).filter((i) => !seen.has(i.id) && seen.add(i.id));
-  const league = team.league ?? (source.sport === "soccer" ? null : source.league);
-  const seasonYear = year ?? currentSeasonYear(source.sport, league, todayEastern());
-  const season = summarizeSeason(items, team, seasonLabel(seasonYear, source.sport, league), year == null, year == null ? (fetched[0]?.summary ?? null) : null, friendlies);
+  const season = summarizeSeason(items, team, seasonLabel(seasonYear, source.sport, league), current, current ? (fetched[0]?.summary ?? null) : null, friendlies);
   return { ...emptyResults(true), season, items: season.results.slice(0, limit), more: season.results.length > limit, fetchedAt: Math.min(...fetched.map((f) => f.fetchedAt)) };
 }
 

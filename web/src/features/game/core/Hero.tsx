@@ -22,7 +22,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { TeamLink, teamRefFrom } from "../../profiles/ProfileLinks";
 import { GlassCard, Icon, LiveStatus, ScoreDigits, Skeleton, TeamLogo } from "../../../design/components";
 import { glintProgress, pillOpacity, popScale, sample, washPulse } from "../../../data/celebrations";
-import { countdown, countdownClock, dayAndTime, enDash, spokenStatus } from "../../../data/format";
+import { countdown, countdownClock, enDash, spokenStatus, startWords } from "../../../data/format";
 import { dayKeyOf, mediumDayLabel } from "../../../data/days";
 import type { HeroBeats, Surface } from "../../../data/matchRules";
 import { stepsBack, type Competitor, type GameClock, type ScoreEvent, type Side } from "../../../data/models";
@@ -404,7 +404,7 @@ function HeroStatus({
         </div>
       );
     case "scheduled": {
-      const clock = countdownClock(event.start, now);
+      const clock = event.timeTBA ? null : countdownClock(event.start, now);
       return (
         <div className={styles.status}>
           {event.detail === "Delayed" && event.start < now ? (
@@ -414,9 +414,9 @@ function HeroStatus({
           ) : clock ? (
             <span className={styles.countdown}>Starts in {clock}</span>
           ) : (
-            <span className={styles.countdown}>{countdown(event.start, now) ?? "Upcoming"}</span>
+            <span className={styles.countdown}>{(event.timeTBA ? null : countdown(event.start, now)) ?? "Upcoming"}</span>
           )}
-          <span className={styles.statusSecond}>{dayAndTime(event.start, now)}</span>
+          <span className={styles.statusSecond}>{startWords(event, now)}</span>
         </div>
       );
     }

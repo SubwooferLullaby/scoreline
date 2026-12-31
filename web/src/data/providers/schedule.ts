@@ -11,7 +11,7 @@
  * listed on their Eastern day.
  */
 import { broadcaster } from "../broadcasters";
-import { addingDays, compactDay, compareDays, dayKeyFromISO, dayKeyIn, dayKeyOf, daysBetween, mediumDayLabel, offsetFrom, type DayKey } from "../days";
+import { addingDays, compactDay, compareDays, dayKeyFromISO, dayKeyIn, dayKeyOf, daysBetween, EASTERN, mediumDayLabel, offsetFrom, type DayKey } from "../days";
 import { enDash } from "../format";
 import { arr, at, bool, int, str, type JSONValue } from "../json";
 import { isESPNSoccerSlug, leagueWithID, CATALOG } from "../leagues";
@@ -19,7 +19,7 @@ import type { Sport } from "../models";
 import { espnTeamID } from "../teams";
 import { parseDate } from "./espn";
 import { abbreviate, TIER } from "./counterStrike";
-import { EASTERN, isAwarded, parseESPNResult, settle, shortSeriesSummary } from "../results";
+import { isAwarded, parseESPNResult, settle, shortSeriesSummary } from "../results";
 import { scheduleItem, scheduleTeam, type CalendarWeek, type ScheduleCalendar, type ScheduleItem, type ScheduleStatus, type ScheduleTeam, type StartTime } from "../schedule";
 
 const ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports";

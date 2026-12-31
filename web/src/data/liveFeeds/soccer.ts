@@ -22,6 +22,7 @@ import { arr, at, bool, num, str, type JSONValue } from "../json";
 import type { Side } from "../models";
 import { liveMoment, shortened, Tier, type Accent, type LiveMoment, type MomentKind } from "../moments";
 import { soccerFacts } from "../scoringFacts";
+import { shortText } from "../soccer";
 import { credit, isGoal, teamID } from "../theater/soccerEntries";
 import { merged } from "../replays";
 import { teamIDFromRef } from "./baseball";
@@ -184,7 +185,7 @@ export function pitchAction(item: JSONValue, index: number, homeTeamID: string |
     endX: hasEnd ? orient(endX) : null,
     endY: hasEnd ? orient(endY) : null,
     minute: str(at(item, "clock", "displayValue")) ?? "",
-    text: str(at(item, "shortText")) ?? str(at(item, "text")) ?? str(at(item, "type", "text")) ?? "",
+    text: shortText(item) ?? str(at(item, "text")) ?? str(at(item, "type", "text")) ?? "",
     playID: playID(item),
     shot: kind !== "shot" ? null : type === "shot-on-target" ? "saved" : type === "shot-blocked" ? "blocked" : type === "shot-hit-woodwork" ? "woodwork" : "wide",
     xg: shotLike ? (num(at(item, "expectedGoals")) ?? null) : null,
@@ -204,7 +205,7 @@ export function pitchAction(item: JSONValue, index: number, homeTeamID: string |
  */
 export function placedCard(item: JSONValue, index: number, recent: readonly PitchAction[]): PitchAction | null {
   const type = str(at(item, "type", "type")) ?? "";
-  const text = str(at(item, "shortText"));
+  const text = shortText(item);
   if (!type.endsWith("card") || !text) return null;
   let player = text;
   for (const suffix of [" Second Yellow Card", " Yellow Card", " Red Card"]) if (player.endsWith(suffix)) player = player.slice(0, -suffix.length);
@@ -234,7 +235,7 @@ export function cardMoment(item: JSONValue, homeTeamID: string | null): LiveMome
   if (!(type.endsWith("card") || bool(at(item, "yellowCard")) === true || bool(at(item, "redCard")) === true)) return null;
   const red = type.includes("red") || bool(at(item, "redCard")) === true;
   const team = teamIDFromRef(str(at(item, "team", "$ref")));
-  const text = str(at(item, "shortText")) ?? str(at(item, "text")) ?? "";
+  const text = shortText(item) ?? str(at(item, "text")) ?? "";
   return liveMoment({ id: playID(item), chart: "pitch", tier: Tier.swing, kind: red ? "redCard" : "yellowCard", lead: red ? "Red card" : "Yellow card", detail: shortened(text), side: team ? (team === homeTeamID ? "top" : "bottom") : null });
 }
 

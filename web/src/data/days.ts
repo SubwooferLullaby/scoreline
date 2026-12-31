@@ -29,6 +29,14 @@ export function startOfDay(key: DayKey): number {
   return new Date(key.year, key.month - 1, key.day).getTime();
 }
 
+/** Where a game with a day but no time sorts: after the day's timed games. */
+export function endOfDay(key: DayKey): number {
+  return startOfDay(addingDays(key, 1)) - 1000;
+}
+
+/** The zone ESPN lists its days in. */
+export const EASTERN = "America/New_York";
+
 export function compareDays(a: DayKey, b: DayKey): number {
   return a.year - b.year || a.month - b.month || a.day - b.day;
 }

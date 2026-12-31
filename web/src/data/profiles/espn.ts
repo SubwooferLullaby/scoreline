@@ -53,14 +53,14 @@ function corePrefix(path: string): string {
 
 /**
  * The season year and type core URLs need, from the calendar (no waterfall).
- * NBA seasons are named by their ending year; soccer by the starting one.
+ * NBA seasons are named by their ending year; soccer by the starting one (MLS's runs February to December).
  */
 export function espnSeason(path: string, now: number = Date.now()): { year: number; type: number } {
   const date = new Date(now);
   const y = date.getFullYear();
   const m = date.getMonth() + 1;
   if (path.startsWith("basketball")) return { year: m >= 8 ? y + 1 : y, type: 2 };
-  if (path.startsWith("soccer")) return { year: m >= 7 ? y : y - 1, type: 1 };
+  if (path.startsWith("soccer")) return { year: m >= (path === "soccer/usa.1" ? 2 : 7) ? y : y - 1, type: 1 };
   return { year: m <= 2 ? y - 1 : y, type: 2 };
 }
 

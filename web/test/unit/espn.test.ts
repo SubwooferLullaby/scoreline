@@ -12,7 +12,9 @@ import {
   shortSeriesSummary,
 } from "../../src/data/providers/espn";
 import { fetchLeagueEvents } from "../../src/data/providers";
+import { startWords } from "../../src/data/format";
 import { leagueWithID } from "../../src/data/leagues";
+import { tabTitle } from "../../src/data/tabScore";
 import type { ScoreEvent } from "../../src/data/models";
 import { events, fixture, replay } from "./fixtures";
 
@@ -102,6 +104,26 @@ describe("ESPN events", () => {
     expect(e!.link).toContain("/nfl/game/");
     expect(e!.ref).toEqual({ kind: "espn", path: "football/nfl", id: "401873010", sport: "football" });
     expect(e!.snapshot).toBeNull();
+  });
+
+  it("reads a time not set yet as its Eastern day, not midnight Eastern as a kickoff", () => {
+    // Spring training's opener: ESPN says 2027-02-19T05:00Z with `timeValid: false`, which is 9 PM on the 18th in California.
+    const raw = structuredClone((fixture("espn-nfl-scoreboard.json") as { events: Record<string, unknown>[] }).events[0]!) as { date: string; status: { type: object }; competitions: { timeValid: boolean }[] };
+    raw.date = "2027-02-19T05:00Z";
+    raw.status.type = { name: "STATUS_SCHEDULED", state: "pre", completed: false, shortDetail: "TBD" };
+    raw.competitions[0]!.timeValid = false;
+    const e = makeEvent(raw as never, "baseball", "baseball/mlb", NOW)!;
+    expect(e.timeTBA).toBe(true);
+    // Sorts after the day's timed games, and stays listed until the day is over.
+    expect(e.start).toBe(new Date(2027, 1, 19, 23, 59, 59).getTime());
+    expect(startWords(e, NOW)).toBe("Feb 19, time TBA");
+    expect(startWords(e, new Date(2027, 1, 19, 9).getTime())).toBe("Today, time TBA");
+    expect(tabTitle(e)).toMatch(/ · TBA$/);
+    // A summary has no `timeValid`, only the status.
+    delete (raw.competitions[0] as { timeValid?: boolean }).timeValid;
+    expect(makeEvent(raw as never, "baseball", "baseball/mlb", NOW)?.timeTBA).toBe(true);
+    raw.competitions[0]!.timeValid = true;
+    expect(makeEvent(raw as never, "baseball", "baseball/mlb", NOW)).toMatchObject({ start: Date.parse("2027-02-19T05:00Z") });
   });
 
   it("lists the home side first in soccer", () => {
