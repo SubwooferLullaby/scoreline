@@ -16,7 +16,8 @@ import { getJSON } from "../data/http";
 import type { League } from "../data/models";
 import { fetchStandings, tableKind } from "../data/standings";
 import { fetchRankings } from "../data/college";
-import { loadPlayoff, loadPostseason, loadTournament, type TournamentBrackets } from "../data/brackets";
+import { loadPostseason, loadTournament, type TournamentBrackets } from "../data/brackets";
+import { loadPlayoffs } from "../data/playoffs";
 import type { BracketSource } from "../data/schedule";
 import { retrying } from "./retry";
 
@@ -50,9 +51,9 @@ function hasLive(data: TournamentBrackets | undefined): boolean {
 
 export function useBracket(source: BracketSource | null) {
   return useQuery({
-    queryKey: ["bracket", source?.kind ?? "", source?.kind === "espnPostseason" ? `${source.path}:${source.year}` : source?.kind === "collegePlayoff" ? String(source.year) : (source?.slug ?? "")],
+    queryKey: ["bracket", source?.kind ?? "", source?.kind === "espnPostseason" ? `${source.path}:${source.year}` : source?.kind === "playoff" ? `${source.league}:${source.year}` : (source?.slug ?? "")],
     queryFn: ({ signal }) =>
-      source!.kind === "espnPostseason" ? loadPostseason(source!.path, source!.year, getJSON, Date.now(), signal) : source!.kind === "collegePlayoff" ? loadPlayoff(source!.year, getJSON, Date.now(), signal) : loadTournament(source!.slug, getJSON, Date.now(), signal),
+      source!.kind === "espnPostseason" ? loadPostseason(source!.path, source!.year, getJSON, Date.now(), signal) : source!.kind === "playoff" ? loadPlayoffs(source!.league, source!.year, getJSON, Date.now(), signal) : loadTournament(source!.slug, getJSON, Date.now(), signal),
     enabled: source != null,
     staleTime: 60_000,
     ...retrying<TournamentBrackets>({ every: (query) => (hasLive(query.state.data as TournamentBrackets | undefined) ? 60_000 : false) }),

@@ -116,7 +116,7 @@ test("the hero takes the header's empty row", async ({ browser }) => {
 });
 
 test("the College Football Playoff: found by search, each game a click away", async ({ page, context }) => {
-  const board = readFileSync(join(import.meta.dirname, "..", "fixtures", "bracket-cfp-2025.json"), "utf8");
+  const board = readFileSync(join(import.meta.dirname, "..", "fixtures", "playoffs-cfp-2025.json"), "utf8");
   await context.route("**/api/site.api.espn.com/**/college-football/scoreboard**week=999**", (route) => route.fulfill({ contentType: "application/json", body: board }));
   await page.goto("/");
   await page.getByRole("button", { name: /^Search/ }).first().click();
@@ -127,6 +127,10 @@ test("the College Football Playoff: found by search, each game a click away", as
   await expect(page).toHaveURL(/\/bracket\/college-football\/\d{4}$/);
   await expect(page.getByRole("link", { name: "Championship: Indiana 27, Miami 21. Indiana won. Final." })).toBeVisible();
   await expect(page.locator('a[class*="_cell_"]')).toHaveCount(11);
+  // Pointing at a team lights it on every card it reached, and its way between them.
+  await page.locator('[class*="_side_"][title="Miami"]').first().hover();
+  await expect(page.locator('[class*="_side_"][data-lit]')).toHaveCount(4);
+  await expect(page.locator('path[class*="_lit_"]')).toHaveCount(3);
   await page.getByRole("link", { name: /^First Round: Oklahoma 24, Alabama 34/ }).click();
   await expect(page).toHaveURL(/\/game\/espn-401779840/);
 });

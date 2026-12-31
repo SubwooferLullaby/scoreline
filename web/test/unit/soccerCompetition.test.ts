@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { arr, at } from "../../src/data/json";
-import { bracketLayout } from "../../src/data/brackets";
+import { BRACKET, bracketLayout } from "../../src/data/brackets";
 import { leagueResolving } from "../../src/data/leagues";
 import { pitchAction, pitchScale } from "../../src/data/liveFeeds/soccer";
 import {
@@ -45,7 +45,8 @@ describe("a competition's tree", () => {
     expect(next.topScore).toBeNull();
     const layout = bracketLayout(tree);
     expect(Object.keys(layout.slots)).toHaveLength(15);
-    expect(layout.height).toBeLessThan(400);
+    // Eight ties deep, no taller.
+    expect(layout.height).toBe(8 * (BRACKET.cellHeight + BRACKET.spacing) - BRACKET.spacing);
   });
 
   it("finished: the same size, with every round's ties still in Fixtures", () => {

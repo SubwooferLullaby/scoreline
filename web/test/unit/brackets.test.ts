@@ -16,7 +16,6 @@ import {
   hasTeam,
   isRinged,
   isSwiss,
-  loadPlayoff,
   loadPostseason,
   loadTournament,
   maxTreeWidth,
@@ -42,6 +41,7 @@ import { fixture, replay } from "./fixtures";
 
 const team = (id: string): BracketTeam => ({ id, name: id, abbreviation: id, logo: null });
 const game = (round: string, a: string, b: string, wa: number, wb: number, done: boolean): PostseasonGame => ({
+  id: `${round}-${a}-${b}`,
   round,
   teams: [team(a), team(b)],
   wins: { [a]: wa, [b]: wb },
@@ -244,13 +244,13 @@ describe("reading a tree", () => {
     expect(focusColumn(bracket, bracketLayout(bracket))).toBe(0);
   });
 
-  it("cell widths: shared up to 180, names from 120, scrolling under 96", () => {
-    expect(cellWidth(312, 4)).toBe(69);
-    expect(cellWidth(732, 4)).toBe(174);
-    expect(cellWidth(732, 3)).toBe(180);
-    expect(maxTreeWidth(3)).toBe(564);
-    expect(cellWidth(312, 5)).toBeLessThan(BRACKET.minCell);
-    expect(cellWidth(560, 4)).toBeGreaterThanOrEqual(BRACKET.namesFrom);
+  it("cell widths: shared up to 240, scrolling under 128", () => {
+    expect(cellWidth(860, 4)).toBe(200);
+    expect(cellWidth(1400, 4)).toBe(BRACKET.maxCell);
+    expect(maxTreeWidth(3)).toBe(3 * 240 + 2 * 20);
+    expect(cellWidth(312, 3)).toBeLessThan(BRACKET.minCell);
+    // A phone's width has room for two whole columns.
+    expect(cellWidth(300, 2)).toBeGreaterThanOrEqual(BRACKET.minCell);
   });
 
   it("speaks each matchup", () => {
@@ -279,45 +279,5 @@ describe("where a scrolled tree opens", () => {
     };
     const bracket: Bracket = { rounds: ["Championship", "World Series"], matches, finalID: "ws", extra: [] };
     expect(focusColumn(bracket, bracketLayout(bracket))).toBe(1);
-  });
-});
-
-describe("the College Football Playoff", () => {
-  const NOW = Date.parse("2026-12-31T06:00:00Z");
-  const load = async (year: number) => (await loadPlayoff(year, replay([[/week=999&dates=/, fixture(`bracket-cfp-${year}.json`)]]), NOW)).bracket!;
-  const seeds = (m: BracketMatch) => [m.top?.seed ?? null, m.bottom?.seed ?? null];
-
-  it("draws a finished season's tree by seed, each winner carried to the title", async () => {
-    const b = await load(2025);
-    const layout = bracketLayout(b);
-    const column = (n: number) => readingOrder(layout).filter((id) => layout.slots[id]!.column === n).map((id) => b.matches[id]!);
-    expect(column(0).map(seeds)).toEqual([[8, 9], [5, 12], [7, 10], [6, 11]]);
-    expect(column(1).map(seeds)).toEqual([[1, 9], [4, 5], [2, 10], [3, 6]]);
-    expect(column(2).map(seeds)).toEqual([[1, 5], [10, 6]]);
-    const final = b.matches[b.finalID]!;
-    expect([final.top?.abbreviation, final.topScore, final.bottomScore, final.bottom?.abbreviation, final.winner]).toEqual(["IU", 27, 21, "MIA", "top"]);
-    // The home side at ESPN was Ole Miss: the tree's sides, scores and winner turn together.
-    const semi = column(2)[1]!;
-    expect([semi.top?.abbreviation, semi.topScore, semi.bottomScore, semi.winner]).toEqual(["MIA", 31, 27, "top"]);
-    // Every winner plays in the matchup its line leads to.
-    for (const m of Object.values(b.matches)) for (const f of m.feeders) {
-      const from = b.matches[f]!;
-      expect(hasTeam(m, (from.winner === "top" ? from.top : from.bottom)!.id)).toBe(true);
-    }
-  });
-
-  it("mid-playoff, puts who's through in the next round and leaves the rest to be decided", async () => {
-    const b = await load(2026);
-    const layout = bracketLayout(b);
-    const semis = readingOrder(layout).filter((id) => layout.slots[id]!.column === 2).map((id) => b.matches[id]!);
-    expect(semis.map((m) => [m.top?.abbreviation ?? null, m.bottom?.abbreviation ?? null, m.topScore])).toEqual([[null, null, null], ["UTAH", null, null]]);
-    expect(semis.map((m) => m.note?.split(" · ")[0])).toEqual(["Capital One Orange Bowl", "Allstate Sugar Bowl"]);
-    const rose = Object.values(b.matches).find((m) => m.note?.startsWith("Rose Bowl"))!;
-    expect([seeds(rose), rose.topScore, rose.winner, rose.href]).toEqual([[4, 5], null, null, "/game/espn-401874321?league=college-football"]);
-    expect(rose.note).toMatch(/^Rose Bowl · /);
-  });
-
-  it("has no tree until the field is set", async () => {
-    expect((await loadPlayoff(2027, replay([[/week=999/, { events: [] }]]), NOW)).bracket).toBeNull();
   });
 });

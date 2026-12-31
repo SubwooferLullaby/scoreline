@@ -12,6 +12,7 @@ import { compareDays, dayKeyFromISO, dayKeyOf, type DayKey } from "./days";
 import { leagueWithID } from "./leagues";
 import { scheduleEvent } from "./providers/schedule";
 import { sortDate, type ScheduleItem } from "./schedule";
+import { enDash } from "./format";
 
 const integer = (v: JSONValue): number | null => int(v) ?? (typeof v === "string" && /^-?\d+$/.test(v) ? Number(v) : null);
 const key = (v: JSONValue): string | undefined => str(v) ?? int(v)?.toString();
@@ -232,7 +233,7 @@ function makeTie(id: string, games: readonly CompetitionGame[], legs: boolean): 
     match: bracketMatch({
       id, top: first.home, bottom: first.away, topScore, bottomScore,
       live: games.some((g) => g.item.status === "live"),
-      note: last?.notes.at(-1) ?? last?.statusDetail ?? null,
+      note: tieNote(last?.notes.at(-1)) ?? last?.statusDetail ?? null,
       winner: winner == null ? null : winner === first.home?.id ? "top" : winner === first.away?.id ? "bottom" : null,
     }),
   };
@@ -433,6 +434,13 @@ export function parseMatchCompetition(summary: JSONValue): MatchCompetition | nu
     stage: season?.split(", ").slice(1).at(-1) ?? null,
     note: note ? note.replace(/ - /g, " · ") : null,
   };
+}
+
+/** ESPN's note on a decided tie, less what its card already shows: "2nd Leg - Arsenal advance 3-1 on aggregate" → "3–1 on aggregate". */
+export function tieNote(note: string | undefined): string | null {
+  if (!note) return null;
+  const how = /(?:advances?|wins?) (\d+-\d+ on .+)$/.exec(note)?.[1];
+  return enDash(how ?? note.replace(/ - /g, " · "));
 }
 
 /** Whether it has a path through rounds to show: a cup or tournament, or a league's own playoffs. */
