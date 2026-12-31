@@ -11,6 +11,7 @@
  * plays, and in Selected Teams a click picks it (a checkmark) for this
  * competition alone; otherwise a row opens its team.
  */
+import { bracketPath, collegeSeason, postseasonYear } from "../../data/schedule";
 import { useParams } from "react-router";
 import { competitionPath } from "../../data/soccerCompetition";
 import { ChoiceRow, FormSection, GroupBox, PageHeader, SegmentedControl, ToggleRow, formStyles } from "../../design/components";
@@ -64,7 +65,8 @@ function Explore({ league }: { league: League }) {
         {soccer ? <NavRow to={competitionPath(league.id)} title="Fixtures and Results" /> : null}
         {table ? <NavRow to={`/standings/${league.id}`} title="Standings" /> : null}
         {league.id === "college-football" ? <NavRow to="/rankings/college-football" title="Top 25" /> : null}
-        {league.id === "mlb" ? <NavRow to={`/bracket/mlb/${new Date().getFullYear()}`} title="Postseason Bracket" /> : null}
+        {league.id === "college-football" ? <NavRow to={bracketPath({ kind: "collegePlayoff", year: collegeSeason(Date.now()) })} title="Playoff Bracket" /> : null}
+        {league.id === "mlb" ? <NavRow to={`/bracket/mlb/${postseasonYear(Date.now())}`} title="Postseason Bracket" /> : null}
       </GroupBox>
     </FormSection>
   );

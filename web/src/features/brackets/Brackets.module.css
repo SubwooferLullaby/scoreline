@@ -149,6 +149,25 @@
   flex: none;
 }
 
+/* Two digits wide, so the names line up. */
+.seed {
+  flex: none;
+  min-width: 2ch;
+  text-align: right;
+  font-size: var(--text-micro);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+a.cell {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.cell:active {
+  background: var(--fill-press);
+}
+
 .placeholder {
   flex: none;
   width: calc(12 * var(--pt));

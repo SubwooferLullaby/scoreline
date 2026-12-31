@@ -12,7 +12,7 @@ import { isSupportedTeam, teamRef, type PlayerRef, type TeamRef } from "../profi
 import { playerHref, teamHref } from "../profiles/routes";
 import { HOMETOWN_LEAGUES, hometownHref, placeText, townieRef, type HometownIndex } from "../profiles/hometowns";
 import type { TeamOption } from "../providers/teams";
-import { schedulePath, scopeFor, standingsPath, rankingsPath } from "../schedule";
+import { bracketPath, collegeSeason, postseasonYear, schedulePath, scopeFor, standingsPath, rankingsPath } from "../schedule";
 import { competitionPath } from "../soccerCompetition";
 import { LEAGUE_ALIASES, TEAM_ALIASES } from "./aliases";
 import { prepare, type Prepared } from "./match";
@@ -142,6 +142,8 @@ export function pageDocs(catalog: readonly League[]): SearchDoc[] {
     ];
     if (hasTable(league)) out.push({ ...page(`standings:${league.id}`, `${league.shortName} Standings`, standingsPath(league.id), "list", [`${league.name} Standings`, `${league.shortName} Table`, `${league.name} Table`]), sport: league.sport, weight: LEAGUE_WEIGHT[league.id] ?? 20 });
     if (league.id === "college-football") out.push({ ...page("rankings", "Top 25", rankingsPath(), "trophy", ["AP Poll", "College Football Rankings", "CFB Rankings", "AP Top 25"]), sport: "football", weight: 30 });
+    if (league.id === "college-football") out.push({ ...page("bracket:college-football", "College Football Playoff", bracketPath({ kind: "collegePlayoff", year: collegeSeason(Date.now()) }), "trophy", ["College Football Playoffs", "CFP", "CFP Bracket", "CFB Playoffs", "Playoff Bracket"], "Bracket"), sport: "football", weight: 34 });
+    if (league.id === "mlb") out.push({ ...page("bracket:mlb", "MLB Postseason", bracketPath({ kind: "espnPostseason", path: "baseball/mlb", year: postseasonYear(Date.now()) }), "trophy", ["MLB Playoffs", "Baseball Playoffs", "World Series", "Postseason Bracket"], "Bracket"), sport: "baseball", weight: 30 });
     return out;
   });
   return [...fixed, ...perLeague];

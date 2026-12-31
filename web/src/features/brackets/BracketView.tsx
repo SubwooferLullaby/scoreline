@@ -15,6 +15,7 @@
  * and the footer, never the tree or its lines.
  */
 import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Link } from "react-router";
 import { LiveDot, TeamLogo } from "../../design/components";
 import { useWidth } from "../../design/useWidth";
 import {
@@ -197,21 +198,20 @@ const BracketCell = memo(function BracketCell({
     x != null && y != null
       ? { width: px(width), height: px(BRACKET.cellHeight), transform: `translate(${px(x)}, ${px(y)})` }
       : { position: "relative", width: px(width), height: px(BRACKET.cellHeight) };
-  return (
-    <div
-      className={styles.cell}
-      style={style}
-      data-ringed={ringed}
-      data-hovered={hovered}
-      data-pending={match.pending || undefined}
-      tabIndex={0}
-      role="group"
-      aria-label={spokenMatch(match, round)}
-      onPointerEnter={() => onHover(match.id)}
-      onPointerLeave={() => onHover(null)}
-      onFocus={() => onHover(match.id)}
-      onBlur={() => onHover(null)}
-    >
+  const cell = {
+    className: styles.cell,
+    style,
+    "data-ringed": ringed,
+    "data-hovered": hovered,
+    "data-pending": match.pending || undefined,
+    "aria-label": spokenMatch(match, round),
+    onPointerEnter: () => onHover(match.id),
+    onPointerLeave: () => onHover(null),
+    onFocus: () => onHover(match.id),
+    onBlur: () => onHover(null),
+  };
+  const content = (
+    <>
       {match.pending ? <span className={styles.pending}>Draw pending</span> : <>
         <Side team={match.top} score={match.topScore} side="top" winner={match.winner} names={names} />
         <span className={styles.divider} />
@@ -222,6 +222,15 @@ const BracketCell = memo(function BracketCell({
           <LiveDot />
         </span>
       ) : null}
+    </>
+  );
+  return match.href ? (
+    <Link to={match.href} {...cell}>
+      {content}
+    </Link>
+  ) : (
+    <div tabIndex={0} role="group" {...cell}>
+      {content}
     </div>
   );
 });
@@ -232,6 +241,7 @@ function Side({ team, score, side, winner, names }: { team: BracketTeam | null; 
   return (
     <span className={styles.side} data-won={won} data-lost={lost} data-tbd={team == null} title={team?.name}>
       {team ? <TeamLogo url={team.logo} size={12} /> : <span className={styles.placeholder} />}
+      {team?.seed != null ? <span className={styles.seed}>{team.seed}</span> : null}
       <span className={styles.team}>{(names ? team?.name : team?.abbreviation) ?? "TBD"}</span>
       {score != null ? <span className={styles.score}>{score}</span> : null}
     </span>

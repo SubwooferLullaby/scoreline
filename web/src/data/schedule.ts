@@ -659,8 +659,23 @@ export function rankingsPath(league = "college-football"): string {
   return `/rankings/${encodeURIComponent(league)}`;
 }
 
-/** A bracket: the MLB postseason of a year, or a CS2 tournament; `ring` lights the originating match's teams. */
-export type BracketSource = { readonly kind: "espnPostseason"; readonly path: string; readonly year: number } | { readonly kind: "csTournament"; readonly slug: string; readonly name: string };
+/** The first College Football Playoff seeded straight from the rankings, the 12-team tree the bracket draws. */
+export const FIRST_PLAYOFF = 2025;
+
+/** The season a college football game or a day belongs to: bowls run into January. */
+export function collegeSeason(ms: number): number {
+  const day = new Date(ms);
+  return day.getMonth() < 6 ? day.getFullYear() - 1 : day.getFullYear();
+}
+
+/** The MLB postseason to show on a day: last fall's until the next season starts. */
+export function postseasonYear(ms: number): number {
+  const day = new Date(ms);
+  return day.getMonth() < 3 ? day.getFullYear() - 1 : day.getFullYear();
+}
+
+/** A bracket: the MLB postseason of a year, the College Football Playoff of a season, or a CS2 tournament; `ring` lights the originating match's teams. */
+export type BracketSource = { readonly kind: "espnPostseason"; readonly path: string; readonly year: number } | { readonly kind: "collegePlayoff"; readonly year: number } | { readonly kind: "csTournament"; readonly slug: string; readonly name: string };
 
 export function bracketPath(source: BracketSource, ring: readonly (string | null)[] = []): string {
   const params = new URLSearchParams();
@@ -669,6 +684,8 @@ export function bracketPath(source: BracketSource, ring: readonly (string | null
   let path: string;
   if (source.kind === "espnPostseason") {
     path = `/bracket/${source.path.split("/").pop() ?? "mlb"}/${source.year}`;
+  } else if (source.kind === "collegePlayoff") {
+    path = `/bracket/college-football/${source.year}`;
   } else {
     path = `/bracket/cs2/${encodeURIComponent(source.slug)}`;
     params.set("name", source.name);

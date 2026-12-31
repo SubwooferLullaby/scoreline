@@ -117,10 +117,10 @@ export function sectionOrder(ref: EventRef | null, state: EventState): readonly 
     case "espn":
       // The Mac's ESPN order (DetailView `.espn`): football's Live View over its Field.
       return state === "live"
-        ? ["liveView", "winProbability", "timeline", "field", "linescore", "moments", "stats", "table", "plays", "whereToWatch"]
+        ? ["liveView", "winProbability", "timeline", "field", "linescore", "moments", "stats", "bracket", "table", "plays", "whereToWatch"]
         : state === "final"
-          ? ["winProbability", "timeline", "linescore", "moments", "stats", "table", "plays"]
-          : ["winProbability", "table", "whereToWatch"];
+          ? ["winProbability", "timeline", "linescore", "moments", "stats", "bracket", "table", "plays"]
+          : ["winProbability", "bracket", "table", "whereToWatch"];
     case "counterStrike":
       return state === "live"
         ? ["maps", "rounds", "streams", "bracket", "rosters"]
@@ -185,10 +185,10 @@ export function widePlan(ref: EventRef | null, state: EventState): readonly Wide
     case "espn":
       // The drive and its numbers on the left; the score's story on the right, the quarters beside the scoring plays they light.
       return state === "live"
-        ? [columns(["liveView", "field", "stats", "plays"], ["winProbability", "timeline", "linescore", "moments", "table", "whereToWatch"])]
+        ? [columns(["liveView", "field", "stats", "plays"], ["winProbability", "timeline", "linescore", "moments", "bracket", "table", "whereToWatch"])]
         : state === "final"
-          ? [columns(["linescore", "stats"], ["winProbability", "timeline", "moments", "table", "plays"])]
-          : [columns(["table"], ["winProbability", "whereToWatch"])];
+          ? [columns(["linescore", "stats"], ["winProbability", "timeline", "moments", "bracket", "table", "plays"])]
+          : [columns(["bracket", "table"], ["winProbability", "whereToWatch"])];
     case "counterStrike":
       return state === "live"
         ? [columns(["maps", "rounds"], ["streams", "bracket", "rosters"])]

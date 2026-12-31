@@ -11,7 +11,7 @@ import type { DetailMoment, RecentPlay } from "../../../data/gameDetail";
 import { competitors } from "../../../data/models";
 import { timelineMarks } from "../../../data/odds/marks";
 import { competitionPath, hasKnockoutRounds } from "../../../data/soccerCompetition";
-import { bracketPath } from "../../../data/schedule";
+import { bracketPath, collegeSeason, FIRST_PLAYOFF } from "../../../data/schedule";
 import { pageKind, type Section } from "../../../data/sections";
 import { useOddsFeedObject } from "../../../state/odds";
 import { useSettings } from "../../../state/settings";
@@ -142,6 +142,14 @@ export function useCommonSections(game: GameContext, options: CommonOptions = {}
     sections.bracket = (
       <DetailSection id="bracket" title="Series" caption={parts.length > 1 ? parts.slice(1).join(" · ") : "The road to the World Series."}>
         <SeriesLink title={parts[0] ?? "Postseason"} to={bracketPath({ kind: "espnPostseason", path: game.leagueID ?? "mlb", year }, competitors(event).map((c) => c.id))} />
+      </DetailSection>
+    );
+  }
+
+  if (event.ref?.kind === "espn" && event.ref.path.endsWith("college-football") && event.caption?.startsWith("College Football Playoff") && collegeSeason(event.start) >= FIRST_PLAYOFF) {
+    sections.bracket = (
+      <DetailSection id="bracket" title="Bracket" caption="The road to the national championship.">
+        <SeriesLink title="College Football Playoff" to={bracketPath({ kind: "collegePlayoff", year: collegeSeason(event.start) }, competitors(event).map((c) => c.id))} />
       </DetailSection>
     );
   }
