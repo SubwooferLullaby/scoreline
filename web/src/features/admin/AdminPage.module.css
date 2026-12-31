@@ -5,6 +5,7 @@
 }
 
 .column {
+  container-type: inline-size;
   max-width: var(--readable-width);
   margin: 0 auto;
 }
@@ -32,7 +33,7 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(150 * var(--pt)), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(8 * var(--pt));
   margin: calc(4 * var(--pt)) calc(12 * var(--pt)) calc(8 * var(--pt));
 }
@@ -46,6 +47,17 @@
   border-radius: var(--radius-group);
   background: var(--fill-surface);
   box-shadow: inset 0 0 0 calc(0.5 * var(--pt)) var(--stroke-hairline);
+}
+
+/* Two up on a phone, the first across both: nine tiles leave no hole. */
+@container (width < 34rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tile:first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .tileLabel {
@@ -128,6 +140,7 @@
   position: absolute;
   inset-block: calc(3 * var(--pt));
   inset-inline-start: calc(6 * var(--pt));
+  min-inline-size: calc(8 * var(--pt));
   max-inline-size: calc(100% - 12 * var(--pt));
   border-radius: var(--radius-row);
   background: var(--viz-track);
@@ -160,6 +173,7 @@
   padding: calc(12 * var(--pt));
   border-radius: var(--radius-group);
   background: var(--fill-surface);
+  box-shadow: inset 0 0 0 calc(0.5 * var(--pt)) var(--stroke-hairline);
   font-size: var(--text-callout);
   color: var(--label-secondary);
 }
@@ -181,6 +195,9 @@
 
 .table th:first-child {
   text-align: start;
+}
+
+.table tbody th {
   font-weight: 400;
 }
 
@@ -192,8 +209,9 @@
   color: var(--label-secondary);
 }
 
-.table tbody tr + tr {
-  border-top: calc(0.5 * var(--pt)) solid var(--separator);
+/* The group's own hairline, between a table's rows. */
+.table tbody tr {
+  background: linear-gradient(var(--separator), var(--separator)) calc(12 * var(--pt)) 0 / 100% calc(0.5 * var(--pt)) no-repeat;
 }
 
 /* MARK: Errors */
@@ -224,6 +242,16 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: var(--text-callout);
+}
+
+.errorChevron {
+  flex: none;
+  align-self: center;
+  color: var(--label-tertiary);
+}
+
+.error[open] .errorChevron {
+  transform: rotate(90deg);
 }
 
 .errorMeta {
