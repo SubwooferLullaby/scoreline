@@ -22,6 +22,26 @@ test("the proxy never passes on a feed's own 401", async ({ request }) => {
   expect((await request.get("/api/ifsc.results.info/api/v1/")).status()).not.toBe(401);
 });
 
+test("a feed's refusal is asked for once: the browser answers the next page load itself", async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  const answers: { status: number; cached: boolean }[] = [];
+  cdp.on("Network.responseReceived", ({ response }) => {
+    if (response.url.endsWith("/api/ifsc.results.info/api/v1/")) answers.push({ status: response.status, cached: response.fromDiskCache === true });
+  });
+  await page.goto("/");
+  await expect.poll(() => answers.length, { timeout: 15_000 }).toBeGreaterThan(0);
+  test.skip(answers[0]!.status !== 502, "The service answers again: nothing refuses.");
+  // Longer than the ladder's first step: a refusal isn't on it.
+  await page.waitForTimeout(7_000);
+  expect(answers).toHaveLength(1);
+  await page.goto("/");
+  // More than one reader may ask as the page settles; none of it leaves the browser.
+  await expect.poll(() => answers.length, { timeout: 15_000 }).toBeGreaterThan(1);
+  await page.waitForTimeout(7_000);
+  expect(answers.map((a) => a.cached)).toEqual(answers.map((_, i) => i > 0));
+});
+
 for (const path of PAGES) {
   for (const status of [403, 429, 502] as const) {
     test(`${path} with every feed answering ${status}: loads once and stays`, async ({ page }) => {

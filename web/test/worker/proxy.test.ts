@@ -4,6 +4,7 @@
  * long, and what it says on a hit.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { REFUSED_HEADER } from "../../shared/upstreams";
 import { CACHE_STATUS, FETCHED_AT, proxy } from "../../worker/proxy";
 
 const stored = new Map<string, Response>();
@@ -43,7 +44,7 @@ describe("the /api proxy", () => {
     expect(first.status).toBe(200);
     expect(first.headers.get(CACHE_STATUS)).toBe("MISS");
     expect(first.headers.get("Cache-Control")).toBe("public, max-age=5");
-    expect(first.headers.get("CDN-Cache-Control")).toBe("max-age=15");
+    expect(first.headers.get("CDN-Cache-Control")).toBe("max-age=15, stale-if-error=300");
     // Nothing of the upstream's own headers leaks through but the content type.
     expect(first.headers.get("Set-Cookie")).toBeNull();
     expect(await first.json()).toEqual({ events: [] });
@@ -76,7 +77,60 @@ describe("the /api proxy", () => {
     expect((await call("/api/www.youtube.com/@WorldClimbing/videos")).status).toBe(404);
   });
 
-  it("never caches a failure", async () => {
+  it("follows a redirect on the same host inside the allowlist, and never one that leads elsewhere", async () => {
+    const to = (location: string) => new Response(null, { status: 302, headers: { Location: location } });
+    upstream.mockResolvedValueOnce(to("/apis/site/v2/sports/football/nfl/scoreboard?week=1"));
+    expect((await call("/api/site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard")).status).toBe(200);
+    expect(upstream.mock.calls[1]![0]).toBe("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=1");
+    for (const init of upstream.mock.calls.map((c) => c[1] as RequestInit)) expect(init.redirect).toBe("manual");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    for (const location of ["https://evil.example/x", "http://site.api.espn.com/apis/site/v2/sports/x", "//evil.example/x", "/not/allowed", "http://["]) {
+      upstream.mockClear();
+      upstream.mockResolvedValueOnce(to(location));
+      expect((await call("/api/site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard")).status, location).toBe(502);
+      expect(upstream, location).toHaveBeenCalledTimes(1);
+    }
+    upstream.mockClear();
+    upstream.mockImplementation(async () => to("/apis/site/v2/sports/loop"));
+    expect((await call("/api/site.api.espn.com/apis/site/v2/sports/loop")).status).toBe(502);
+    expect(upstream).toHaveBeenCalledTimes(4);
+    log.mockRestore();
+  });
+
+  it("answers an upstream's 429 and 5xx as its own failure, held a few seconds by the shared cache alone", async () => {
+    for (const status of [429, 500, 503]) {
+      upstream.mockResolvedValueOnce(new Response("no", { status }));
+      const response = await call("/api/api.bo3.gg/api/v1/matches");
+      expect(response.status, String(status)).toBe(502);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(response.headers.get("CDN-Cache-Control")).toBe("max-age=5");
+    }
+    upstream.mockResolvedValueOnce(new Response("no", { status: 404 }));
+    expect((await call("/api/api.bo3.gg/api/v1/matches")).status).toBe(404);
+  });
+
+  it("holds a refusal at the edge and in the browser: ten minutes, or one for a feed that moves with a game", async () => {
+    for (const status of [401, 403]) {
+      for (const [path, hold] of [["/api/ifsc.results.info/api/v1/", 600], ["/api/site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard", 60]] as const) {
+        upstream.mockResolvedValueOnce(new Response("no", { status }));
+        const response = await call(path);
+        expect(response.status).toBe(502);
+        expect(response.headers.get("Cache-Control")).toBe(`public, max-age=${hold}`);
+        expect(response.headers.get("CDN-Cache-Control")).toBe(`max-age=${hold}`);
+        expect(response.headers.has(REFUSED_HEADER)).toBe(true);
+        // Asked again, the Worker answers from its own copy: the same refusal, and no second request upstream.
+        upstream.mockClear();
+        const again = await call(path);
+        expect([again.status, again.headers.has(REFUSED_HEADER), await again.json()]).toEqual([502, true, await response.json()]);
+        expect(upstream).not.toHaveBeenCalled();
+        stored.clear();
+      }
+    }
+    upstream.mockResolvedValueOnce(new Response("busy", { status: 503 }));
+    expect((await call("/api/ifsc.results.info/api/v1/")).headers.has(REFUSED_HEADER)).toBe(false);
+  });
+
+  it("never keeps a failure in the Cache API", async () => {
     upstream.mockResolvedValueOnce(new Response("busy", { status: 503 }));
     const response = await call("/api/api.bo3.gg/api/v1/matches");
     expect(response.status).toBe(502);
@@ -89,7 +143,6 @@ describe("the /api proxy", () => {
     const response = await call("/api/ifsc.results.info/api/v1/");
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: { status: 502, message: "The upstream answered 401." } });
-    expect(fakeCache.put).not.toHaveBeenCalled();
   });
 
   it("refuses other methods, other hosts and other paths", async () => {

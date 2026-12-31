@@ -227,6 +227,13 @@ export interface ResolvedUpstream {
   readonly policy: CachePolicy;
 }
 
+/**
+ * On a failure that is the upstream's refusal (a 401 or 403), beside the
+ * proxy's 502: asking again soon won't change it, so the answer is held
+ * (worker/proxy.ts) and the client keeps it off its retry ladder.
+ */
+export const REFUSED_HEADER = "x-scoreline-refused";
+
 /** The proxy's mount point. */
 export const API_PREFIX = "/api/";
 
