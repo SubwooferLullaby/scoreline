@@ -127,8 +127,8 @@ const ModuleHeader = memo(function ModuleHeader({ head, chrome }: { head: Sectio
     { kind: "item", label: "Move Up", disabled: !chrome.canMove.up, onSelect: () => chrome.act({ kind: "move", by: -1 }, true) },
     { kind: "item", label: "Move Down", disabled: !chrome.canMove.down, onSelect: () => chrome.act({ kind: "move", by: 1 }, true) },
     { kind: "separator" },
-    { kind: "item", label: `Hide ${chrome.name} on ${chrome.page} Pages`, onSelect: () => chrome.act({ kind: "hide" }, false) },
-    { kind: "item", label: `Customize ${chrome.page} Pages…`, onSelect: () => chrome.act({ kind: "customize", from: button.current }, false) },
+    { kind: "item", label: `Hide ${chrome.name} on ${chrome.page} Pages`, onSelect: () => chrome.act({ kind: "hide" }, menu?.instant ?? false) },
+    { kind: "item", label: `Customize ${chrome.page} Pages…`, onSelect: () => chrome.act({ kind: "customize", from: button.current }, menu?.instant ?? false) },
   ];
 
   return (

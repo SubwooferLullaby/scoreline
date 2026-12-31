@@ -396,6 +396,10 @@
   color: var(--accent-text);
 }
 
+.openBracket:active {
+  opacity: 0.6;
+}
+
 .currentCard {
   display: flex;
   align-items: flex-start;

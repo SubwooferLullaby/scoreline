@@ -13,10 +13,10 @@
  * is within the week, each timed round with its Watch button; while one is
  * live, the season card offers its stream (`WatchCapsule`).
  */
-import { AnimatePresence, LayoutGroup, m } from "motion/react";
+import { LayoutGroup, m } from "motion/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { EmptyState, ErrorState, type MenuEntry } from "../../design/components";
-import { spring, tween } from "../../design/motion";
+import { spring } from "../../design/motion";
 import { dayKeyOf } from "../../data/days";
 import { climbingReadout, climbingSummary, byMonth, CLIMBING_LANES, nextEvent, previousSeasonOver, type SeasonAxis } from "../../data/seasons";
 import { useNow } from "../../state/clock";
@@ -26,7 +26,7 @@ import type { SchedulePageProps } from "../schedule/SchedulePage";
 import { ClimbingResultsPage } from "./ClimbingResults";
 import { ClimbingEventDetail, ClimbingEventRow, useReducedMotion } from "./ClimbingRows";
 import { useHoverStore } from "./hover";
-import { MonthLabel, SeasonFooter, SeasonSkeleton, WatchCapsule } from "./parts";
+import { MonthLabel, RowDetail, SeasonFooter, SeasonSkeleton, WatchCapsule } from "./parts";
 import { useStreams } from "../../state/streams";
 import { SeasonCard, SeasonDockBar, scrollToTop, scrollUnderBar, useSeasonDock } from "./SeasonCard";
 import { SeasonFrame, SplitColumns, stackIn, useArrival, useFocusOnArrival, useSeasonKeys, useSeasonWidth } from "./SeasonPage";
@@ -51,6 +51,8 @@ function ClimbingUpcoming({ scope, mode, onMode, switched, crossfade }: Schedule
   const [selectedID, setSelectedID] = useState<string | null>(memory.selected);
   const [chosen, setChosen] = useState<string | null>(memory.season);
   const [animating, setAnimating] = useState(false);
+  // The last open or close came from the keyboard: nothing fades or turns.
+  const [instant, setInstant] = useState(false);
   const opened = useMemo(() => [...expanded, ...(selectedID ? [selectedID] : [])], [expanded, selectedID]);
   const data = useClimbingSeasons(opened);
   const countries = useClimbingCountries();
@@ -84,6 +86,7 @@ function ClimbingUpcoming({ scope, mode, onMode, switched, crossfade }: Schedule
 
   const toggle = useCallback(
     (id: string, open: boolean | undefined, viaKeyboard: boolean) => {
+      setInstant(viaKeyboard);
       setExpanded((current) => {
         const isOpen = current.has(id);
         const want = open ?? !isOpen;
@@ -153,15 +156,11 @@ function ClimbingUpcoming({ scope, mode, onMode, switched, crossfade }: Schedule
           {group.items.map((e) => {
             const open = expandable ? expanded.has(e.id) : selected?.id === e.id;
             return (
-              <div key={e.id} className={styles.rowWrap}>
+              <div key={e.id} className={styles.rowWrap} data-instant={instant || undefined}>
                 <ClimbingEventRow event={e} open={open} chevron={expandable} hover={hover} textRoom={textRoom} onSelect={select} />
-                <AnimatePresence initial={false}>
-                  {expandable && open ? (
-                    <m.div key="detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: tween.exit }} transition={reduce ? tween.fade : tween.reveal}>
-                      <ClimbingEventDetail event={e} countries={countries} inline wide={width >= 460} />
-                    </m.div>
-                  ) : null}
-                </AnimatePresence>
+                <RowDetail open={expandable && open} instant={instant} reduce={reduce}>
+                  <ClimbingEventDetail event={e} countries={countries} inline wide={width >= 460} />
+                </RowDetail>
               </div>
             );
           })}

@@ -151,6 +151,11 @@
   transform: rotate(90deg);
 }
 
+/* Opened or closed from the keyboard: turned at once. */
+[data-instant="true"] .rowChevron {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rowChevron {
     transition: none;

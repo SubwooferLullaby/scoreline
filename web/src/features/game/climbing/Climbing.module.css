@@ -380,11 +380,7 @@
   .pointer,
   .tip,
   .markHit,
-  .label,
-  .lane,
-  .laneFill,
-  .laneNub,
-  .laneValue {
+  .label {
     transition-property: opacity, background-color;
     transition-duration: var(--dur-fade);
   }
@@ -1036,4 +1032,17 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
+}
+
+/* Reduce Motion: the lanes jump (after their own transitions, which would win). */
+@media (prefers-reduced-motion: reduce) {
+  .lane {
+    transition: opacity var(--dur-fade) var(--ease-out);
+  }
+
+  .laneFill,
+  .laneNub,
+  .laneValue {
+    transition: none;
+  }
 }

@@ -25,6 +25,12 @@
   animation: sheet-in 250ms var(--ease-out);
 }
 
+/* Opened from the keyboard: there at once. */
+.scrim[data-instant],
+.scrim[data-instant] .sheet {
+  animation: none;
+}
+
 .title {
   font-size: var(--text-body);
   font-weight: 600;

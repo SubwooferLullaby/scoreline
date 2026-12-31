@@ -173,10 +173,10 @@
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 calc(0.5 * var(--pt)) calc(1.5 * var(--pt)) rgb(0 0 0 / 0.25);
-  /* Width, not a scale: a scaled circle is an egg. The knob is out of flow, so nothing else lays out. */
+  /* Width, not a scale: a scaled circle is an egg. The knob is out of flow, so nothing else lays out. One duration for both, or the edge a press pins drifts. */
   transition:
     transform var(--dur-quick) var(--ease-out),
-    width var(--dur-press) var(--ease-out);
+    width var(--dur-quick) var(--ease-out);
 }
 
 .switch[aria-checked="true"] .knob {
@@ -190,6 +190,12 @@
 
 .switch[aria-checked="true"]:active:not(:disabled) .knob {
   transform: translateX(calc(var(--switch-width) - var(--knob) - 2 * var(--knob-inset) - var(--knob-stretch)));
+}
+
+/* From the keyboard: at once. */
+.switch:focus-visible,
+.switch:focus-visible .knob {
+  transition: none;
 }
 
 /* Reduce Motion: the knob doesn't travel; the track still changes on its fade. */

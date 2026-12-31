@@ -57,3 +57,10 @@
 .countDash {
   color: var(--label-secondary);
 }
+
+/* Very large text on a phone: a long title takes a second line. */
+@container section (max-width: 17rem) {
+  .title {
+    white-space: normal;
+  }
+}

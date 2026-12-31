@@ -152,10 +152,12 @@
   opacity: var(--dock-opacity, 1);
   transform: var(--dock-transform, none);
   transform-origin: 50% 0;
+  /* The press is `scale`: the scroll drives `transform`, which can't ease. */
+  transition: scale var(--dur-press) var(--ease-out);
 }
 
 .dockBar:active {
-  transform: var(--dock-transform, none) scale(0.98);
+  scale: 0.98;
 }
 
 .dockLine {

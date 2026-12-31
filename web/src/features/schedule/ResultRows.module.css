@@ -259,6 +259,10 @@
   }
 }
 
+.round:active {
+  background: var(--fill-press);
+}
+
 .round[aria-current="true"] {
   background: var(--fill-press);
   font-weight: 600;

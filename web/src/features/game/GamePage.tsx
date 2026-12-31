@@ -385,7 +385,7 @@ function Loaded({ game, event: raw, palette, identity, colors, columns, geometry
         game.detailFailed ? <p className={styles.note}>{ErrorCopy.inline("match details")}</p> : null
       ) : (
         <BroadcastProvider broadcast={page.broadcast}>
-          <Sections placed={modules.placed} sections={sport.sections} columns={columns} empty={emptyMessage(event)} slot={modules.slot} layoutOn={modules.layoutOn} />
+          <Sections placed={modules.placed} sections={sport.sections} columns={columns} empty={emptyMessage(event)} slot={modules.slot} layoutOn={modules.layoutOn} arranged={modules.arranged} />
           {modules.hiddenLine}
         </BroadcastProvider>
       )}
@@ -453,14 +453,14 @@ function useBeatTriggers(event: ScoreEvent, scores: { top: string | null; bottom
  * click's fold, a move, a drag) each slot animates its position on
  * `standard`; otherwise layout isn't tracked.
  */
-function Sections({ placed, sections, columns, empty, slot, layoutOn }: { placed: readonly PlacedSection[]; sections: SportPage["sections"]; columns: boolean; empty: string; slot: (section: Section, content: ReactNode) => ReactNode; layoutOn: boolean }) {
+function Sections({ placed, sections, columns, empty, slot, layoutOn, arranged }: { placed: readonly PlacedSection[]; sections: SportPage["sections"]; columns: boolean; empty: string; slot: (section: Section, content: ReactNode) => ReactNode; layoutOn: boolean; arranged: boolean }) {
   if (placed.length === 0) return <p className={styles.empty}>{empty}</p>;
   const one = (p: PlacedSection) => (
     <m.div key={p.section} className={styles.slot} layout={layoutOn ? "position" : false} transition={spring.standard}>
       {slot(p.section, sections[p.section])}
     </m.div>
   );
-  if (!columns) return <div className={styles.sections}>{placed.map(one)}</div>;
+  if (!columns) return <div className={styles.sections} data-arranged={arranged || undefined}>{placed.map(one)}</div>;
   // Runs of left/right sections form a block; a span closes it.
   const blocks: { left: PlacedSection[]; right: PlacedSection[]; span: PlacedSection | null }[] = [];
   let current = { left: [] as PlacedSection[], right: [] as PlacedSection[], span: null as PlacedSection | null };
@@ -472,7 +472,7 @@ function Sections({ placed, sections, columns, empty, slot, layoutOn }: { placed
   }
   if (current.left.length || current.right.length) blocks.push(current);
   return (
-    <div className={styles.sections}>
+    <div className={styles.sections} data-arranged={arranged || undefined}>
       {blocks.map((b, i) => (
         <div key={i}>
           <div className={styles.columns}>

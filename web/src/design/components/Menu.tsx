@@ -196,7 +196,12 @@ export function useClosing(onClosed: () => void) {
     },
     [onClosed],
   );
-  return { closing, close, reset: () => setClosing(false) };
+  /** Opening again before it has gone: the exit is called off. */
+  const reset = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setClosing(false);
+  }, []);
+  return { closing, close, reset };
 }
 
 export function Menu({ label, trigger, entries, align = "start", triggerClassName, className, heading = false, disabled = false }: MenuProps) {
@@ -262,7 +267,7 @@ export function Menu({ label, trigger, entries, align = "start", triggerClassNam
       aria-label={heading ? undefined : label}
       title={label}
       disabled={disabled}
-      onClick={(e) => (open ? close(false) : show(e.detail === 0, -1))}
+      onClick={(e) => (open && !closing ? close(false) : show(e.detail === 0, -1))}
       onKeyDown={onTriggerKey}
     >
       {trigger}
