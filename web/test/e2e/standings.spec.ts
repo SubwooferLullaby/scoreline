@@ -7,6 +7,7 @@
  * Live feeds through the local Worker, so the assertions check structure
  * (rows, headings, the outline's state), not standings.
  */
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -88,3 +89,19 @@ for (const size of WIDTHS) {
     });
   }
 }
+
+test("league leaders: from the league's page to a player, a list opening in place", async ({ page }) => {
+  const boards = JSON.parse(readFileSync(new URL("../fixtures/leaders.json", import.meta.url), "utf8")) as Record<string, unknown>;
+  await page.route("**/sports/basketball/nba/leaders**", (route) => route.fulfill({ json: boards.nba }));
+  await page.goto("/sports/competition/nba");
+  await page.getByRole("link", { name: "League Leaders" }).click();
+  await expect(page).toHaveURL(/\/leaders\/nba$/);
+  const points = page.getByRole("region", { name: "Points", exact: true });
+  await expect(points.getByRole("listitem")).toHaveCount(5);
+  await points.getByRole("button", { name: "Top 10" }).click();
+  await expect(points.getByRole("listitem")).toHaveCount(10);
+  // The address itself answers (the Worker keeps its own list of the app's pages).
+  expect((await page.goto("/leaders/nba"))!.status()).toBe(200);
+  await points.getByRole("link", { name: /Luka Doncic/ }).click();
+  await expect(page).toHaveURL(/\/player\/nba-3945274/);
+});

@@ -67,11 +67,11 @@
  * corner buttons: the hero takes the row, between them and level with their
  * tops. A narrower page, or one with a path, keeps the hero under the row.
  */
-@container game (min-width: 32rem) {
+@container game (min-width: 38rem) {
   [data-lifted="true"] .heroSlot {
     --side: calc((100cqw - min(100cqw, 1120 * var(--pt))) / 2);
     margin-top: calc(-44 * var(--pt));
-    padding: calc(2 * var(--pt)) max(0px, calc(36 * var(--pt) - var(--side))) 0;
+    padding: calc(2 * var(--pt)) max(0px, calc(70 * var(--pt) - var(--side))) 0;
   }
 
   /* The header lies over the hero: only its buttons take the pointer. */

@@ -7,7 +7,7 @@
  *   /settings               Settings; /settings/league/:id a league's teams and options
  *   /schedule[/:scope]      schedules and results (`?mode=results`); /schedule/team/:id a team's
  *   /results/climbing/:event/:dcat, /results/tournament/:slug   results deeper than a row
- *   /standings/:league      tables; /rankings/:league polls; /bracket/:league/:id brackets
+ *   /standings/:league      tables; /rankings/:league polls; /leaders/:league the season's best; /bracket/:league/:id brackets
  *   /team/:id, /player/:id  team and player pages (features/profiles; `teamHref`, `playerHref`)
  *   /hometown/:place        who else on the NFL, NBA, MLB and FBS rosters is from a player's town (`hometownHref`; /hometown/:league/:place, older links)
  *   /admin                  the owner's numbers (features/admin), for admins only
@@ -56,6 +56,7 @@ const router = createBrowserRouter([
       { path: "results/climbing/:eventID/:dcatID", lazy: () => import("../features/seasons/EventResultsPage").then((m) => ({ Component: m.EventResultsPage })) },
       { path: "results/tournament/:slug", lazy: () => import("../features/seasons/EventResultsPage").then((m) => ({ Component: m.EventResultsPage })) },
       { path: "standings/:league", lazy: () => import("../features/standings/StandingsPage").then((m) => ({ Component: m.StandingsPage })) },
+      { path: "leaders/:league", lazy: () => import("../features/standings/LeadersPage").then((m) => ({ Component: m.LeadersPage })) },
       { path: "rankings/:league", lazy: () => import("../features/standings/RankingsPage").then((m) => ({ Component: m.RankingsPage })) },
       { path: "competition/:slug/:year?", lazy: () => import("../features/brackets/SoccerCompetitionPage").then((m) => ({ Component: m.SoccerCompetitionPage })) },
       { path: "bracket/:league/:id", lazy: () => import("../features/brackets/BracketPage").then((m) => ({ Component: m.BracketPage })) },

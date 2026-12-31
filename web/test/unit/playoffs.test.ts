@@ -71,7 +71,7 @@ describe("the NFL", () => {
 
 describe("the NBA", () => {
   it("a whole postseason: series won, East over West, the regular season's meetings left out", () => {
-    const b = nbaBracket(recorded.nba.boards, parseSeeds(recorded.nba.standings))!;
+    const b = nbaBracket(recorded.nba.boards, parseSeeds(recorded.nba.standings), NOW)!;
     expect(rounds(b).map((r) => r.map(codes))).toEqual([
       ["DET-ORL", "CLE-TOR", "BOS-PHI", "NY-ATL", "OKC-PHX", "LAL-HOU", "SA-POR", "DEN-MIN"],
       ["DET-CLE", "PHI-NY", "OKC-LAL", "SA-MIN"],
@@ -85,15 +85,30 @@ describe("the NBA", () => {
   });
 
   it("midway, a team that's through waits in the next round", () => {
-    const b = nbaBracket(until(recorded.nba.boards, (h) => h.includes("1st Round")), parseSeeds(recorded.nba.standings))!;
+    const b = nbaBracket(until(recorded.nba.boards, (h) => h.includes("1st Round")), parseSeeds(recorded.nba.standings), NOW)!;
     expect(rounds(b)[1]!.map(codes)).toEqual(["DET-CLE", "PHI-NY", "OKC-LAL", "SA-MIN"]);
     expect(rounds(b)[1]!.every((m) => m.topScore == null && m.href == null)).toBe(true);
   });
 
+  it("the Play-In, as it was played: 7 and 8 for the seventh seed, then the loser for the eighth", () => {
+    const b = nbaBracket(recorded.nba.boards, parseSeeds(recorded.nba.standings), NOW)!;
+    expect(b.extra.map((x) => [x.title, codes(x.match), x.match.winner, seeds(x.match)[0]])).toEqual([
+      ["East · 7 vs. 8", "PHI-ORL", "top", null],
+      ["East · 9 vs. 10", "CHA-MIA", "top", null],
+      ["East · For the 8th Seed", "ORL-CHA", "top", null],
+      ["West · 7 vs. 8", "PHX-POR", "bottom", null],
+      ["West · 9 vs. 10", "LAC-GS", "bottom", null],
+      ["West · For the 8th Seed", "PHX-GS", "top", null],
+    ]);
+    const early = nbaBracket(until(recorded.nba.boards, (h) => h.includes("7th Place")), parseSeeds(recorded.nba.standings), NOW)!;
+    expect(codes(early.extra[2]!.match)).toBe("ORL-TBD");
+  });
+
   it("before the playoffs, today's seeds", () => {
-    const b = nbaBracket([], parseSeeds(recorded.nbaAhead.standings))!;
+    const b = nbaBracket([], parseSeeds(recorded.nbaAhead.standings), NOW)!;
     expect(b.projected).toBe(true);
     expect(rounds(b)[0]!.map(seeds)).toEqual([[1, 8], [4, 5], [2, 7], [3, 6], [1, 8], [4, 5], [2, 7], [3, 6]]);
+    expect(b.extra.slice(0, 3).map((x) => seeds(x.match))).toEqual([[7, 8], [9, 10], [null, null]]);
   });
 });
 

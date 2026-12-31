@@ -19,6 +19,7 @@ import { fetchRankings } from "../data/college";
 import { loadPostseason, loadTournament, type TournamentBrackets } from "../data/brackets";
 import { loadPlayoffs } from "../data/playoffs";
 import type { BracketSource } from "../data/schedule";
+import { fetchLeaders, hasLeaders } from "../data/leaders";
 import { retrying } from "./retry";
 
 const TEN_MINUTES = 10 * 60_000;
@@ -38,6 +39,16 @@ export function useRankings(path: string | null) {
     queryKey: ["rankings", path ?? ""],
     queryFn: ({ signal }) => fetchRankings(path!, getJSON, signal),
     enabled: path != null,
+    staleTime: TEN_MINUTES,
+    ...retrying(),
+  });
+}
+
+export function useLeaders(league: League | undefined) {
+  return useQuery({
+    queryKey: ["leaders", league?.id ?? ""],
+    queryFn: ({ signal }) => fetchLeaders(league!, getJSON, signal),
+    enabled: league != null && hasLeaders(league),
     staleTime: TEN_MINUTES,
     ...retrying(),
   });

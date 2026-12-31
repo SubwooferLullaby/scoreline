@@ -134,12 +134,19 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
           This matchup
         </p>
       ) : null}
-      {bracket.extra.map(({ title, match }) => (
-        <div key={match.id} className={styles.extra}>
-          <span className={styles.extraTitle}>{title}</span>
-          <BracketCell match={match} round={title} ringed={isRinged(match, ring)} lit={lit != null && hasTeam(match, lit) ? lit : null} width={cell} onLight={setLit} />
-        </div>
-      ))}
+      {bracket.extra.length > 0 ? (
+        <>
+          {bracket.extraTitle ? <h3 className={styles.extraHeading}>{bracket.extraTitle}</h3> : null}
+          <div className={styles.extras} style={{ maxWidth: px(treeWidth(cell, 3)) }}>
+            {bracket.extra.map(({ title, match }) => (
+              <div key={match.id} className={styles.extra}>
+                <span className={styles.extraTitle}>{title}</span>
+                <BracketCell match={match} round={title} ringed={isRinged(match, ring)} lit={lit != null && hasTeam(match, lit) ? lit : null} width={cell} onLight={setLit} />
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

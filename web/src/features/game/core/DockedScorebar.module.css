@@ -32,6 +32,26 @@
   overflow: hidden;
 }
 
+/*
+ * Under a hero lifted into the header's row, the bar takes the row too,
+ * between the corner buttons. Its slot is pulled up past the hero so that it's
+ * already at the page's top when the bar shows.
+ */
+@container game (min-width: 38rem) {
+  :global([data-lifted="true"]) .slot {
+    /* Over the header, whose buttons stay clear of it. */
+    z-index: 31;
+    top: 0;
+    margin-block: calc(-160 * var(--pt)) calc(160 * var(--pt));
+  }
+
+  :global([data-lifted="true"]) .host {
+    top: calc(2 * var(--pt));
+    left: calc(76 * var(--pt));
+    right: calc(76 * var(--pt));
+  }
+}
+
 .bar {
   position: relative;
   display: flex;

@@ -12,6 +12,7 @@ import type { ProfileNavState } from "../../data/profiles/routes";
 import { schedulePath } from "../../data/schedule";
 import { pin, useIsPinned } from "../../state/pin";
 import { settings, useSettings } from "../../state/settings";
+import { canShare, shareGame } from "./share";
 import { teamHref, teamRefFrom } from "../profiles/ProfileLinks";
 
 /** The game's league from its source ("soccer/eng.1" → "eng.1"): a club's page needs it, and the WNBA has none. */
@@ -58,6 +59,7 @@ export function useGameMenuEntries(event: ScoreEvent): MenuEntry[] {
     }
   }
   entries.push({ kind: "separator" });
+  entries.push({ kind: "item", label: canShare() ? "Share…" : "Copy Link", icon: "share", onSelect: () => void shareGame(event) });
   entries.push({ kind: "item", label: "Copy Score", icon: "copy", onSelect: () => void navigator.clipboard?.writeText(statusLine(event, Date.now())).catch(() => {}) });
   return entries;
 }

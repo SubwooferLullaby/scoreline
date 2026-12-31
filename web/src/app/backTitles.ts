@@ -32,6 +32,8 @@ export function backTitleFor(pathname: string, search = ""): string | null {
       return "Table";
     case "rankings":
       return "Top 25";
+    case "leaders":
+      return "Leaders";
     case "bracket":
       return "Bracket";
     case "schedule":

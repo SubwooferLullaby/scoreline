@@ -11,6 +11,7 @@ const PAGES: readonly (readonly [RegExp, () => Promise<unknown>])[] = [
   [/^\/hometown\//, () => import("../profiles/HometownPage")],
   [/^\/schedule/, () => import("../schedule/SchedulePage")],
   [/^\/standings\//, () => import("../standings/StandingsPage")],
+  [/^\/leaders\//, () => import("../standings/LeadersPage")],
   [/^\/rankings\//, () => import("../standings/RankingsPage")],
   [/^\/competition\//, () => import("../brackets/SoccerCompetitionPage")],
   [/^\/(sports\/competition|settings\/league)\//, () => import("../settings/LeaguePage")],

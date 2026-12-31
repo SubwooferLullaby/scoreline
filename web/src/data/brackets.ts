@@ -65,6 +65,8 @@ export interface Bracket {
   readonly columns?: readonly (readonly string[])[];
   /** Played outside the tree (a 3rd-place match). */
   readonly extra: readonly { readonly title: string; readonly match: BracketMatch }[];
+  /** What the extra matchups are together ("Play-In"). */
+  readonly extraTitle?: string;
   /** The final's two halves, named over each ("AFC", "NFC"). */
   readonly halves?: readonly [string, string];
   /** Drawn from today's seeds, before the field is set. */

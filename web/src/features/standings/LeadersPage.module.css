@@ -1,0 +1,101 @@
+/* A league's leaders: lists side by side as the page widens. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(250 * var(--pt))), 1fr));
+  gap: calc(18 * var(--pt)) calc(28 * var(--pt));
+  align-items: start;
+}
+
+/* Two lists share the page evenly rather than leave a third empty. */
+.grid[data-pair] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(250 * var(--pt))), 1fr));
+}
+
+.board {
+  min-width: 0;
+}
+
+.title {
+  padding-bottom: calc(4 * var(--pt));
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.list {
+  margin: 0 calc(-6 * var(--pt));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--pt));
+  min-width: 0;
+  padding: calc(4 * var(--pt)) calc(6 * var(--pt));
+  border-radius: var(--radius-row);
+  font-size: var(--text-dense);
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+}
+
+.row[data-mine="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* Touch: 44pt with the photo. */
+@media (pointer: coarse) {
+  .row {
+    padding-block: calc(7 * var(--pt));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.row:hover {
+    background: var(--fill-hover);
+  }
+}
+
+a.row:active {
+  background: var(--fill-press);
+}
+
+.row:focus-visible {
+  outline-offset: calc(-2 * var(--pt));
+}
+
+.rank {
+  flex: none;
+  width: calc(15 * var(--pt));
+  text-align: right;
+  font-size: var(--text-status);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+/* A crest in the photo's place, so the names line up. */
+.crest {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(24 * var(--pt));
+  height: calc(24 * var(--pt));
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team {
+  flex: none;
+  font-size: var(--text-small);
+  color: var(--label-secondary);
+}
+
+.value {
+  flex: none;
+  margin-left: auto;
+  font-weight: 600;
+}

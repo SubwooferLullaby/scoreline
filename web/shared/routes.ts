@@ -20,6 +20,7 @@ export const APP_SECTIONS: readonly string[] = [
   "results",
   "standings",
   "rankings",
+  "leaders",
   "competition",
   "bracket",
   "team",
