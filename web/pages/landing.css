@@ -55,6 +55,18 @@
 }
 
 /* Sign-in */
+/* The game a shared link pointed at (worker/gameCard.ts). */
+.shared {
+  margin: 2rem 0 -0.75rem;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.shared strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

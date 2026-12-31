@@ -9,3 +9,16 @@ Allow: /og.png
 Allow: /landing/
 Allow: /icon-64.png
 Disallow: /
+
+# A link shared in a chat or a post is fetched for its card, which names the game.
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: TelegramBot
+Allow: /$
+Allow: /?next=
+Allow: /game/
+Allow: /og.png
+Disallow: /

@@ -182,6 +182,8 @@ The app is behind sign-in (docs/LAUNCH.md). Accounts are Better Auth (`worker/au
 | `/api/*` (the proxy, `/api/me*`) | 401 JSON | the proxy, behind `API_LIMITER` (600 a minute per user) |
 | anything else | the plain 404 (`pages/404.html`) | the same |
 
+A game's link opened signed out names the game (`worker/gameCard.ts`): the landing's title, its card for chat apps and a line above the buttons, from ESPN's one-event scoreboard through the cached proxy. It waits 1.2 s at most; anything else is the plain landing.
+
 `next` is a same-origin path only (`safeNext`: no `//`, no backslashes or control characters, never `/api`), checked on the way in and again on the landing. A new top-level route in `src/app/App.tsx` must join `APP_SECTIONS` (`test/unit/routes.test.ts` fails until it does). Pages carry `Cache-Control: private, no-cache` and `Vary: Cookie`, and `X-Scoreline-Page` says which page it is (`app`, `landing`, `page`, `not-found`) for the service worker. With `REQUIRE_SIGN_IN` off, everyone gets the app and the proxy. The SPA sends any 401 from its own `/api` back to the landing with `next` (`noteUnauthorized` in `data/http.ts`), once.
 
 **Sign-in** (`/api/auth/*`, Better Auth 1.7, only the endpoints the pages use: `AUTH_ENDPOINTS`, behind `AUTH_LIMITER`, 30 a minute per client address; reading the session isn't counted):

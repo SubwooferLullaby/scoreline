@@ -8,9 +8,11 @@
  *   are filled in per request: the Google button is cut when Google isn't
  *   configured (between `<!-- google -->` and `<!-- /google -->`), and the
  *   canonical and card URLs name the site's origin (`SITE_URL`) when it
- *   isn't the default host they're written with.
+ *   isn't the default host they're written with. A shared game's link names
+ *   the game (worker/gameCard.ts).
  */
 import { authMethods, siteOrigin } from "./auth";
+import { withGame, type GameCard } from "./gameCard";
 import { htmlResponse } from "./headers";
 
 /** The origin the pages' canonical, Open Graph and Twitter URLs are written with. */
@@ -38,14 +40,16 @@ async function readAsset(env: Env, request: Request, path: string): Promise<Resp
   return env.ASSETS.fetch(new Request(new URL(path, request.url), { headers: { Accept: "text/html" } }));
 }
 
-export async function staticPage(env: Env, request: Request, page: StaticPage, dev: boolean, extra?: HeadersInit): Promise<Response> {
+export async function staticPage(env: Env, request: Request, page: StaticPage, dev: boolean, extra?: HeadersInit, card: GameCard | null = null): Promise<Response> {
   const asset = await readAsset(env, request, FILES[page]);
   if (!asset.ok) {
     await asset.body?.cancel();
     console.log(JSON.stringify({ event: "page_missing", page, status: asset.status }));
     return htmlResponse("<!doctype html><title>Scoreline</title><p>Scoreline is unavailable right now.</p>", { status: 503, kind: "not-found", dev });
   }
-  const html = personalize(await asset.text(), { google: authMethods(env).google, origin: siteOrigin(request, env) });
+  const origin = siteOrigin(request, env);
+  const plain = personalize(await asset.text(), { google: authMethods(env).google, origin });
+  const html = card ? withGame(plain, card, origin) : plain;
   const status = page === "not-found" ? 404 : 200;
   return htmlResponse(request.method === "HEAD" ? null : html, { status, kind: page === "landing" ? "landing" : page === "not-found" ? "not-found" : "page", dev, headers: extra });
 }

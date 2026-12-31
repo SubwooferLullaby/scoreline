@@ -24,6 +24,7 @@ import { safeNext } from "../shared/routes";
 import { API_PREFIX } from "../shared/upstreams";
 import { adminStats, ingest, recordLandingView, type CurrentUser } from "./analytics";
 import { getAuth, getSession, isLocalhost, requireSignIn, withCookies, type SignedIn } from "./auth";
+import { cardFor, type GameCard } from "./gameCard";
 import { decide, needsSession } from "./gate";
 import { problem } from "./headers";
 import { guardPasskeyRemoval, me } from "./me";
@@ -114,6 +115,12 @@ async function api(request: Request, env: Env, ctx: ExecutionContext, url: URL):
   return withCookies(response, signedIn?.headers);
 }
 
+/** The game a signed-out visitor was sent, named on the landing; counted against the client's limit, since nobody's signed in. */
+async function sharedCard(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<GameCard | null> {
+  if (!url.searchParams.has("next") || (await limited(env.AUTH_LIMITER, `card:${clientKey(request)}`))) return null;
+  return cardFor(url.search, url.origin, (r) => (ctx.exports?.Proxy ? ctx.exports.Proxy.fetch(r) : proxy(r, new URL(r.url), ctx)));
+}
+
 async function page(request: Request, env: Env, ctx: ExecutionContext, url: URL, dev: boolean): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") return problem(405, "Only GET and HEAD.", { Allow: "GET, HEAD" });
   const signedIn = needsSession(url.pathname, dev) ? await getSession(request, env) : null;
@@ -124,7 +131,7 @@ async function page(request: Request, env: Env, ctx: ExecutionContext, url: URL,
       return appShell(env, request, dev, cookies);
     case "landing":
       if (request.method === "GET") recordLandingView(request, env, ctx);
-      return staticPage(env, request, "landing", dev);
+      return staticPage(env, request, "landing", dev, undefined, await sharedCard(request, env, ctx, url));
     case "page":
       return staticPage(env, request, decision.page, dev, cookies);
     case "redirect": {

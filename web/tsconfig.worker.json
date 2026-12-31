@@ -6,5 +6,6 @@
 		"lib": ["es2024"],
 		"types": []
 	},
-	"include": ["worker", "shared", "test/worker", "cloudflare.config.ts", ".cloudflare/types"]
+	// src/data: what the Worker shares with the app (the league catalog, for a shared game's card).
+	"include": ["worker", "shared", "test/worker", "cloudflare.config.ts", ".cloudflare/types", "src/data/leagues.ts", "src/data/models.ts", "src/data/matchColors.ts", "src/data/json.ts", "src/data/mlb/theaterTeams.ts", "src/data/teamColors.ts"]
 }
