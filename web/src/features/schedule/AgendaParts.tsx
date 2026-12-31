@@ -16,6 +16,7 @@ import { updatedAgo } from "../../data/format";
 import { useNow } from "../../state/clock";
 import { TravelingLogo, travelID } from "../scores/sections";
 import styles from "./Agenda.module.css";
+import { option } from "../../design/keys";
 
 /** "Today  Monday, Oct 26", or just the date further out. */
 function DayTitle({ day, today }: { day: DayKey; today: DayKey }) {
@@ -177,7 +178,7 @@ export function Note({ children, style, className }: { children: ReactNode; styl
 /** Upcoming's one line to Results: quiet text, a chevron, brighter under the pointer. Switches the mode in place. */
 export function ResultsLink({ title, onClick }: { title: string; onClick: (viaKeyboard: boolean) => void }) {
   return (
-    <button type="button" className={styles.resultsLink} title="Results (⌥2)" aria-label={`${title}. Show results`} onClick={(e) => onClick(e.detail === 0)}>
+    <button type="button" className={styles.resultsLink} title={`Results (${option("2")})`} aria-label={`${title}. Show results`} onClick={(e) => onClick(e.detail === 0)}>
       <span className={styles.resultsLinkText}>{title}</span>
       <Icon name="chevronRight" size={8.5} />
     </button>

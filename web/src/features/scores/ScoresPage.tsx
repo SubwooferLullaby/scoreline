@@ -30,6 +30,7 @@ import { TileBoard } from "./TileBoard";
 import { openSearch, preloadSearch } from "../../state/search/open";
 import { useSidebarHidden } from "../../app/sidebar";
 import styles from "./ScoresPage.module.css";
+import { command } from "../../design/keys";
 
 type Direction = "up" | "down" | "left" | "right";
 const KEYS: Readonly<Record<string, Direction>> = { ArrowDown: "down", ArrowUp: "up", ArrowLeft: "left", ArrowRight: "right" };
@@ -160,7 +161,7 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
               { value: "tiles", label: "Tiles", icon: "tiles" },
             ]}
           />
-          <IconButton icon="search" label="Search" shortcut="⌘K" onClick={() => openSearch()} onPointerEnter={preloadSearch} onFocus={preloadSearch} />
+          <IconButton icon="search" label="Search" shortcut={command("K")} onClick={() => openSearch()} onPointerEnter={preloadSearch} onFocus={preloadSearch} />
           <IconButton icon="calendar" label="Schedule" shortcut="S" onClick={() => navigate("/schedule")} />
           {/* Sports: every sport, one search, and Following a row away (34ba1dd). */}
           <IconButton icon="sportscourt" label="Sports" onClick={() => navigate("/sports")} />

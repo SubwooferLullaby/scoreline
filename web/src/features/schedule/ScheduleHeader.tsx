@@ -22,6 +22,7 @@ import { isTyping } from "../../app/navigation";
 import { PageBack } from "../../app/PageBack";
 import { useSettings } from "../../state/settings";
 import styles from "./ScheduleHeader.module.css";
+import { option } from "../../design/keys";
 
 /** How a schedule page moves: in place (scope, mode) or deeper (drill). */
 export function useScheduleNav() {
@@ -166,7 +167,7 @@ function ScheduleModeSwitch({ mode, onChange }: { mode: ScheduleMode; onChange: 
     return () => window.removeEventListener("keydown", onKey);
   }, [mode, onChange]);
   return (
-    <div className={styles.modeRow} title="Upcoming (⌥1) · Results (⌥2)">
+    <div className={styles.modeRow} title={`Upcoming (${option("1")}) · Results (${option("2")})`}>
       <SegmentedControl
         label="Show"
         value={mode}

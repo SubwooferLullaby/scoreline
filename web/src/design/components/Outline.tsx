@@ -238,7 +238,7 @@ export const DisclosureHeader = memo(function DisclosureHeader({
         <span className={styles.headerRow}>
           <span className={styles.title}>
             <span className={styles.titleText}>{title}</span>
-            {showsCount ? <span className={styles.count}> · {count}</span> : null}
+            {showsCount ? <span className={styles.count}>{"\u00a0· "}{count}</span> : null}
           </span>
           <Icon name="chevronRight" size={9} className={styles.chevron} />
         </span>

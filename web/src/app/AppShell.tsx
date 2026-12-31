@@ -25,6 +25,7 @@ import { IconButton } from "../design/components";
 import { onIdle } from "./warm";
 import { bufferKey, closeSearch, isSearchOpen, openSearch, preloadSearch, useSearchOpen } from "../state/search/open";
 import styles from "./AppShell.module.css";
+import { command } from "../design/keys";
 
 const LiveServices = lazy(() => import("./LiveServices"));
 const SearchPalette = lazy(() => import("../features/search/SearchPalette"));
@@ -106,7 +107,7 @@ export function AppShell() {
             icon="sidebar"
             className={styles.toggle}
             label={hidden ? "Show Sidebar" : "Hide Sidebar"}
-            shortcut={"⌘\\"}
+            shortcut={command("\\")}
             aria-expanded={!hidden}
             aria-controls="sidebar"
             onClick={(e) => toggleSidebar(e.detail === 0)}

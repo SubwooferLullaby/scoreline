@@ -37,6 +37,7 @@ import { settings, useSettings } from "../../state/settings";
 import { PlayerPhoto } from "../profiles/PlayerPhoto";
 import { preloadRoute } from "./preload";
 import styles from "./SearchPalette.module.css";
+import { apple } from "../../design/keys";
 
 const SCOPES: readonly { readonly value: Scope; readonly label: string }[] = [
   { value: "all", label: "All" },
@@ -311,7 +312,7 @@ export default function SearchPalette() {
             <kbd>↵</kbd> Follow
           </span>
           <span>
-            <kbd>⌘</kbd>
+            <kbd>{apple ? "⌘" : "Ctrl"}</kbd>
             <kbd>↵</kbd> New Tab
           </span>
           <span>

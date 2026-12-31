@@ -16,6 +16,7 @@ import { requestNotificationPermission, useNotificationPermission, type Notifica
 import { settings, useSettings } from "../../state/settings";
 import { unlockAudio } from "../game/core/sound";
 import styles from "./Settings.module.css";
+import { apple } from "../../design/keys";
 
 export function TabSection() {
   const scoreInTitle = useSettings((s) => s.scoreInTitle);
@@ -85,9 +86,6 @@ export function NotificationsSection() {
     </FormSection>
   );
 }
-
-/** Apple's keyboards say ⌘, ⌥ and Return; the rest say Ctrl, Alt and Enter. */
-const apple = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 const SHORTCUTS: readonly (readonly [string, readonly string[]])[] = [
   ["Search", [apple ? "⌘" : "Ctrl", "K"]],
