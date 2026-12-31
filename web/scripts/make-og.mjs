@@ -4,7 +4,7 @@
  * in the landing page's style (pages/page.css, pages/landing.css) and
  * photographed with Playwright's Chromium. The name and the headline on the
  * left; on the right the landing's own screenshot of a live game page
- * (public/landing/game-light.webp), in its browser frame, running off the
+ * (public/landing/game-light.webp, scripts/make-landing.mjs), running off the
  * card's edge. Inter comes from Google Fonts while it draws, so the card
  * looks the same from any machine.
  *
@@ -38,31 +38,23 @@ const html = `<!doctype html>
   .copy { position: absolute; left: 64px; top: 0; bottom: 0; width: 400px; display: flex; flex-direction: column; justify-content: center; }
   .name { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
   .name img { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08); }
-  h1 { margin: 36px 0 0; font-size: 56px; line-height: 1.04; font-weight: 650; letter-spacing: -0.04em; text-wrap: balance; }
+  h1 { margin: 36px 0 0; font-size: 50px; line-height: 1.06; font-weight: 650; letter-spacing: -0.04em; }
   p { margin: 22px 0 0; font-size: 23px; line-height: 1.4; color: #646461; letter-spacing: -0.01em; }
-  .live { display: inline-flex; align-items: center; gap: 10px; margin-top: 34px; padding: 7px 16px 7px 13px; border: 1px solid #e7e6e3; border-radius: 999px; background: #fdfdfc; color: #646461; font-size: 19px; font-weight: 500; align-self: flex-start; }
-  .live i { width: 9px; height: 9px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 5px rgb(229 72 77 / 0.15); }
   .frame {
     position: absolute; left: 500px; top: 72px; width: 780px;
     border-radius: 16px; overflow: hidden; background: #fdfdfc;
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.04), 0 24px 48px -12px rgb(0 0 0 / 0.16), 0 48px 96px -32px rgb(0 0 0 / 0.2);
   }
-  .chrome { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-bottom: 1px solid rgb(0 0 0 / 0.08); background: #f3f2ef; }
-  .chrome span { width: 12px; height: 12px; border-radius: 50%; background: #dddcd8; }
-  .chrome b { margin-left: 150px; padding: 3px 56px; border-radius: 7px; background: #fdfdfc; color: #646461; font-size: 14px; font-weight: 500; }
-  /* The game page, not the list (the screenshot's first 580 of 2000 px), out to the touchdown banner's end. */
-  .view { height: 560px; overflow: hidden; }
-  .view img { display: block; width: 1060px; margin-left: -307px; }
+  /* The game page, not the list (the screenshot's first 366 of 1180 px). */
+  .frame img { display: block; width: 1180px; margin-left: -366px; }
 </style></head><body>
   <div class="copy">
     <div class="name"><img src="data:image/png;base64,${icon}" alt="">Scoreline</div>
-    <h1>Live scores, told play by play.</h1>
+    <h1>Live scores,<br>told play by play.</h1>
     <p>Every snap, pitch and shot, replayed on a small animated field.</p>
-    <span class="live"><i></i>Free, on the web</span>
   </div>
   <div class="frame">
-    <div class="chrome"><span></span><span></span><span></span><b>scoreline.fyi</b></div>
-    <div class="view"><img src="data:image/webp;base64,${shot}" alt=""></div>
+    <img src="data:image/webp;base64,${shot}" alt="">
   </div>
 </body></html>`;
 

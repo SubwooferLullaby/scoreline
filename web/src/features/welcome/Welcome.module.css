@@ -22,14 +22,18 @@
 
 /* MARK: - The top bar */
 
+/* The stand behind the name fades into the page's color, so it reads over any crowd. */
 .top {
   position: absolute;
   inset: 0 0 auto 0;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
   align-items: center;
-  padding: calc(14 * var(--pt)) calc(20 * var(--pt));
+  justify-content: space-between;
+  box-sizing: content-box;
+  height: calc(28 * var(--pt));
+  padding: calc(14 * var(--pt)) calc(28 * var(--pt)) calc(26 * var(--pt));
   padding-top: max(calc(14 * var(--pt)), env(safe-area-inset-top));
+  background: radial-gradient(calc(260 * var(--pt)) calc(80 * var(--pt)) at 0 0, var(--page) 40%, transparent) no-repeat;
   z-index: 2;
   pointer-events: none;
 }
@@ -39,48 +43,40 @@
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--pt));
   font-size: var(--text-body);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.progress {
-  display: flex;
-  gap: calc(5 * var(--pt));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.progress li {
-  width: calc(18 * var(--pt));
-  height: calc(4 * var(--pt));
-  border-radius: 999px;
-  background: var(--fill-press);
-  transition: background-color 200ms ease;
-}
-
-.progress li[data-state="done"],
-.progress li[data-state="current"] {
-  background: var(--accent);
+.brand img {
+  border-radius: 5px;
+  box-shadow: 0 0 0 0.5px var(--glass-edge);
 }
 
 .skip {
-  justify-self: end;
-  border: 0;
-  background: none;
-  color: var(--label-secondary);
-  font: inherit;
+  position: relative;
+  min-height: calc(28 * var(--pt));
+  padding: 0 calc(13 * var(--pt));
+  border-radius: 999px;
+  background: var(--menu-fill);
+  box-shadow: var(--shadow-control), inset 0 0 0 0.5px var(--glass-edge);
+  color: var(--label);
   font-size: var(--text-callout);
-  padding: calc(4 * var(--pt)) calc(8 * var(--pt));
-  border-radius: var(--radius-row);
+  font-weight: 500;
   cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.skip:active {
+  transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .skip:hover {
-    color: var(--label);
-    background: var(--fill-hover);
+    background-image: linear-gradient(var(--fill-hover), var(--fill-hover));
   }
 }
 
@@ -93,7 +89,9 @@
   top: 50%;
   transform: translateY(-50%);
   width: min(calc(340 * var(--pt)), calc(100% - 56 * var(--pt)));
-  max-height: calc(100% - 110 * var(--pt));
+  max-height: calc(100% - 124 * var(--pt));
+  /* One edge down the panel: the heading, the cards and the buttons. */
+  --inset: calc(18 * var(--pt));
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-hero);
@@ -123,16 +121,35 @@
 }
 
 .copy {
-  padding: calc(20 * var(--pt)) calc(20 * var(--pt)) calc(12 * var(--pt));
+  padding: calc(20 * var(--pt)) var(--inset) calc(14 * var(--pt));
 }
 
 .kicker {
-  margin: 0 0 calc(6 * var(--pt));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 calc(8 * var(--pt));
   font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--accent-text);
+}
+
+.progress {
+  display: flex;
+  gap: calc(4 * var(--pt));
+}
+
+.progress span {
+  width: calc(18 * var(--pt));
+  height: calc(4 * var(--pt));
+  border-radius: 999px;
+  background: var(--fill-press);
+}
+
+.progress span[data-on] {
+  background: var(--accent);
 }
 
 .title {
@@ -141,6 +158,7 @@
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.02em;
+  text-wrap: balance;
   outline: none;
 }
 
@@ -148,6 +166,7 @@
   margin: calc(8 * var(--pt)) 0 0;
   font-size: var(--text-callout);
   line-height: 1.45;
+  text-wrap: pretty;
   color: var(--label-secondary);
 }
 
@@ -155,7 +174,12 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 calc(14 * var(--pt)) calc(4 * var(--pt));
+  padding: 0 var(--inset) calc(4 * var(--pt));
+}
+
+/* A field or row the keyboard reaches clears the search that sticks to the top. */
+.welcome[data-step="teams"] .body {
+  scroll-padding-top: calc(44 * var(--pt));
 }
 
 .body:empty {
@@ -167,7 +191,7 @@
   justify-content: space-between;
   align-items: center;
   gap: calc(8 * var(--pt));
-  padding: calc(12 * var(--pt)) calc(16 * var(--pt)) calc(16 * var(--pt));
+  padding: calc(12 * var(--pt)) var(--inset) var(--inset);
   border-top: 0.5px solid var(--separator);
 }
 
@@ -211,7 +235,7 @@
   display: grid;
   gap: calc(6 * var(--pt));
   margin: 0;
-  padding: calc(2 * var(--pt)) 0 calc(8 * var(--pt));
+  padding: 0 0 calc(8 * var(--pt));
   list-style: none;
 }
 
@@ -323,6 +347,10 @@
   color: var(--label-secondary);
 }
 
+.search:focus-within {
+  box-shadow: inset 0 0 0 calc(1.5 * var(--pt)) var(--accent-ring);
+}
+
 .search input {
   flex: 1;
   min-width: 0;
@@ -335,11 +363,11 @@
 }
 
 .teamGroup + .teamGroup {
-  margin-top: calc(12 * var(--pt));
+  margin-top: calc(16 * var(--pt));
 }
 
 .groupTitle {
-  margin: 0 0 calc(6 * var(--pt)) calc(4 * var(--pt));
+  margin: 0 0 calc(6 * var(--pt));
   font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: var(--tracking-caps);
@@ -367,7 +395,7 @@
   color: inherit;
   font: inherit;
   font-size: var(--text-callout);
-  padding: calc(6 * var(--pt)) calc(8 * var(--pt));
+  padding: calc(4 * var(--pt)) calc(8 * var(--pt));
   border-radius: calc(8 * var(--pt));
   cursor: pointer;
   text-align: left;
@@ -386,9 +414,13 @@
 .teamName {
   flex: 1;
   min-width: 0;
+  /* Two lines, so "Brighton & Hove Albion" is read whole. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
 }
 
 .star {
@@ -414,12 +446,14 @@
   font: inherit;
   font-size: var(--text-callout);
   color: var(--accent-text);
-  padding: calc(4 * var(--pt));
+  padding: calc(4 * var(--pt)) 0;
   cursor: pointer;
 }
 
 .note {
-  margin: 0 calc(6 * var(--pt)) calc(10 * var(--pt));
+  margin: 0 0 calc(10 * var(--pt));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
   font-size: var(--text-callout);
   color: var(--label-secondary);
 }
@@ -464,7 +498,7 @@
   color: var(--label-secondary);
 }
 
-/* The previews over the stage. */
+/* The previews over the stage, in the middle of what the panel (28pt in, 340pt wide) leaves clear. */
 
 .preview {
   position: absolute;
@@ -475,8 +509,8 @@
 .notification {
   position: absolute;
   top: calc(56 * var(--pt));
-  left: 64%;
-  width: min(calc(300 * var(--pt)), 60%);
+  left: calc(50% + 184 * var(--pt));
+  width: min(calc(300 * var(--pt)), calc(100% - 400 * var(--pt)));
   translate: -50% 0;
   display: flex;
   align-items: center;
@@ -525,7 +559,7 @@
 
 .banner {
   position: absolute;
-  left: 64%;
+  left: calc(50% + 184 * var(--pt));
   top: 74%;
   translate: -50% 0;
   display: flex;
@@ -572,7 +606,7 @@
   display: grid;
   gap: calc(8 * var(--pt));
   margin: 0;
-  padding: 0 calc(6 * var(--pt)) calc(10 * var(--pt));
+  padding: 0 0 calc(12 * var(--pt));
   list-style: none;
   font-size: var(--text-callout);
   color: var(--label-secondary);
@@ -674,6 +708,11 @@
 /* MARK: - A phone: the stage above, the panel as a sheet below. */
 
 @media (max-width: 759px) {
+  .welcome {
+    /* The steps' sheet: over half the window, more on a short phone, never all of it. */
+    --sheet: max(58%, min(calc(400 * var(--pt)), 100% - 200 * var(--pt)));
+  }
+
   .panel {
     left: 0;
     right: 0;
@@ -681,7 +720,7 @@
     bottom: 0;
     transform: none;
     width: auto;
-    max-height: 58%;
+    max-height: var(--sheet);
     border-radius: var(--radius-hero) var(--radius-hero) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
@@ -691,6 +730,10 @@
     max-height: 46%;
   }
 
+  .top {
+    padding-inline: var(--gutter);
+  }
+
   .notification {
     left: 50%;
     width: calc(100% - 32 * var(--pt));
@@ -698,11 +741,39 @@
 
   .banner {
     left: 50%;
-    top: 34%;
+    top: auto;
+    bottom: calc(var(--sheet) + 14 * var(--pt));
+  }
+}
+
+/* Touch: buttons a finger's height, and a search field iOS doesn't zoom into (16px). */
+@media (pointer: coarse) {
+  .primary,
+  .back {
+    min-height: 44px;
+  }
+
+  .league {
+    padding-block: calc(6.5 * var(--pt));
+  }
+
+  .more {
+    min-height: 44px;
+  }
+
+  .search input {
+    font-size: max(16px, var(--text-body));
+  }
+
+  .skip::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .skip,
   .sportIcon,
   .teamLogo,
   .sportButton,

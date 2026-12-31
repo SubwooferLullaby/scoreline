@@ -1,21 +1,16 @@
 /*
- * The landing only (body.landing), on top of page.css: a small nav, a large
- * headline, a real screenshot of a live game page breaking out of the text
- * column, then label-and-content rows like a personal site. The privacy,
- * terms and 404 pages don't load this file.
+ * The landing only (body.landing), on top of page.css: a large headline, the
+ * sign-in buttons, a real screenshot of a live game page, then
+ * label-and-content rows like a personal site. The nav, the screenshot, the
+ * rows and the footer share one width.
  *
- * Motion: one staggered rise on load (transform and opacity, ease-out), the
- * live dot's pulse, and press feedback. All of it off for reduced motion.
+ * Motion: one staggered rise on load (transform and opacity, ease-out) and
+ * press feedback, both off for reduced motion.
  */
 .landing {
-  --measure: 40rem;
-  --wide: 68rem;
-  --gutter-l: max(1rem, env(safe-area-inset-left));
-  --gutter-r: max(1rem, env(safe-area-inset-right));
+  --width: 68rem;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --live: #e5484d;
   --chip: #f3f2ef;
-  --frame: rgb(0 0 0 / 0.08);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -6px rgb(0 0 0 / 0.08), 0 32px 64px -24px rgb(0 0 0 / 0.14);
   --glow: radial-gradient(60% 55% at 50% 0%, rgb(56 110 220 / 0.09), transparent 70%);
   overflow-x: clip;
@@ -24,178 +19,98 @@
 
 @media (prefers-color-scheme: dark) {
   .landing {
-    --live: #ff6369;
     --chip: #1c1c1a;
-    --frame: rgb(255 255 255 / 0.09);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 24px 64px -16px rgb(0 0 0 / 0.6);
     --glow: radial-gradient(60% 55% at 50% 0%, rgb(80 130 255 / 0.12), transparent 70%);
   }
 }
 
-/* Nav */
-.nav,
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: calc(var(--wide) + var(--gutter-l) + var(--gutter-r));
-  margin: 0 auto;
-  padding: 1.125rem var(--gutter-r) 1.125rem var(--gutter-l);
-  font-size: 0.875rem;
-}
-
-.wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.wordmark:hover {
-  text-decoration: none;
-}
-
-.wordmark img {
-  border-radius: 5px;
-  box-shadow: 0 0 0 1px var(--frame);
-}
-
-.nav-links,
-.footer-links {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  color: var(--muted);
-}
-
-.nav-links a:hover,
-.footer-links a:hover {
-  color: var(--text);
-}
-
-/* Layout: text on a measure, the screenshot wider. */
 .landing main {
-  max-width: none;
-  padding: 0 var(--gutter-r) 2rem var(--gutter-l);
+  padding-top: 0;
 }
 
+/* Hero */
 .hero {
-  max-width: var(--measure);
-  margin: 0 auto;
-}
-
-.row {
-  max-width: 46rem;
-  margin: 0 auto;
-}
-
-.hero {
-  padding-top: clamp(3rem, 10vh, 6.5rem);
+  padding-top: clamp(2.5rem, 9vh, 6rem);
   text-align: center;
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0 0 1.25rem;
-  padding: 0.25rem 0.75rem 0.25rem 0.625rem;
-  border: 1px solid var(--faint);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.live-dot {
-  position: relative;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: var(--live);
-}
-
-.live-dot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--live);
-  animation: pulse 2s var(--ease-out) infinite;
-}
-
-@keyframes pulse {
-  from {
-    transform: scale(1);
-    opacity: 0.6;
-  }
-  to {
-    transform: scale(2.8);
-    opacity: 0;
-  }
-}
-
 .landing h1 {
-  margin: 0 auto 1.125rem;
+  margin: 0 auto 1.25rem;
   max-width: 15ch;
-  font-size: clamp(2.25rem, 1.4rem + 3.6vw, 3.5rem);
+  /* Never so large, at a visitor's own text size, that "play by play" runs off a phone. */
+  font-size: min(clamp(2.375rem, 1.4rem + 3.6vw, 3.75rem), 11vw);
   line-height: 1.04;
-  font-weight: 650;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 .lede {
-  max-width: 33rem;
+  max-width: 35rem;
   margin: 0 auto;
   color: var(--muted);
   font-size: 1.0625rem;
   line-height: 1.6;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
-.landing .actions {
+/* Sign-in */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  margin: 2rem 0 1rem;
+  gap: 0.625rem;
+  margin: 2rem 0 1.25rem;
 }
 
-.landing .button {
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
+.button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
+  /* Wide enough for "Creating…" and "Opening Google…" too, so a press never resizes it. */
+  min-width: 8.5rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--faint);
   border-radius: 0.625rem;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
+    opacity 150ms ease,
     transform 160ms var(--ease-out);
 }
 
-.landing .button:not(.primary) {
-  background: var(--bg);
+.button[data-action="google"] {
+  min-width: 14rem;
 }
 
-.landing .button:active:not(:disabled) {
+.button.primary {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--button-text);
+}
+
+.button:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-/* page.css lights buttons on any hover; here only where a pointer really hovers. */
-@media not ((hover: hover) and (pointer: fine)) {
-  .landing .button:not(.primary):hover {
-    background: var(--bg);
-  }
-  .landing .button.primary:hover {
-    background: var(--button);
-    border-color: var(--button);
-  }
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .landing .button:not(.primary):hover {
-    background: var(--chip);
-  }
+/* The one that was pressed stays readable while it works. */
+.button[aria-busy="true"] {
+  opacity: 0.8;
 }
 
 .g {
@@ -204,15 +119,42 @@
   flex: none;
 }
 
+.link {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.link:disabled {
+  cursor: default;
+}
+
 .fine {
-  max-width: 30rem;
+  max-width: 31rem;
   margin: 0 auto;
   color: var(--muted);
   font-size: 0.8125rem;
   line-height: 1.55;
 }
 
+.fine p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.fine p + p {
+  margin-top: 0.75rem;
+}
+
 .fine .link {
+  position: relative;
   color: var(--text);
   text-decoration: underline;
   text-decoration-color: var(--faint);
@@ -220,54 +162,62 @@
   text-underline-offset: 0.2em;
 }
 
-.landing .status {
-  margin-top: 0.5rem;
-  text-align: center;
+@media (hover: hover) and (pointer: fine) {
+  .button:not(.primary, :disabled):hover {
+    background: var(--chip);
+  }
+
+  .button.primary:not(:disabled):hover {
+    background: var(--button-hover);
+    border-color: var(--button-hover);
+  }
+
+  .nav-links .link:not(:disabled):hover {
+    color: var(--text);
+  }
+
+  .fine .link:not(:disabled):hover {
+    text-decoration-color: currentColor;
+  }
 }
 
-/* The screenshot, in a quiet browser frame. */
-.shot {
-  max-width: var(--wide);
-  margin: 2.5rem auto 0;
+@media (pointer: coarse) {
+  .fine .link::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem -0.5rem;
+  }
 }
 
-.frame {
+/* An error's line is kept when there's none, so the page never moves for one. */
+.status {
+  margin: 0.75rem 0 0;
+  min-height: 1.6em;
+  color: var(--error);
+  font-size: 0.875rem;
+  text-wrap: balance;
+}
+
+.status[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* The screenshots: the app itself, no window drawn round it. */
+.shot,
+.phone {
+  margin: 0;
   overflow: hidden;
-  border-radius: 0.875rem;
-  background: var(--bg);
-  box-shadow: 0 0 0 1px var(--frame), var(--shadow);
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px var(--hairline), var(--shadow);
 }
 
-.chrome {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: 2.25rem;
-  padding: 0 0.875rem;
-  border-bottom: 1px solid var(--frame);
-  background: var(--chip);
+.shot {
+  margin-top: 1.5rem;
 }
 
-.chrome span {
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 50%;
-  background: var(--faint);
-}
-
-.chrome b {
-  margin: 0 auto;
-  padding: 0.125rem 2.5rem;
-  border-radius: 0.375rem;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 500;
-  /* Optically centered against the three dots on the left. */
-  transform: translateX(-1.25rem);
-}
-
-.frame img {
+.shot img,
+.phone img {
   display: block;
   width: 100%;
   height: auto;
@@ -276,14 +226,14 @@
 /* Rows: a label on the left, the content on the right; stacked on phones. */
 .row {
   display: grid;
-  grid-template-columns: 8.5rem 1fr;
+  grid-template-columns: 9rem minmax(0, 1fr);
   gap: 0 1.5rem;
-  padding: 2rem 0;
+  padding: 2.5rem 0;
   border-top: 1px solid var(--faint);
 }
 
 .shot + .row {
-  margin-top: 4.5rem;
+  margin-top: 5rem;
 }
 
 .row h2 {
@@ -291,28 +241,30 @@
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 500;
-  line-height: 1.75;
+  line-height: 1.5rem;
 }
 
 .row p {
+  max-width: 38rem;
   margin: 0;
 }
 
+/* Inline, not flex, so two lines of them come out even: no sport alone on the last. */
 .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin: 0;
+  margin: 0 0 -0.375rem;
+  font-size: 0;
+  text-wrap: balance;
 }
 
 .chips li {
-  margin: 0;
-  padding: 0.1875rem 0.6875rem;
+  display: inline-block;
+  margin: 0 0.375rem 0.375rem 0;
+  padding: 0.125rem 0.6875rem;
   border: 1px solid var(--faint);
   border-radius: 999px;
   background: var(--chip);
   font-size: 0.8125rem;
-  line-height: 1.5;
+  line-height: 1.125rem;
 }
 
 .chips li::before {
@@ -321,45 +273,33 @@
 
 .split {
   display: grid;
-  grid-template-columns: 1fr 11.5rem;
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 3.5rem;
   align-items: start;
 }
 
 .features {
   display: grid;
-  gap: 1.125rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 2.5rem;
   margin: 0;
 }
 
 .features dt {
   font-weight: 550;
+  line-height: 1.5rem;
 }
 
 .features dd {
-  margin: 0.125rem 0 0;
+  margin: 0.25rem 0 0;
   color: var(--muted);
   font-size: 0.9375rem;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
-.phone {
-  margin: 0;
-  overflow: hidden;
-  border-radius: 1.5rem;
-  box-shadow: 0 0 0 1px var(--frame), var(--shadow);
-}
-
-.phone img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.footer {
-  margin-top: 2rem;
-  border-top: 1px solid var(--faint);
-  color: var(--muted);
+.landing .footer {
+  margin-top: 1.5rem;
 }
 
 /* Entry: the hero and the screenshot rise in, one after another. */
@@ -374,14 +314,11 @@
   animation-delay: 120ms;
 }
 .hero .reveal:nth-child(4) {
-  animation-delay: 180ms;
-}
-.hero .reveal:nth-child(5) {
-  animation-delay: 220ms;
+  animation-delay: 170ms;
 }
 .shot.reveal {
   animation-duration: 900ms;
-  animation-delay: 280ms;
+  animation-delay: 230ms;
 }
 
 @keyframes rise {
@@ -391,7 +328,17 @@
   }
 }
 
-/* Phones: the hero shows the phone screenshot, so the second one goes. */
+/* No room for the phone beside two columns of features. */
+@media (max-width: 64rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phone {
+    display: none;
+  }
+}
+
+/* Phones: everything on the left edge, and the hero shows the phone's screenshot. */
 @media (max-width: 40rem) {
   .hero {
     text-align: left;
@@ -401,74 +348,39 @@
   .fine {
     margin-left: 0;
   }
-  .landing .actions {
-    justify-content: flex-start;
+  .lede,
+  .fine p,
+  .status {
+    text-wrap: pretty;
   }
-  .landing .actions .button {
+  .button {
     flex: 1 1 100%;
   }
-  .landing .status {
-    text-align: left;
-  }
   .shot {
-    max-width: 21rem;
-  }
-  .frame {
-    border-radius: 1.75rem;
-  }
-  .chrome {
-    display: none;
-  }
-  .row {
-    grid-template-columns: 1fr;
-    gap: 0.625rem;
-    padding: 1.5rem 0;
+    border-radius: 1.25rem;
   }
   .shot + .row {
-    margin-top: 3rem;
+    margin-top: 3.5rem;
   }
-  .split {
-    grid-template-columns: 1fr;
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 1.75rem 0;
   }
-  .phone {
-    display: none;
+  .features {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
   }
   .nav-links a {
     display: none;
   }
-  .footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
-}
-
-/* Touch: the small text links get a finger-sized hit area (44px tall) without moving anything. */
-@media (pointer: coarse) {
-  .wordmark,
-  .nav-links a,
-  .nav-links .link,
-  .footer-links a,
-  .fine .link {
-    position: relative;
-  }
-  .wordmark::after,
-  .nav-links a::after,
-  .nav-links .link::after,
-  .footer-links a::after,
-  .fine .link::after {
-    content: "";
-    position: absolute;
-    inset: -0.75rem -0.375rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal,
-  .live-dot::after {
+  .reveal {
     animation: none;
   }
-  .landing .button {
+  .button {
     transition: none;
   }
 }
