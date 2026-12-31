@@ -330,6 +330,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Very large text on a phone: the words take a line of their own, under the clock and the score. */
+@container section (max-width: 17rem) {
+  .momentRow {
+    flex-wrap: wrap;
+    row-gap: calc(2 * var(--pt));
+  }
+
+  .momentClock {
+    margin-right: auto;
+  }
+
+  .momentText {
+    order: 1;
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* MARK: Latest plays */
 
 .plays {
