@@ -217,7 +217,8 @@
   display: inline-block;
   width: calc(5 * var(--pt));
   height: calc(7 * var(--pt));
-  margin-right: calc(3 * var(--pt));
+  /* Between two spaces of the line's own: the same air on both sides. */
+  margin-inline: calc(1 * var(--pt));
   border-radius: calc(1 * var(--pt));
   background: var(--live);
 }
