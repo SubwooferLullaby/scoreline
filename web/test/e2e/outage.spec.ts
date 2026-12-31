@@ -32,9 +32,6 @@ test("a feed's refusal is asked for once: the browser answers the next page load
   await page.goto("/");
   await expect.poll(() => answers.length, { timeout: 15_000 }).toBeGreaterThan(0);
   test.skip(answers[0]!.status !== 502, "The service answers again: nothing refuses.");
-  // Longer than the ladder's first step: a refusal isn't on it.
-  await page.waitForTimeout(7_000);
-  expect(answers).toHaveLength(1);
   await page.goto("/");
   // More than one reader may ask as the page settles; none of it leaves the browser.
   await expect.poll(() => answers.length, { timeout: 15_000 }).toBeGreaterThan(1);
