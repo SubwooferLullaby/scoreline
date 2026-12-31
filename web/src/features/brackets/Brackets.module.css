@@ -6,10 +6,8 @@
 
 /* MARK: Tree */
 
-/* Capped at 180pt columns, the tree and its footer center as a unit. */
 .bracket {
   width: 100%;
-  margin: 0 auto;
 }
 
 .frame {
@@ -24,6 +22,19 @@
   padding: calc(4 * var(--pt)) 0;
   margin: calc(-4 * var(--pt)) calc(-1 * var(--gutter));
   padding-inline: var(--gutter);
+  --fade-before: 0px;
+  --fade-after: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-before), #000 calc(100% - var(--fade-after)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-before), #000 calc(100% - var(--fade-after)), transparent);
+}
+
+/* More past this edge: it dissolves there. */
+.scroller[data-before="true"] {
+  --fade-before: calc(28 * var(--pt));
+}
+
+.scroller[data-after="true"] {
+  --fade-after: calc(28 * var(--pt));
 }
 
 .tree {
@@ -35,7 +46,7 @@
   top: 0;
   left: 0;
   font-size: var(--text-micro);
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
   white-space: nowrap;
@@ -227,7 +238,7 @@
 
 .extraTitle {
   font-size: var(--text-micro);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--label-secondary);
 }
 
@@ -249,7 +260,7 @@
 
 .ladderHead {
   font-size: var(--text-micro);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--label-secondary);
 }
 
@@ -363,4 +374,4 @@
 
 /* A place in a round nobody has drawn: hollow, with nobody in it yet. */
 .cell[data-pending] { background: transparent; border: 0.75px dashed var(--separator); }
-.pending { display: grid; place-items: center; height: 100%; font-size: var(--text-caption); color: var(--label-tertiary); }
+.pending { display: grid; place-items: center; height: 100%; font-size: var(--text-caption); color: var(--label-secondary); }

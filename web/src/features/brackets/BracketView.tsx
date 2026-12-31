@@ -3,10 +3,11 @@
  * their columns, connector lines from each matchup to the one its winner
  * plays in (a decided matchup's line drawn stronger: the winner's path), and
  * a readout of the pointed-at matchup underneath, in place of the legend.
- * Columns share the width up to 180pt each; past that the tree and its
- * footer center as a unit. Cells from 120pt show team names instead of
- * abbreviations. Below 96pt (a 32-team bracket on a phone) the tree keeps
- * that width and scrolls sideways, opening on the round being played.
+ * Columns share the width up to 180pt each, from the section's leading edge,
+ * under its title. Cells from 120pt show team names instead of
+ * abbreviations. Below 96pt (four rounds on a phone) the tree scrolls
+ * sideways, opening on the round being played, with part of the next column
+ * showing and the edge faded wherever there's more.
  *
  * Every matchup is its own focusable element, in reading order (round by
  * round, top to bottom), labeled in words. The geometry is worked out once
@@ -36,6 +37,24 @@ import {
 } from "../../data/brackets";
 import styles from "./Brackets.module.css";
 
+/** How much of the next column shows at the edge of a tree that scrolls: enough to read as more of it. */
+const PEEK = 0.35;
+/** The page's gutter, which a scrolled tree runs under. */
+const GUTTER = 14;
+
+/** A scrolled tree's columns: as many whole ones as fit from the narrowest up, and a part of one more. */
+function scrolledCell(width: number): number {
+  const room = width + GUTTER;
+  const whole = Math.max(1, Math.floor(room / (BRACKET.minCell + BRACKET.gap) - PEEK));
+  return Math.min(Math.max((room - whole * BRACKET.gap) / (whole + PEEK), BRACKET.minCell), BRACKET.maxCell);
+}
+
+/** Which ends have more past them: those edges fade. Written straight to the element, so a scroll never re-renders the tree. */
+function markEnds(el: HTMLElement) {
+  el.dataset.before = String(el.scrollLeft > 1);
+  el.dataset.after = String(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
+}
+
 const px = (n: number) => `calc(${n} * var(--pt))`;
 
 export function BracketView({ bracket, ring }: { bracket: Bracket; ring: ReadonlySet<string> }) {
@@ -47,7 +66,7 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
   const rounds = bracket.rounds.length;
   const fitted = cellWidth(width, rounds);
   const scrolls = fitted < BRACKET.minCell;
-  const cell = scrolls ? BRACKET.minCell : fitted;
+  const cell = scrolls ? scrolledCell(width) : fitted;
   const names = cell >= BRACKET.namesFrom;
   const anyRinged = useMemo(() => Object.values(bracket.matches).some((m) => isRinged(m, ring)), [bracket, ring]);
   const scroller = useRef<HTMLDivElement>(null);
@@ -65,6 +84,10 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
     const center = (column * (cell + BRACKET.gap) + cell / 2) * point;
     el.scrollLeft = Math.max(0, Math.min(center - el.clientWidth / 2 + parseFloat(getComputedStyle(el).paddingLeft), el.scrollWidth - el.clientWidth));
   }, [scrolls, bracket, layout, cell]);
+  // After that, and whenever its width changes.
+  useLayoutEffect(() => {
+    if (scrolls && scroller.current) markEnds(scroller.current);
+  }, [scrolls, bracket, cell, width]);
 
   const hoveredMatch = hovered ? bracket.matches[hovered] : undefined;
   const tree = (
@@ -101,7 +124,7 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
     <div className={styles.bracket} style={{ maxWidth: px(maxTreeWidth(rounds)) }} role="group" aria-label={spokenBracket(bracket)}>
       <div ref={frame} className={styles.frame}>
         {scrolls ? (
-          <div ref={scroller} className={styles.scroller}>
+          <div ref={scroller} className={styles.scroller} onScroll={(e) => markEnds(e.currentTarget)}>
             {tree}
           </div>
         ) : (
