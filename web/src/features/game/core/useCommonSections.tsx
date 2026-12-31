@@ -102,7 +102,8 @@ export function useCommonSections(game: GameContext, options: CommonOptions = {}
   }
 
   if (detail.stats.length > 0) {
-    const unit = nba ? "game" : "match";
+    // American sports play games; soccer and Counter-Strike, matches.
+    const unit = soccer || kind === "counterStrike" ? "match" : "game";
     sections.stats = (
       <DetailSection id="stats" title="Team Stats" caption={live ? `${unit[0]!.toUpperCase()}${unit.slice(1)} totals so far, from ESPN.` : `Final ${unit} totals, from ESPN.`}>
         <StatBars stats={detail.stats} palette={palette} spokenTop={spoken.top} spokenBottom={spoken.bottom} />
