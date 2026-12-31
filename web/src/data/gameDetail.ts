@@ -26,7 +26,7 @@ import { oklabFromHex } from "./teamColors";
 import { makeEvent } from "./providers/espn";
 import { EMPTY_ROSTER, loadCSDetail, type CSRound, type Roster } from "./cs2";
 import { loadClimbingDetail, type BoulderCard, type UpNext, type WallRoute } from "./climbing";
-import { latestAddedTime, soccerTie, type SoccerAddedTime, type SoccerTie } from "./soccer";
+import { latestAddedTime, shortText, soccerTie, type SoccerAddedTime, type SoccerTie } from "./soccer";
 import { EMPTY_BASIS, parseOddsBasis, type OddsBasis } from "./odds/espn";
 import { parseHistory, type MatchHistory } from "./odds/history";
 import { homeWinProbability, keyMoments as basketballMoments, NBA_STATS, parseBasketball, predictor, quarterLength, recentPlays as basketballPlays, WNBA_PATH, type Basketball } from "./basketball";
@@ -1085,7 +1085,7 @@ function soccerMoment(e: JSONValue, side: SideOf): DetailMoment | null {
     id: str(at(e, "id")) ?? `${type}-${seconds ?? 0}`,
     kind,
     clock: str(at(e, "clock", "displayValue")) ?? "",
-    text: str(at(e, "shortText")) ?? str(at(e, "text")) ?? str(at(e, "type", "text")) ?? "",
+    text: shortText(e) ?? str(at(e, "text")) ?? str(at(e, "type", "text")) ?? "",
     side: side(str(at(e, "team", "id"))),
     minute: seconds != null ? seconds / 60 : null,
     score: null,

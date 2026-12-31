@@ -3,7 +3,27 @@
  * text, own goals placed so each side's count matches its score, and the
  * last goal in a line.
  */
+import { at, str, type JSONValue } from "./json";
 import type { MatchMark, Side } from "./models";
+
+/** ESPN cuts a match event's `shortText` at 32 characters. */
+const SHORT_TEXT_LIMIT = 32;
+
+/**
+ * An event's `shortText` with its type whole again: "Taylor Harwood-Bellis
+ * Yellow Car" → "… Yellow Card", so what reads the type off the end finds it.
+ */
+export function shortText(item: JSONValue): string | undefined {
+  const text = str(at(item, "shortText"))?.trimEnd();
+  const type = str(at(item, "type", "text"));
+  // One under the limit: a cut that lands on a space loses it.
+  if (!text || !type || text.length < SHORT_TEXT_LIMIT - 1 || text.endsWith(` ${type}`)) return text;
+  for (let n = type.length - 1; n > 0; n--) {
+    const cut = ` ${type.slice(0, n).trimEnd()}`;
+    if (text.endsWith(cut)) return `${text.slice(0, -cut.length)} ${type}`;
+  }
+  return text;
+}
 
 const isGoal = (m: MatchMark) => m.kind !== "redCard";
 
