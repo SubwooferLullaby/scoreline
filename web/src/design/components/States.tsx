@@ -11,8 +11,8 @@
  *   A page that keeps trying on its own (state/retry.ts) says so, and a quiet
  *   "Retrying…" shows while an attempt is out, held a moment so a fast
  *   failure doesn't blink it.
- * - `StaleNote`: data on screen whose refresh failed: "Can't connect ·
- *   Showing table from 10:42 AM" (the Mac's UpdatedLabel, offline).
+ * - `StaleNote`: data on screen whose refresh failed: "Source isn't answering ·
+ *   Updated 10:42 AM", or "Can't connect · …" offline (the Mac's UpdatedLabel).
  *
  *     <ErrorState subject="Scores" retriesAutomatically onRetry={refresh} />
  *     <ErrorState subject="Table" retriesAutomatically retrying={load.retrying} onRetry={refetch} />
@@ -95,8 +95,8 @@ export const ErrorCopy = {
   inline: (subject: string, online = isOnline()) => `Couldn't load ${subject}. ${online ? "The source isn't answering; trying again shortly." : "Check your internet connection."}`,
   /** While a page's automatic attempt is out. */
   retrying: "Retrying…",
-  /** Data on screen whose refresh failed (the Mac's offline UpdatedLabel). */
-  stale: (subject: string, updated: number) => `Can't connect · Showing ${subject} from ${clockTime(updated)}`,
+  /** Data on screen whose refresh failed (the Mac's offline UpdatedLabel): one line at 320px. */
+  stale: (updated: number, online: boolean) => `${online ? "Source isn't answering" : "Can't connect"} · Updated ${clockTime(updated)}`,
 } as const;
 
 export interface ErrorStateProps {
@@ -156,13 +156,14 @@ function useHeld(value: boolean, hold: number): boolean {
   return value || since != null;
 }
 
-/** "Can't connect · Showing table from 10:42 AM": data on screen whose refresh failed. */
-export function StaleNote({ updated, subject, className }: { readonly updated: number | null; readonly subject: string; readonly className?: string }) {
+/** "Source isn't answering · Updated 10:42 AM", or "Can't connect · …" offline: data on screen whose refresh failed. */
+export function StaleNote({ updated, className }: { readonly updated: number | null; readonly subject: string; readonly className?: string }) {
+  const online = useOnline();
   if (updated == null) return null;
   return (
     <p className={[styles.stale, className].filter(Boolean).join(" ")}>
-      <Icon name="wifiSlash" size={10} />
-      <span>{ErrorCopy.stale(subject, updated)}</span>
+      <Icon name={online ? "warning" : "wifiSlash"} size={10} />
+      <span>{ErrorCopy.stale(updated, online)}</span>
     </p>
   );
 }

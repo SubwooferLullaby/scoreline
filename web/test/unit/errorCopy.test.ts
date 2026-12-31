@@ -12,6 +12,12 @@ describe("the words for a load that failed", () => {
     }
   });
 
+  it("says the same under data whose refresh failed", () => {
+    const at = Date.parse("2026-10-27T18:00:00Z");
+    expect(ErrorCopy.stale(at, true)).toMatch(/^Source isn't answering · Updated \d/);
+    expect(ErrorCopy.stale(at, false)).toMatch(/^Can't connect · Updated \d/);
+  });
+
   it("asks about the connection when the browser is offline", () => {
     vi.stubGlobal("navigator", { onLine: false });
     for (const words of [ErrorCopy.message(false), ErrorCopy.automatic(false), ErrorCopy.inline("MLB")]) {

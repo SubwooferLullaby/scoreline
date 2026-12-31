@@ -13,8 +13,8 @@
 import { useIsFetching } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router";
-import { Button, Chip, EmptyState, ErrorState, Icon, IconButton, SegmentedControl, Skeleton } from "../../design/components";
-import { plural, updatedAgo, clockTime } from "../../data/format";
+import { Button, Chip, EmptyState, ErrorCopy, ErrorState, Icon, IconButton, SegmentedControl, Skeleton } from "../../design/components";
+import { plural, updatedAgo } from "../../data/format";
 import type { NavState } from "../../app/layout";
 import { isTyping } from "../../app/navigation";
 import { onIdle, warmGamePage, warmGames, warmSettings } from "../../app/warm";
@@ -24,6 +24,7 @@ import { useScoreboard } from "../../state/scores";
 import { settings, type LandingView } from "../../state/settings";
 import { useWidth } from "../../design/useWidth";
 import { COMPACT_LAYOUT, resolvePanel, scoresGridNext, type PanelLayout } from "../../data/listLayout";
+import { useOnline } from "../../design/components/States";
 import { HOLD_LIMIT, holdSections, listShape, readListShape, writeListShape } from "./held";
 import { ScoresList } from "./ScoresList";
 import { TileBoard } from "./TileBoard";
@@ -218,7 +219,7 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
         )}
       </div>
 
-      <Footer lastUpdated={scores.lastUpdated} offline={stale} fetching={scores.fetching} />
+      <Footer lastUpdated={scores.lastUpdated} stale={stale} fetching={scores.fetching} />
     </div>
   );
 }
@@ -270,18 +271,19 @@ function RefreshButton({ onRefresh }: { onRefresh: () => Promise<void> }) {
 }
 
 /**
- * "Updated just now", re-read every 30 seconds; offline, it leads with a
+ * "Updated just now", re-read every 30 seconds; after a failed refresh, it leads with a
  * glyph. Not a live region: the list never announces (Announcer's policy:
  * game pages only), or a screen reader would hear the minute turn on every page.
  */
-function Footer({ lastUpdated, offline, fetching }: { lastUpdated: number | null; offline: boolean; fetching: boolean }) {
+function Footer({ lastUpdated, stale, fetching }: { lastUpdated: number | null; stale: boolean; fetching: boolean }) {
   const now = useNow(30_000);
+  const online = useOnline();
   const text =
-    lastUpdated == null ? (fetching ? "Updating…" : "") : offline ? `Can't connect · Updated ${clockTime(lastUpdated)}` : updatedAgo(lastUpdated, now);
+    lastUpdated == null ? (fetching ? "Updating…" : "") : stale ? ErrorCopy.stale(lastUpdated, online) : updatedAgo(lastUpdated, now);
   return (
     <footer className={styles.footer}>
       {/* Only beside its words: with nothing ever loaded, the error state above already says it. */}
-      {offline && text ? <Icon name="wifiSlash" size={9.5} /> : null}
+      {stale && text ? <Icon name={online ? "warning" : "wifiSlash"} size={9.5} /> : null}
       <span>{text}</span>
     </footer>
   );
