@@ -22,7 +22,7 @@ import { arr, at, int, str, text, type JSONValue } from "./json";
 import { abbreviate, TIER } from "./providers/counterStrike";
 import { parseDate } from "./providers/espn";
 import { BO3_API } from "./providers/schedule";
-import { CALENDAR_SEASON, calendarID, climbingCalendar } from "./climbingCalendar";
+import { CALENDAR_SEASON, calendarID, climbingCalendar, isCalendarID } from "./climbingCalendar";
 import { capitalized, parseSeason, type ClimbingCompetition } from "./providers/ifsc";
 import { scheduleTeam, type ClimbingRound, type RoundLink, type ScheduleTeam, type SeasonCategory, type SeasonEvent, type SeasonEventStatus, type PodiumAthlete } from "./schedule";
 import { disciplinesOf } from "./scoreboard";
@@ -414,7 +414,9 @@ export function climbingSummary(live: SeasonEvent | null, next: SeasonEvent | nu
       ? `${capitalizedFirst(`${active.discipline} ${active.name.toLowerCase()}`)} underway`
       : [dayRangeLabel(live.startDay, live.endDay), live.lanes.map(capitalized).join(" · ")].join(" · ");
     const flag = eventFlag(live);
-    return summary(`Live now · ${flag ? `${flag} ` : ""}${live.shortName}`, line, true);
+    // From the calendar, only its days are known: it's on, but not that anyone's climbing.
+    const known = !isCalendarID(live.id);
+    return summary(`${known ? "Live now" : "Underway"} · ${flag ? `${flag} ` : ""}${live.shortName}`, line, known);
   }
   if (!next) return summary("Season complete", "The next calendar isn't published yet.");
   const days = daysBetween(today, next.startDay);

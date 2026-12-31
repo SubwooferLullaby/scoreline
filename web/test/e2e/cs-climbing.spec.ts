@@ -7,7 +7,9 @@
  * MATCH POINT, streams, the bracket link and rosters; On the Wall, the live
  * results and linked focus from a result to the wall; a finished CS2 match
  * (three maps, one to overtime), a lead final's High Points and a boulder
- * final's scorecard; the docked bar; the climbing wall strip on tiles.
+ * final's scorecard; the docked bar; the climbing wall strip on tiles. And
+ * climbing with its results service refusing everyone: the calendar in its
+ * place, saying only what it knows.
  * Screenshots go to SCORELINE_SCREENSHOTS as `<width>-<scheme>-<page>.png`.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -168,4 +170,53 @@ test.describe("1440 tiles: who's on the wall", () => {
     await page.screenshot({ path: join(OUT, "1440-light-climbing-tiles.png") });
     expect(errors, errors.join("\n")).toEqual([]);
   });
+});
+
+test.describe("climbing while the results service answers 401", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  for (const [name, now, row, card] of [
+    ["ahead", "2027-04-08T13:00:00Z", /^Tokyo 2027, Starts Tomorrow, .*Apr 9–11 · Boulder/, "Next: 🇯🇵 Tokyo"],
+    ["underway", "2027-04-09T03:00:00Z", /^Tokyo 2027, Underway, .*Apr 9–11 · Boulder/, "Underway · 🇯🇵 Tokyo"],
+  ] as const) {
+    test(`${name}: the calendar's competition on the list, the schedule and the season`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const errors = collectErrors(page);
+      // The second is still the 8th in New York, and noon on the 9th in Tokyo.
+      await page.clock.setFixedTime(new Date(now));
+      await page.addInitScript(() => localStorage.setItem("scoreline.settings.v1", JSON.stringify({ enabledLeagues: ["ifsc"] })));
+      // The Worker passes the service's 401 on as a 502 (worker/proxy.ts).
+      await page.route("**/api/ifsc.results.info/**", (r) => r.fulfill({ status: 502, json: { error: { status: 502, message: "The upstream answered 401." } } }));
+      await page.route("**/api/www.youtube.com/**", (r) => r.fulfill({ status: 502, body: "" }));
+
+      await page.goto("/");
+      const tokyo = page.locator('[data-nav-id="climbing-2027-tokyo"]').first();
+      await expect(tokyo).toHaveAttribute("aria-label", row, { timeout: 20_000 });
+      await expect(tokyo).toHaveAttribute("href", "/schedule/climbing");
+      await expect(page.getByText("Can't Load", { exact: false })).toHaveCount(0);
+      await page.screenshot({ path: join(OUT, `1280-light-climbing-calendar-${name}-list.png`) });
+      await page.getByRole("radio", { name: "Tiles" }).first().click();
+      await expect(tokyo).not.toContainText(/AM|PM|\d+h|\d:\d\d/);
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: join(OUT, `1280-light-climbing-calendar-${name}-tiles.png`) });
+
+      await tokyo.click();
+      await expect(page).toHaveURL(/\/schedule\/climbing$/);
+      const main = page.getByRole("main");
+      await expect(main.getByText(card).filter({ visible: true })).toBeVisible();
+      await expect(main.getByText("Rounds and results aren't available right now.")).toBeVisible();
+      await expect(main.getByRole("link", { name: "World Climbing on YouTube" })).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\/@WorldClimbing/);
+      await page.screenshot({ path: join(OUT, `1280-light-climbing-calendar-${name}-season.png`) });
+
+      await page.goto("/schedule");
+      await expect(main.getByText("Tokyo · Day 2 of 3")).toBeVisible({ timeout: 20_000 });
+      await expect(main.getByText(/Couldn't load|Can't connect/)).toHaveCount(0);
+      await page.screenshot({ path: join(OUT, `1280-light-climbing-calendar-${name}-schedule.png`) });
+
+      await page.goto("/schedule/climbing?mode=results");
+      await expect(main.getByRole("heading", { name: "Can't Load Results" })).toBeVisible({ timeout: 20_000 });
+      await expect(main.getByRole("link", { name: "World Climbing on YouTube" })).toBeVisible();
+      expect(errors, errors.join("\n")).toEqual([]);
+    });
+  }
 });

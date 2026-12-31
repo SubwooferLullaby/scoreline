@@ -15,7 +15,7 @@ import { leagueResolving } from "../../src/data/leagues";
 import { matchesEdition } from "../../src/data/following";
 import type { ScoreEvent } from "../../src/data/models";
 import { calendarEvents, fetchClimbing } from "../../src/data/providers/ifsc";
-import { calendarSeason, clocked, nextEvent, parseSeasonEvents } from "../../src/data/seasons";
+import { calendarSeason, climbingSummary, clocked, nextEvent, parseSeasonEvents } from "../../src/data/seasons";
 import { retrying } from "../../src/state/retry";
 import { leagueResult } from "../../src/state/scores";
 import { fixture, replay } from "./fixtures";
@@ -104,6 +104,8 @@ describe("the season's calendar", () => {
     const events = clocked(calendarSeason(CALENDAR_SEASON, now), now);
     expect(events.filter((e) => e.status === "live").map((e) => e.shortName)).toEqual(["Innsbruck"]);
     expect(nextEvent(events.filter((e) => e.status === "upcoming"), now)?.shortName).toBe("Chamonix");
+    const on = events.find((e) => e.status === "live")!;
+    expect(climbingSummary(on, null, null, on.startDay)).toMatchObject({ headline: "Underway · 🇦🇹 Innsbruck", subline: "Jun 9–13 · Boulder · Lead", live: false });
     // It never claims a round or a podium.
     expect(events.every((e) => e.rounds.length === 0 && e.categories.length === 0)).toBe(true);
   });

@@ -95,6 +95,7 @@ export const ErrorCopy = {
   inline: (subject: string, online = isOnline()) => `Couldn't load ${subject}. ${online ? "The source isn't answering; trying again shortly." : "Check your internet connection."}`,
   /** Results a source won't give, on a page that works without them. */
   noResults: "Results aren't available right now.",
+  noRounds: "Rounds and results aren't available right now.",
   /** While a page's automatic attempt is out. */
   retrying: "Retrying…",
   /** Data on screen whose refresh failed (the Mac's offline UpdatedLabel). */

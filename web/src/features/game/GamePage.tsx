@@ -112,7 +112,12 @@ export function GamePage() {
             icon="sportscourt"
             title="Game Not Found"
             message="This game isn't on any scoreboard Scoreline reads, and its source didn't answer."
-            actions={<Button onClick={() => goBack()}>Back to Scores</Button>}
+            actions={
+              <>
+                <Button onClick={() => goBack()}>Back to Scores</Button>
+                {id.startsWith("ifsc-") ? <ChannelLink /> : null}
+              </>
+            }
           />
         )}
       </div>

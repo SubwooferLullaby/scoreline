@@ -38,18 +38,21 @@ export interface ClimbingEventRowProps {
   readonly relative?: string | null;
 }
 
+/** On, with someone climbing or about to: more than the calendar kept by hand can say. */
+const isLive = (e: SeasonEvent) => e.status === "live" && !isCalendarID(e.id);
+
 function detailLine(e: SeasonEvent): string {
-  if (e.status === "live") {
+  if (isLive(e)) {
     const active = e.rounds.find((r) => r.status === "active");
     return `Live${active ? ` · ${active.discipline} ${active.name.toLowerCase()}` : ""}`;
   }
   if (e.status === "finished") return winners(e, 2) ?? "Finished";
-  const parts = [e.lanes.map(capitalized).join(" · ")];
+  const parts = [e.status === "live" ? "Underway" : null, e.lanes.map(capitalized).join(" · ")];
   const regs = Object.entries(e.registered)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([code, n]) => `${flagFromIOC(code) ?? code} ${n}`);
   if (regs.length > 0) parts.push(`${regs.join(" ")} registered`);
-  if (e.place && !e.place.startsWith(e.shortName)) parts.unshift(e.place);
+  if (e.place && !e.place.startsWith(e.shortName)) parts.splice(1, 0, e.place);
   return parts.filter(Boolean).join(" · ");
 }
 
@@ -83,16 +86,16 @@ export const ClimbingEventRow = memo(function ClimbingEventRow({ event: e, open,
       <span className={styles.text} aria-hidden="true">
         <span className={styles.titleLine}>
           <span className={styles.title}>
-            {e.status === "live" ? <LiveDot /> : null}
+            {isLive(e) ? <LiveDot /> : null}
             <span>{e.shortName}</span>
           </span>
           {e.badge ? <Badge>{e.badge}</Badge> : null}
         </span>
-        <span className={[styles.detail, e.status === "live" ? styles.live : null].filter(Boolean).join(" ")}>{line}</span>
+        <span className={[styles.detail, isLive(e) ? styles.live : null].filter(Boolean).join(" ")}>{line}</span>
       </span>
       <span className={[styles.dates, e.status === "finished" ? styles.datesFinished : null].filter(Boolean).join(" ")} aria-hidden="true">
         {dayRangeLabel(e.startDay, e.endDay)}
-        {relative ? <span className={[styles.relative, e.status === "live" ? styles.live : null].filter(Boolean).join(" ")}>{relative}</span> : null}
+        {relative ? <span className={[styles.relative, isLive(e) ? styles.live : null].filter(Boolean).join(" ")}>{relative}</span> : null}
       </span>
       {chevron ? <Icon name="chevronRight" size={9} className={partStyles.rowChevron} /> : null}
     </button>
@@ -150,7 +153,7 @@ export function ClimbingEventDetail({ event: e, countries, showsHeader = false, 
         </div>
       ) : null}
       {isCalendarID(e.id) ? (
-        <p className={styles.note}>{ErrorCopy.noResults}</p>
+        <p className={styles.note}>{e.status === "finished" ? ErrorCopy.noResults : ErrorCopy.noRounds}</p>
       ) : !e.detailed ? (
         <p className={styles.note} role="status">
           Loading rounds…

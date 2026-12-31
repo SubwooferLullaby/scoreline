@@ -154,7 +154,7 @@ function ClimbingUpcoming({ league }: { league: League }) {
   const first = next[0];
   const caption = first
     ? first.status === "live"
-      ? `Live now: ${[flagFromISO(first.countryCode), first.shortName].filter(Boolean).join(" ")} · ${dayRangeLabel(first.startDay, first.endDay)}`
+      ? `${seasons.calendarOnly ? "Underway" : "Live now"}: ${[flagFromISO(first.countryCode), first.shortName].filter(Boolean).join(" ")} · ${dayRangeLabel(first.startDay, first.endDay)}`
       : `Next: ${[flagFromISO(first.countryCode), first.shortName].filter(Boolean).join(" ")} · ${dayRangeLabel(first.startDay, first.endDay)} · ${relativeWhen(first.startDay, first.endDay, today).toLowerCase()}`
     : null;
   const scope = scopeFor(league);

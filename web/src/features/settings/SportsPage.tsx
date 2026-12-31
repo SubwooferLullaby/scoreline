@@ -22,6 +22,7 @@ import type { EditionFollow } from "../../data/following";
 import { SPORTS, SPORT_NAME, type League, type Sport } from "../../data/models";
 import { isSupportedTeam, teamRef } from "../../data/profiles/models";
 import type { TeamOption } from "../../data/providers/teams";
+import { isCalendarID } from "../../data/climbingCalendar";
 import type { SeasonEvent } from "../../data/schedule";
 import { followingSummary, sportLeagues, sportsSearch, teamLeagues } from "../../data/sportsSearch";
 import { useClimbingSeasons, useTournaments } from "../../state/seasons";
@@ -296,7 +297,7 @@ function TournamentRow({ event }: { event: SeasonEvent }) {
           <span>{event.name}</span>
           <span className={`${styles.browseDetail} tabular`}>{dayRangeLabel(event.startDay, event.endDay)}</span>
         </span>
-        {event.status === "live" ? <span className={styles.liveDot} aria-label="Live" /> : null}
+        {event.status === "live" && !isCalendarID(event.id) ? <span className={styles.liveDot} aria-label="Live" /> : null}
       </Link>
       <EditionStar edition={edition} />
       <Icon name="chevronRight" size={9} className={styles.rowChevron} />
