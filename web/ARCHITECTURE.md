@@ -58,7 +58,7 @@ web/
                            headers.ts (page headers and the CSP), auth.ts (Better Auth, `getSession`), me.ts (/api/me),
                            proxy.ts (allowlist, Cache API, headers), analytics.ts (ingest, landing count, admin stats), devMigrations.ts (local D1, development only)
   shared/analytics.ts      the analytics events and the ingest's wire format; shared/stats.ts the stats' SQL and report shape
-  migrations/              D1 migrations (0100_analytics.sql: events, client_errors; 0101_scrub.sql), applied with `cf d1 migrations apply`
+  migrations/              D1 migrations (0100_analytics.sql: events, client_errors; 0200_push.sql: push alerts), applied with `cf d1 migrations apply`
   src/
     main.tsx               styles, the ?demo harness (dev only), the service worker (production), settings sync, <App/>
     auth/passkeys.ts       the passkey ceremonies and Google's redirect (the landing and Settings share it)
@@ -192,7 +192,7 @@ A game's link opened signed out names the game (`worker/gameCard.ts`): the landi
 
 - **Passkeys** (`@better-auth/passkey`): sign-up is a passkey and nothing else (`registration.requireSession: false`). `resolveUser` gives the ceremony a pending user, and `afterVerification` makes the account once the passkey verifies: named "Scoreline user", with a placeholder email (`<uuid>@passkey.invalid`, because Better Auth's user needs one; `getSession` and `/api/me` show none). Passkeys are discoverable (`residentKey: "required"`), so signing in needs no username. The rpID and origin are the request's host, or `SITE_URL`. The browser side is `src/auth/passkeys.ts` with `@simplewebauthn/browser`; conditional UI (autofill) isn't used, because there's no username field to attach it to.
 - **Google**, only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are both set: otherwise the Worker cuts the button out of the landing (between `<!-- google -->` and `<!-- /google -->`) and `/api/me`'s `methods.google` is false. Account linking is off.
-- **Sessions:** 60 days, refreshed daily, with Better Auth's cookie cache (5 minutes: most requests read no D1). Cookies are prefixed `scoreline.`. IP addresses, user agents and Google's tokens are never stored (`databaseHooks`; `0101_scrub.sql` clears the ones kept before that).
+- **Sessions:** 60 days, refreshed daily, with Better Auth's cookie cache (5 minutes: most requests read no D1). Cookies are prefixed `scoreline.`. IP addresses, user agents and Google's tokens are never stored (`databaseHooks`; `scripts/scrub-sessions.sql`, run once by hand, clears the ones kept before that).
 - **When D1 fails** (an outage, or a plan's daily limit), the session read gives up after 4 s, and a cookie whose signature holds still opens the app and the proxy (`SignedIn.unverified`): scores don't need the database. It never opens the account: `/api/me` answers 503. A session D1 says is gone is still signed out.
 - `getSession(request, env): Promise<SignedIn | null>` in `worker/auth.ts` is the one way the Worker asks who is signed in (`SignedIn` is `{ user: { id, name, email, emailVerified, image }, session: { id, expiresAt }, headers, bypass? }`); forward `headers` on the response (`withCookies`), since they may carry a refreshed cookie.
 
