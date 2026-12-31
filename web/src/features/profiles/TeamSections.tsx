@@ -10,7 +10,7 @@
 import { memo, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Icon, LiveStatus, SegmentedControl } from "../../design/components";
-import { countdown, dayAndTime } from "../../data/format";
+import { countdown, dayAndTime, enDash } from "../../data/format";
 import { atLeast, footballStatLine, profileShort, rosterColumns, rosterSubtitle, rosterValue, spokenRosterRow, type StatColumn, type WidthClass } from "../../data/profiles/display";
 import { collapsedByDefault, lastName, ROSTER_GROUP_TITLE, type DepthChart, type GameRef, type RosterGroup, type RosterPlayer, type TeamLeader, type Title, type Transaction } from "../../data/profiles/models";
 import { teamRef, type TeamRef } from "../../data/profiles/models";
@@ -332,7 +332,7 @@ export function LeadersGrid({ leaders, tint, lightInk, width }: { readonly leade
             <PlayerPhoto url={l.player.photo} name={l.player.name} tint={tint} size={34} lightInk={lightInk} />
             <span className={styles.leaderText}>
               <span className={styles.leaderLabel}>{l.label}</span>
-              <span className={styles.leaderValue}>{l.value}</span>
+              <span className={styles.leaderValue}>{enDash(l.value)}</span>
               <span className={`${styles.leaderName} ${linkNameClass}`}>{lastName(l.player.name)}</span>
             </span>
           </span>

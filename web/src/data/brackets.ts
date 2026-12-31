@@ -7,7 +7,7 @@
  */
 import { arr, at, bool, int, str, type JSONValue } from "./json";
 import type { Fetcher } from "./http";
-import { dayAndTime, plural } from "./format";
+import { dayAndTime, enDash, plural } from "./format";
 import { parseDate } from "./providers/espn";
 import { abbreviate } from "./providers/counterStrike";
 
@@ -192,7 +192,7 @@ function postseasonGame(e: JSONValue, day: string): PostseasonGame | null {
 
 /** "MIL leads series 2-1" → "MIL leads 2–1". */
 export function shortSummary(summary: string): string {
-  return summary.replaceAll(" series", "").replaceAll("-", "–");
+  return enDash(summary.replaceAll(" series", ""));
 }
 
 /** Wild Card → Division Series → Championship Series in each league, then the World Series. */

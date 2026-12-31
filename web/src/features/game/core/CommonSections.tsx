@@ -21,7 +21,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, t
 import { Link } from "react-router";
 import { Icon, TeamLogo } from "../../../design/components";
 import type { Broadcaster } from "../../../data/broadcasters";
-import { plural } from "../../../data/format";
+import { enDash, plural } from "../../../data/format";
 import type { DetailMoment, Linescore, RecentPlay, Stat } from "../../../data/gameDetail";
 import { shortened } from "../../../data/moments";
 import type { Competitor, Side } from "../../../data/models";
@@ -229,6 +229,11 @@ export const WinProbability = memo(function WinProbability({ topShare, draw, top
 
 // MARK: - Team stats
 
+/** "5-13" third downs as "5 of 13", "4-35" penalties as "4 for 35", "-2" as "minus 2". */
+function spokenStat(stat: Stat, value: string): string {
+  return value.replace(/^-(?=\d)/, "minus ").replace(/(\d)-(?=\d)/, stat.label.startsWith("Penalties") ? "$1 for " : "$1 of ");
+}
+
 /**
  * Team stats as split bars (Visualizations.swift `StatBars`): the leader's
  * side in full team color, the other side faded; a zero draws nothing. From
@@ -243,11 +248,11 @@ export const StatBars = memo(function StatBars({ stats, palette, spokenTop, spok
         const leader = topLeads ? spokenTop : bottomLeads ? spokenBottom : null;
         const zero = (v: string) => Number.parseFloat(v) === 0;
         return (
-          <li key={stat.label} className={styles.stat} aria-label={`${stat.label}: ${spokenTop} ${stat.top}, ${spokenBottom} ${stat.bottom}.${leader ? ` ${leader} leads.` : ""}`}>
+          <li key={stat.label} className={styles.stat} aria-label={`${stat.label}: ${spokenTop} ${spokenStat(stat, stat.top)}, ${spokenBottom} ${spokenStat(stat, stat.bottom)}.${leader ? ` ${leader} leads.` : ""}`}>
             <span className={styles.statValues} aria-hidden="true">
-              <span data-leads={topLeads}>{stat.top}</span>
+              <span data-leads={topLeads}>{enDash(stat.top)}</span>
               <span className={styles.statLabel}>{stat.label}</span>
-              <span data-leads={bottomLeads}>{stat.bottom}</span>
+              <span data-leads={bottomLeads}>{enDash(stat.bottom)}</span>
             </span>
             <SplitBar share={stat.topShare} palette={palette} topZero={zero(stat.top)} bottomZero={zero(stat.bottom)} />
           </li>
