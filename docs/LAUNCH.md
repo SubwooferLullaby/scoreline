@@ -78,7 +78,7 @@ Passkeys made on workers.dev don't work on the domain, so anyone with one makes 
 - [x] Landing, privacy and terms pages, Open Graph image, robots.txt
 - [x] First-party analytics, `/admin`, `pnpm stats`
 - [x] Hardening: headers, rate limits, error reporting (client errors go to D1's `client_errors` and show in `/admin`)
-- [ ] QA of every page type at 390, 1024 and 1440 in light and dark, on live data
+- [x] QA of the page types at 390, 1024 and 1440 in light and dark, on live data (2026-12-31: a college football and an NBA game in progress; soccer and baseball had none on, so their live pages were checked on recordings only)
 - [x] Mac and web split, planned: [MAC-WEB-SPLIT.md](MAC-WEB-SPLIT.md)
 - [x] Deploy, then check production signed out and signed in (passkeys by `landing.spec.ts` against production; Google by hand in the owner's browser)
 - [x] Move to `scoreline.fyi`, checked signed out and signed in (`landing.spec.ts` against https://scoreline.fyi, Google by hand)

@@ -83,8 +83,9 @@ export const FootballField = memo(function FootballField({ situation, plays, nam
   // the scoring drive (the extra point and kickoff can't clear it mid-moment).
   const scoreID = moment && moment.tier === Tier.score ? moment.id : null;
   const drive = useMemo(() => (scoreID ? driveContaining(plays, scoreID) : null) ?? currentDrive(plays), [plays, scoreID]);
-  // Snaps on the field; kickoffs and punts stay in the list only.
-  const rows = useMemo(() => drive.filter((p) => p.kind !== "kick").slice(-MAX_ROWS), [drive]);
+  // The drive's snaps (kickoffs and punts stay in the list only), and the last of them, on the field.
+  const snaps = useMemo(() => drive.filter((p) => p.kind !== "kick"), [drive]);
+  const rows = useMemo(() => snaps.slice(-MAX_ROWS), [snaps]);
   const momentPlay = moment ? (drive.find((p) => p.id === moment.id) ?? null) : null;
   const ballSide = possession ?? situation.possession;
 
@@ -216,7 +217,7 @@ export const FootballField = memo(function FootballField({ situation, plays, nam
   const opened = useRef<ReadonlySet<string> | null>(null);
   if (opened.current == null && plays.length > 0) opened.current = new Set(plays.map((p) => p.id));
   const initial = opened.current ?? NONE;
-  const summary = driveSummary(rows, drive, ballSide, names);
+  const summary = driveSummary(snaps, drive, ballSide, names);
   const travel = moment?.kind === "sack" ? "quick" : "travel";
 
   // The header spans the well: the field and its padding.

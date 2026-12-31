@@ -245,6 +245,20 @@ describe("snaps", () => {
     expect(driveSummary(drive.filter((p) => p.kind !== "kick"), drive, "top", { top: "NYG", bottom: "HOU" })).toBe("HOU drive · 9 plays · 48 yards");
     expect(driveSummary([], [], "top", { top: "NYG", bottom: "HOU" })).toBe("NYG drive · starting");
   });
+
+  it("counts a drive the way ESPN does: a field goal or a lost ball adds no yards, a penalty is no play", () => {
+    const names = { top: "NEB", bottom: "FLA" };
+    const snap = { ...plays.find((p) => p.kind === "rush")!, side: "top" as const, turnover: false };
+    const run = { ...snap, startX: 51, endX: 63, typeID: "5" };
+    const flag = { ...snap, startX: 63, endX: 68, kind: "penalty" as const, typeID: "8" };
+    const pass = { ...snap, startX: 68, endX: 76, typeID: "24" };
+    const say = (...snaps: (typeof snap)[]) => driveSummary(snaps, snaps, "top", names);
+    expect(say(run, flag, pass)).toBe("NEB drive · 2 plays · 25 yards");
+    // Nebraska's field goal against Florida, 2026-12-31: ESPN puts the ball back at its own 35 after it.
+    expect(say(run, flag, pass, { ...snap, startX: 76, endX: 35, kind: "score", scoring: "field-goal", typeID: "59" })).toBe("NEB drive · 3 plays · 25 yards");
+    expect(say(run, flag, pass, { ...snap, startX: 76, endX: 40, kind: "turnover", turnover: true, typeID: "26" })).toBe("NEB drive · 3 plays · 25 yards");
+    expect(say(run, flag, pass, { ...snap, startX: 76, endX: 100, kind: "score", scoring: "touchdown", typeID: "68" })).toBe("NEB drive · 3 plays · 49 yards");
+  });
 });
 
 describe("the situation, the clock and the chips", () => {

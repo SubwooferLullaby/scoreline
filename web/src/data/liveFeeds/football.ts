@@ -681,22 +681,31 @@ export function twoMinuteDrill(period: number, seconds: number, possession: Side
   return deficit >= 1 && deficit <= 8;
 }
 
+/** ESPN's play types for a field goal, a penalty with no play, and a ball the other side came away with. */
+const FIELD_GOAL = "59";
+const PENALTY = "8";
+const LOST_BALL: ReadonlySet<string> = new Set(["26", "29", "36", "39", "63"]);
+
 /**
- * "IND drive · 6 plays · 62 yards" for the snaps on the field (FootballField.driveSummary).
+ * "IND drive · 9 plays · 62 yards" for all of a drive's snaps, not only the last few the field draws (FootballField.driveSummary).
  * The snaps' own team names it: after a punt the field still lists the punting
  * team's drive until the next snap, while the ball already belongs to the other
  * side. (The Mac names the team with the ball, so it says "DET drive" over CHI's
  * snaps and counts their yards backwards.)
  */
-export function driveSummary(rows: readonly DrivePlay[], drive: readonly DrivePlay[], possession: Side | null, names: { top: string; bottom: string }): string | null {
-  const side = rows.at(-1)?.side ?? possession ?? drive.at(-1)?.side ?? null;
+export function driveSummary(snaps: readonly DrivePlay[], drive: readonly DrivePlay[], possession: Side | null, names: { top: string; bottom: string }): string | null {
+  const side = snaps.at(-1)?.side ?? possession ?? drive.at(-1)?.side ?? null;
   if (!side) return null;
   const team = side === "bottom" ? names.bottom : names.top;
-  const first = rows[0];
-  const last = rows.at(-1);
+  const first = snaps[0];
+  const last = snaps.at(-1);
   if (!first || !last) return `${team} drive · starting`;
-  const net = Math.round(side === "bottom" ? first.startX - last.endX : last.endX - first.startX);
-  return `${team} drive · ${rows.length} play${rows.length === 1 ? "" : "s"} · ${net} yard${Math.abs(net) === 1 ? "" : "s"}`;
+  // A kick at goal or a ball given away ends somewhere the drive never got to: it got as far as that snap.
+  const end = last.turnover || LOST_BALL.has(last.typeID) || last.typeID === FIELD_GOAL ? last.startX : last.endX;
+  const net = Math.round(side === "bottom" ? first.startX - end : end - first.startX);
+  // A penalty with no play moves the ball, but isn't one of the drive's plays (as ESPN counts them).
+  const count = snaps.filter((p) => p.typeID !== PENALTY).length;
+  return `${team} drive · ${count} play${count === 1 ? "" : "s"} · ${net} yard${Math.abs(net) === 1 ? "" : "s"}`;
 }
 
 /** "+12", "−3"; nothing for no gain (FootballField.yards). */
