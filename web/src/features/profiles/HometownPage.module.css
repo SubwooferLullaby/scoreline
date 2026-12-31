@@ -52,8 +52,23 @@
   transform: scale(0.97);
 }
 
-.progress {
-  display: block;
+.groups[data-columns="2"] {
+  columns: 2;
+  column-gap: 0;
+}
+
+.groups[data-columns="2"] > * {
+  break-inside: avoid;
+}
+
+/* How the years were worked out, under the list. */
+.method {
+  max-width: calc(880 * var(--pt));
+  margin: 0 auto;
+  padding: calc(20 * var(--pt)) var(--gutter) 0;
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+  text-wrap: pretty;
 }
 
 /* A class in high school at the same time as the player: its caption in the accent. */
@@ -66,7 +81,7 @@
   font-size: var(--text-small);
   font-weight: 600;
   letter-spacing: var(--tracking-caps);
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
 }
 
 .list {
@@ -141,6 +156,7 @@
 }
 
 .note {
+  font-variant-numeric: tabular-nums;
   margin: calc(10 * var(--pt)) 0 0;
   font-size: var(--text-caption);
   color: var(--label-secondary);

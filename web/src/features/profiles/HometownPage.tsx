@@ -127,13 +127,19 @@ export function HometownPage() {
     ...LEAGUES.filter((l) => l === scope || !queries[LEAGUES.indexOf(l)]?.data || (counts.get(l) ?? 0) > 0).map((l) => {
       const info = HOMETOWN_LEAGUES[l]!;
       const loading = pending.includes(l);
-      return { value: l, label: loading ? `${info.name} …` : `${info.name} ${counts.get(l) ?? 0}` };
+      return { value: l, label: loading ? info.name : `${info.name} ${counts.get(l) ?? 0}` };
     }),
   ];
 
   return (
-    <TablePage title={place} trailing={<Menu label="Group and Filter" align="end" triggerClassName={styles.more} trigger={<Icon name="ellipsis" size={12} />} entries={more} />}>
-      {() => (
+    <TablePage title={place} trailing={<Menu label="Group and Filter" align="end" triggerClassName={styles.more} trigger={<Icon name="ellipsis" size={12} />} entries={more} />}
+      footer={
+        done && classes && grouping === "class" && groups.length > 0 ? (
+          <p className={styles.method}>A pro's class comes from the birth date, a college player's from the year in school, which a redshirt can shift a year.</p>
+        ) : null
+      }
+    >
+      {(layout) => (
         <LinkOrigin name={place}>
           <Section title={done ? `${all.length} ${all.length === 1 ? "Player" : "Players"}` : "Players"} caption={intro(place, classes, name, ownYear)}>
             <div className={styles.toolbar}>
@@ -145,7 +151,8 @@ export function HometownPage() {
                 </button>
               ) : null}
             </div>
-            {pending.length > 0 ? <Progress leagues={pending} /> : null}
+            {/* One line either way: what's still being read, then how the years were found. */}
+            {pending.length > 0 ? <Progress league={pending.at(-1)!} /> : <p className={styles.note}>{classes ? "High school classes are estimated. From ESPN." : "ESPN gives no birth year for college players."}</p>}
             {failed.length > 0 ? <p className={styles.note}>{`Couldn't read the ${failed.map((l) => HOMETOWN_LEAGUES[l]!.name).join(" and ")} rosters. They'll be tried again.`}</p> : null}
           </Section>
           {done && others.length === 0 ? (
@@ -161,7 +168,12 @@ export function HometownPage() {
               <SkeletonTable rows={4} />
             </Section>
           ) : (
-            groups.map((g) => <GroupSection key={g.key} group={g} grouping={grouping} classes={classes} name={name} self={self} badges={scope == null} />)
+            // Most classes are a player or two: beside the sidebar they read down two columns, as the polls do.
+            <div className={styles.groups} data-columns={layout.split && grouping === "class" && groups.length > 1 ? 2 : 1}>
+              {groups.map((g) => (
+                <GroupSection key={g.key} group={g} grouping={grouping} classes={classes} name={name} self={self} badges={scope == null} />
+              ))}
+            </div>
           )}
         </LinkOrigin>
       )}
@@ -169,38 +181,30 @@ export function HometownPage() {
   );
 }
 
-/** How the list is made, and the profile's player's own year. */
+/** Who's in the list, and the profile's player's own year. */
 function intro(place: string, classes: boolean, name: string | null, own: number | null): string {
-  const how = classes
-    ? "High school classes are estimated: a pro's from the birth date, a college player's from the year in school (a redshirt can shift it a year)."
-    : "Birth years are a pro's; ESPN doesn't give a college player's.";
   const theirs = name && own != null ? ` ${name}: ${classes ? `class of ${own}` : `born ${own}`}.` : "";
-  return `Everyone on this season's NFL, NBA, MLB and FBS rosters born in or from ${place}. ${how}${theirs} From ESPN.`;
+  return `Everyone on this season's NFL, NBA, MLB and FBS rosters born in or from ${place}.${theirs}`;
 }
 
-/** "Checking every FBS roster · 40 of 138", for each league still reading. */
-function Progress({ leagues }: { readonly leagues: readonly string[] }) {
-  return (
-    <p className={styles.note} role="status">
-      {leagues.map((l) => (
-        <LeagueProgress key={l} league={l} />
-      ))}
-    </p>
-  );
-}
-
-function LeagueProgress({ league }: { readonly league: string }) {
+/** "Checking every FBS roster · 40 of 138": the slowest league still reading (the others read a fraction as many, and their counts join the bar as they land). */
+function Progress({ league }: { readonly league: string }) {
   const info = HOMETOWN_LEAGUES[league]!;
   const progress = useHometownProgress(info.path);
-  return <span className={styles.progress}>{progress ? `Checking every ${info.name} roster · ${progress.done} of ${progress.total}` : `Checking every ${info.name} roster…`}</span>;
+  return (
+    <p className={styles.note} role="status">
+      {progress ? `Checking every ${info.name} roster · ${progress.done} of ${progress.total}` : `Checking every ${info.name} roster…`}
+    </p>
+  );
 }
 
 const GroupSection = memo(function GroupSection({ group, grouping, classes, name, self, badges }: { readonly group: TownGroup; readonly grouping: TownGrouping; readonly classes: boolean; readonly name: string | null; readonly self: TownSelf | null; readonly badges: boolean }) {
   const relation = grouping === "class" ? yearRelation(group.apart, name, classes, group.own) : null;
   const together = grouping === "class" && classes && group.apart != null && Math.abs(group.apart) <= 3;
-  const count = `${group.entries.length} ${group.entries.length === 1 ? "player" : "players"}`;
+  // A class of one says so itself.
+  const count = group.entries.length > 1 ? `${group.entries.length} players` : null;
   return (
-    <Section title={group.title} caption={relation ? `${relation} · ${count}` : count} className={together ? styles.together : undefined}>
+    <Section title={group.title} caption={[relation, count].filter(Boolean).join(" · ") || undefined} className={together ? styles.together : undefined}>
       <ul className={styles.list}>
         {group.entries.map((e) => (
           <li key={entryKey(e)}>

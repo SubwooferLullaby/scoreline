@@ -44,7 +44,7 @@ for (const size of SIZES) {
         // Every league's rosters read, the scope bar narrows to one: the URL keeps it.
         const scope = page.getByRole("radiogroup", { name: "League" });
         await expect(scope.getByRole("radio", { name: /^NBA \d+$/ })).toBeVisible({ timeout: 90_000 });
-        await expect(scope.getByRole("radio", { name: /…$/ })).toHaveCount(0, { timeout: 90_000 });
+        await expect(page.getByText(/^Checking every/)).toHaveCount(0, { timeout: 90_000 });
         await scope.getByRole("radio", { name: /^NBA \d+$/ }).click();
         await expect(page).toHaveURL(/\?league=nba$/);
         // Grouped by league instead, from the More menu.
@@ -89,7 +89,7 @@ test("a college hometown reads every FBS roster, and the next town is instant", 
   // Others from the town, or the player is the only one.
   const escaped = place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   await expect(page.getByText(new RegExp(`rosters born in or from ${escaped}|The Only One`)).first()).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByRole("radiogroup", { name: "League" }).getByRole("radio", { name: /…$/ })).toHaveCount(0, { timeout: 100_000 });
+  await expect(page.getByText(/^Checking every/)).toHaveCount(0, { timeout: 100_000 });
   await page.screenshot({ path: join(OUT, "hometown-college-1440-light.png"), fullPage: true });
   // A reload reads the index from disk.
   // An older link names the league: it opens scoped to it.
