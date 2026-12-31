@@ -14,7 +14,8 @@
 
 /* From medium: the team block is fixed (records fit), a lane may follow. */
 .rows[data-detail="records"],
-.rows[data-detail="lane"] {
+.rows[data-detail="lane"],
+.rows[data-detail="wide"] {
   grid-template-columns: minmax(0, calc(230 * var(--pt))) minmax(0, 1fr) minmax(calc(64 * var(--pt)), max-content);
 }
 
@@ -73,7 +74,7 @@
   min-width: 0;
 }
 
-/* A tournament day at lane width: the block and the lane are one cell. */
+/* A tournament day, or a score with its story under it, at lane width: the block and the lane are one cell. */
 .teams[data-span] {
   grid-column: 1 / -2;
 }
@@ -132,6 +133,7 @@
 
 .status {
   grid-column: -2;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -239,13 +241,18 @@
   white-space: nowrap;
 }
 
+/* Its own line under the teams and the status, the row's full width; a long scorer list takes two. */
 .caption {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: calc(4 * var(--pt));
   font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 
 /* A side's tag in a result's details: the same ink, a step bolder, so each side's part is found at a glance. */

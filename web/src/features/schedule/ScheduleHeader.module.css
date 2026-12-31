@@ -94,7 +94,7 @@
   display: flex;
   align-items: center;
   gap: calc(6 * var(--pt));
-  padding: calc(4 * var(--pt)) var(--gutter) calc(2 * var(--pt));
+  padding: calc(2 * var(--pt)) var(--gutter);
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;

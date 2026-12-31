@@ -3,11 +3,11 @@
  * Teams stacked on the left, a status column on the right (time, then
  * network); the day lives in the header above, never in the row. A finished
  * game adds its result: the label, the shootout or aggregate under it, and
- * one line of story under the teams (its knockout context, else, with Show
+ * a line of story under the teams (its knockout context, else, with Show
  * Details, its scorers, pitchers or performers, each side's tagged with its
  * abbreviation). The loser steps back by the score. Wider rows add a lane
  * (where it's played, what it is) and records; there a result's details
- * move beside their own side, a line each.
+ * move beside their own side, a line each, once there's room to read them.
  *
  * Games around today take live state from the scores list (same IDs): the
  * page hands each row its event. A row is a link to the game; a collapsed
@@ -28,11 +28,11 @@ import { recordFits } from "../scores/measure";
 import { TravelingLogo, travelID } from "../scores/sections";
 import styles from "./ScheduleRow.module.css";
 
-/** What a row has room for (ListLayout.swift `RowDetail`): records from medium, a lane from large. */
-export type RowDetail = "compact" | "records" | "lane";
+/** What a row has room for (ListLayout.swift `RowDetail`): records from medium, a lane from large, a side's whole scorer list from wide. */
+export type RowDetail = "compact" | "records" | "lane" | "wide";
 
 export function rowDetail(width: number): RowDetail {
-  return width >= 460 ? "lane" : width >= 380 ? "records" : "compact";
+  return width >= 580 ? "wide" : width >= 460 ? "lane" : width >= 380 ? "records" : "compact";
 }
 
 export interface ScheduleRowProps {
@@ -62,14 +62,18 @@ function ScheduleRowView({ item, event, keyboard, detail, showsCompetition, expa
   // A tournament day's row is its name and what's on: it takes the lane's room too, so the name
   // ("PGL Major Singapore 2026 Stage 1") isn't cut beside an empty stretch of row.
   const day = item.children != null && event.content.kind !== "match";
-  const lane = detail === "lane" && !day;
+  const laneRoom = detail === "lane" || detail === "wide";
+  // Under Show Details a game's story needs more than a narrow lane: it goes under the teams there, and every
+  // score sits by the status, so neighbors match and no list is cut beside an empty stretch.
+  const under = detail === "lane" && details && event.state !== "scheduled" && event.content.kind === "match";
+  const lane = laneRoom && !day && !under;
   const reveal = revealDelay != null ? { className: styles.reveal, style: { animationDelay: `${revealDelay}s` } as CSSProperties } : null;
   // A game that didn't happen recedes; one that was stopped keeps its score, quietly; a forfeit's score isn't one.
   const postponed = item.status === "postponed" && item.result?.kind !== "suspended";
   const showsScores = item.result?.kind !== "forfeit";
   const quietScores = item.result?.kind === "abandoned";
   const dimmed = item.ifNecessary || item.status === "canceled";
-  const caption = captionLine(item, event, showsCompetition, details);
+  const caption = captionLine(item, event, showsCompetition, details) ?? (under ? (item.venue ?? null) : null);
   const label = spokenRow(item, event, showsCompetition);
   // A result's details tag each side's part with its abbreviation.
   const tags = item.result?.details && item.top && item.bottom ? [item.top.abbreviation, item.bottom.abbreviation] : undefined;
@@ -99,7 +103,7 @@ function ScheduleRowView({ item, event, keyboard, detail, showsCompetition, expa
       </span>
     ) : (
       <>
-        <span className={styles.teams} data-span={(day && detail === "lane") || undefined} aria-hidden="true">
+        <span className={styles.teams} data-span={(day && laneRoom) || under || undefined} aria-hidden="true">
           {event.content.kind === "match" ? (
             <>
               {teamLine(event.content.top)}
@@ -114,12 +118,12 @@ function ScheduleRowView({ item, event, keyboard, detail, showsCompetition, expa
               {item.subtitle && !lane ? <span className={styles.fieldSubtitle}>{item.subtitle}</span> : null}
             </span>
           )}
-          {!lane && caption ? (
-            <span className={[styles.caption, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style}>
-              <Caption text={caption} tags={tags} />
-            </span>
-          ) : null}
         </span>
+        {!lane && caption ? (
+          <span className={[styles.caption, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style} aria-hidden="true">
+            <Caption text={caption} tags={tags} />
+          </span>
+        ) : null}
         {lane ? (
           <span className={[styles.lane, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style} aria-hidden="true">
             <LaneLines item={item} event={event} showsCompetition={showsCompetition} details={details} />
@@ -131,7 +135,7 @@ function ScheduleRowView({ item, event, keyboard, detail, showsCompetition, expa
     <>
       {body}
       <span className={[styles.status, reveal?.className].filter(Boolean).join(" ")} style={reveal?.style} aria-hidden="true">
-        <StatusColumn item={item} event={event} networks={detail === "lane" ? 2 : 1} />
+        <StatusColumn item={item} event={event} networks={laneRoom ? 2 : 1} />
       </span>
     </>
   );
@@ -254,7 +258,8 @@ function Caption({ text, tags }: { text: string; tags?: readonly string[] }) {
 }
 
 /**
- * The line under the teams, one line, never two: live, the situation; a
+ * The line under the teams, the row's full width (a long scorer list wraps
+ * once): live, the situation; a
  * result, its knockout context, else (Show Details) its scorers, decisions
  * or performers; otherwise competition and notes.
  */
@@ -484,6 +489,3 @@ export function tooltip(item: ScheduleItem): string {
   } else if (r?.details) lines.push(card(r.details));
   return lines.filter(Boolean).join("\n");
 }
-
-
-;

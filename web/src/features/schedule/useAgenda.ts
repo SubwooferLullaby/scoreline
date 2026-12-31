@@ -51,8 +51,12 @@ export interface AgendaData {
   readonly fetching: boolean;
   /** Every source failed and there's nothing to show. */
   readonly failed: boolean;
-  /** Some source failed: what's shown may be old. */
+  /** Nothing answered: what's shown, if anything, is old. */
   readonly stale: boolean;
+  /** The sources that failed while others answered, by name ("World Climbing"). */
+  readonly missing: readonly string[];
+  /** Every source has answered or failed: nothing more will push the page about. */
+  readonly settled: boolean;
   readonly updated: number | null;
   readonly calendar: ScheduleCalendar | null;
   /** Enabled leagues with nothing in the window (All scope). */
@@ -135,6 +139,7 @@ export function useAgenda(scope: ScheduleScope): AgendaData {
     const order = settings.enabledLeagues;
     let items: ScheduleItem[] = [];
     let ok: boolean[] = [];
+    const missing: string[] = [];
     let updated: number[] = [];
     let calendar: ScheduleCalendar | null = null;
     let quiet: League[] = [];
@@ -152,17 +157,22 @@ export function useAgenda(scope: ScheduleScope): AgendaData {
           if (!climbing) return;
           answered = answered || climbing.ready;
           ok.push(climbing.ok);
+          if (!climbing.ok) missing.push(l.name);
           const mine = climbing.events.filter((e) => compareDays(e.startDay, to) <= 0 && compareDays(e.endDay, from) >= 0 && e.status !== "canceled").flatMap((e) => climbingItems(e, from, to));
           if (climbing.ready && mine.length === 0) quiet.push(l);
           items = items.concat(mine);
           return;
         }
         if (!fetch) {
-          if (q?.isError) ok.push(false);
+          if (q?.isError) {
+            ok.push(false);
+            missing.push(l.name);
+          }
           return;
         }
         answered = true;
         ok.push(fetch.ok);
+        if (!fetch.ok) missing.push(l.name);
         if (fetch.fetchedAt) updated.push(fetch.fetchedAt);
         const mine = fetch.ok ? filterItems(fetch.items, l, settings, false).filter((i) => compareDays(from, i.day) <= 0 && compareDays(i.day, to) <= 0) : [];
         if (fetch.ok && mine.length === 0) {
@@ -190,7 +200,9 @@ export function useAgenda(scope: ScheduleScope): AgendaData {
       answered = teamQueries.every((q) => q.data != null || q.isError);
       const horizon = addingDays(today, 60);
       const back = addingDays(today, -14);
-      teamQueries.forEach((q) => {
+      teamQueries.forEach((q, i) => {
+        const failed = q.data ? !q.data.ok : q.isError;
+        if (failed) missing.push(teams[i]!.name);
         if (!q.data) {
           if (q.isError) ok.push(false);
           return;
@@ -216,7 +228,8 @@ export function useAgenda(scope: ScheduleScope): AgendaData {
       upcoming,
       answered,
       failed: ok.length > 0 && !ok.includes(true),
-      stale: ok.includes(false),
+      stale: ok.length > 0 && !ok.includes(true),
+      missing: ok.includes(true) ? missing : [],
       updated: updated.length ? Math.min(...updated) : null,
       calendar: calendar ?? calendarQuery.data ?? null,
       quiet,
@@ -229,14 +242,22 @@ export function useAgenda(scope: ScheduleScope): AgendaData {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version, climbingVersion, settings, key, dayID(from), showAll, calendarQuery.data, dayID(today)]);
 
+  // Climbing answers through its own store (null until its feed mounts).
+  const settled =
+    derived.answered &&
+    [...allQueries, ...teamQueries].every((q) => q.data != null || q.isError) &&
+    (scope.kind !== "all" || !settings.enabledLeagues.includes("ifsc") || climbing?.ready === true);
   const fetching = [...allQueries, leagueQuery, ...teamQueries].some((q) => q.isFetching);
   return {
     earlier: derived.earlier,
     upcoming: derived.upcoming,
-    loading: !derived.answered,
+    // An early answer with nothing in it isn't an empty week yet.
+    loading: !derived.answered || (!settled && derived.upcoming.length === 0 && derived.earlier.length === 0),
     fetching,
     failed: derived.failed && derived.upcoming.length === 0 && derived.earlier.length === 0,
     stale: derived.stale,
+    missing: derived.missing,
+    settled,
     updated: derived.updated,
     calendar: derived.calendar,
     quiet: derived.quiet,
@@ -361,5 +382,4 @@ export function useResults(scope: ScheduleScope): ResultsData {
 }
 
 export { roundSections, stripStart, weekStep } from "../../data/results";
-;
 export type { SeasonEvent };
