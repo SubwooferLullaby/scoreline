@@ -10,8 +10,9 @@
  *   or nothing where there was nothing.
  * - Which market is this game's is found as the page opens (one cached
  *   listing and one small request), since it decides whether the section
- *   shows at all; until then ESPN's bar stands in where there was one. The
- *   history, the socket and the polling follow only while the section is on
+ *   shows at all; until then the section holds the chart's place, with ESPN's
+ *   bar in it where there was one, so nothing under it moves when the chart
+ *   comes (only a game with no market closes up). The history, the socket and the polling follow only while the section is on
  *   screen (state/odds.ts): one market, one socket at most.
  * - The page holds the feed (useCommonSections), so the timeline shares its
  *   market's newest moment, and one pointer, so both read the same moment.
@@ -25,6 +26,8 @@ import { WinProbability } from "../CommonSections";
 import { DetailSection } from "../DetailSection";
 import type { GameContext } from "../sport";
 import type { PresentedTime } from "./inspection";
+import styles from "./Odds.module.css";
+import { oddsWords } from "./oddsWords";
 
 /** Whether this game could have odds at all: odds on, an ESPN match in a league Polymarket lists. */
 function oddsPossible(game: GameContext, enabled: boolean): boolean {
@@ -68,6 +71,7 @@ export interface WinProbabilityProps {
 export function WinProbabilitySection({ game, feed, time, pointer, marks }: WinProbabilityProps) {
   const { event, detail, names, spoken } = game;
   const found = useOddsSelect(feed, (s) => s.status === "ready" && s.market != null);
+  const looking = useOddsSelect(feed, (s) => s.status === "idle" || s.status === "matching");
   // Two sides that read apart in every sport: the game's colors, decided once (MatchColors), as the timeline's.
   const palette = game.palette;
 
@@ -93,24 +97,33 @@ export function WinProbabilitySection({ game, feed, time, pointer, marks }: WinP
     if (feed) void loadOddsSection();
   }, [feed]);
 
-  const bar =
+  const share =
     detail.topWinProbability != null && event.state !== "final" ? (
-      <DetailSection
-        id="winProbability"
-        title="Win Probability"
-        caption={event.state === "scheduled" ? "ESPN's matchup predictor, before tip-off." : "ESPN's estimate of each team's chance to win, updated live."}
-      >
-        <WinProbability topShare={detail.topWinProbability} draw={detail.drawProbability} topName={names.top} bottomName={names.bottom} palette={game.palette} spokenTop={spoken.top} spokenBottom={spoken.bottom} />
-      </DetailSection>
+      <WinProbability topShare={detail.topWinProbability} draw={detail.drawProbability} topName={names.top} bottomName={names.bottom} palette={game.palette} spokenTop={spoken.top} spokenBottom={spoken.bottom} />
     ) : null;
+  const espnCaption = event.state === "scheduled" ? "ESPN's matchup predictor, before tip-off." : "ESPN's estimate of each team's chance to win, updated live.";
+  const words = oddsWords(event.state, event.ref?.kind === "espn" && event.ref.path.startsWith("soccer/"));
+  // The chart's place, held while its market is looked for.
+  const holding = (
+    <DetailSection id="winProbability" title={words.title} accessory={event.state === "scheduled" ? undefined : event.state} caption={share ? espnCaption : words.caption}>
+      <div className={styles.holding} data-live={event.state === "live" || undefined} aria-busy="true">
+        {share}
+      </div>
+    </DetailSection>
+  );
   if (found && feed) {
     return (
       <div ref={section}>
-        <Suspense fallback={bar}>
+        <Suspense fallback={holding}>
           <OddsSection game={game} feed={feed} time={time} pointer={pointer} marks={marks} palette={palette} seen={onScreen} />
         </Suspense>
       </div>
     );
   }
-  return bar;
+  if (feed && looking) return holding;
+  return share ? (
+    <DetailSection id="winProbability" title="Win Probability" caption={espnCaption}>
+      {share}
+    </DetailSection>
+  ) : null;
 }

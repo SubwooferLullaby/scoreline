@@ -41,6 +41,7 @@ import { heartbeatLabel } from "../theater/TheaterStatus";
 import { useReducedMotion } from "../useMedia";
 import { PinControls, SectionReplay, textWidth, usePointer, useUntil, WholeGameLink, type PresentedTime } from "./inspection";
 import { OddsPlot } from "./OddsPlot";
+import { oddsWords } from "./oddsWords";
 import styles from "./Odds.module.css";
 
 export interface OddsSectionProps {
@@ -108,16 +109,15 @@ export function OddsSection({ game, feed, time, pointer, marks, palette, seen }:
     : null;
   // The market's channel is open (before the game too): its lines are live.
   const streaming = snapshot.transport != null;
-  const what = threeWay ? "a line per outcome" : "a line per team";
-  const caption = final ? `Polymarket's market through the game, ${what}.` : live ? `Polymarket's live market, ${what}.` : `Polymarket's market over the last day, ${what}.`;
+  const words = oddsWords(state, threeWay);
 
   return (
     <DetailSection
       id="winProbability"
-      title={final ? "How the Odds Moved" : "Win Probability"}
+      title={words.title}
       accessory={live ? "live" : final ? "final" : undefined}
       glance={glance}
-      caption={caption}
+      caption={words.caption}
       trailing={
         data?.zoomed ? (
           <WholeGameLink pointer={pointer} />

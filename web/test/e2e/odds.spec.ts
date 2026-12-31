@@ -102,6 +102,28 @@ test.describe("live odds", () => {
     expect(errors).toEqual([]);
   });
 
+  for (const [width, query] of [[390, "game=nba&state=final"], [1200, "game=nba&state=live&at=150&speed=1"], [390, "game=soccer&state=final"]] as const) {
+    test(`the chart's place is held until it comes, at ${width}: ${query}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      // The chart's chunk, kept back till the page has been measured without it.
+      let release = () => {};
+      const held = new Promise<void>((done) => (release = done));
+      await page.route(/OddsSection/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(`/dev/odds?${query}`);
+      const holding = section(page).locator('[aria-busy="true"]');
+      await expect(holding).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const before = (await section(page).boundingBox())!.height;
+      release();
+      await section(page).locator("canvas").first().waitFor();
+      await expect(holding).toHaveCount(0);
+      expect(Math.abs((await section(page).boundingBox())!.height - before), "nothing under the odds moves when they arrive").toBeLessThanOrEqual(2);
+    });
+  }
+
   test("the keyboard over the odds: → reads, Return holds (both modules), Latest lets go, a period's label zooms both", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 900 });
     await open(page, "game=nba&state=final");

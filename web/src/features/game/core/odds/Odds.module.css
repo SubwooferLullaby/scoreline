@@ -6,6 +6,16 @@
   gap: calc(8 * var(--pt));
 }
 
+/* The whole chart's height (legend, plot, footer: the same at every width, once over or before the game), held while its market is looked for. */
+.holding {
+  min-height: calc(231.3 * var(--pt));
+}
+
+/* Live, its plot is taller and the title row carries the window's control. */
+.holding[data-live] {
+  min-height: calc(262.6 * var(--pt));
+}
+
 /* The window in the title row: Game | 10 min (live only), a size down so the title row keeps its height. */
 .window {
   flex: none;
