@@ -19,7 +19,7 @@
  *     <div {...linkedRow(focus, { pinnable: true })}>…</div>
  *     <canvas {...useLinkedMarks(points, (i) => ({ play: balls[i].id }))} />
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type HTMLAttributes, type PointerEvent as ReactPointerEvent } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type HTMLAttributes, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Side } from "../../../data/models";
 
 export interface Focus {
@@ -158,6 +158,17 @@ export class LinkedFocusStore {
     return true;
   }
 
+  /**
+   * A finger tapped a chart: hold the mark it hit. The held mark again, or
+   * nothing, lets go, but only of a play this chart draws (`draws`), never
+   * of a player or a quarter held from elsewhere on the page.
+   */
+  tap(hit: Focus | null, draws: (play: string) => boolean): void {
+    const held = this.pinned?.play;
+    if (hit && hit.play !== held) this.pinFocus(hit);
+    else if (held != null && draws(held)) this.unpin();
+  }
+
   dispose(): void {
     this.cancel();
     this.listeners.clear();
@@ -269,10 +280,12 @@ export function nearest(marks: readonly HoverMark[], px: number, py: number, rad
  * Marks drawn on a canvas (or SVG) as hover targets: whichever is nearest the
  * pointer, within 14pt of the element's own coordinates (`scale` converts
  * CSS pixels to the marks' units), becomes the page's focus (LinkedMarks).
+ * A finger has no hover: its tap holds the nearest mark instead.
  */
 export function useLinkedMarks(marks: readonly HoverMark[], focusOf: (index: number) => Focus, scale = 1) {
   const store = useLinkedStore();
   const current = useRef<Focus | null>(null);
+  const finger = useRef(false);
   const latest = useRef({ marks, focusOf, scale });
   latest.current = { marks, focusOf, scale };
   useEffect(
@@ -300,6 +313,18 @@ export function useLinkedMarks(marks: readonly HoverMark[], focusOf: (index: num
       onPointerLeave: () => {
         if (current.current) store?.hover(current.current, false);
         current.current = null;
+      },
+      onPointerDown: (e: ReactPointerEvent<Element>) => {
+        finger.current = e.pointerType !== "mouse";
+      },
+      // A click, so a swipe that starts on the chart still scrolls the page.
+      onClick: (e: ReactMouseEvent<Element>) => {
+        if (!store || !finger.current) return;
+        finger.current = false;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const { marks: m, focusOf: f, scale: s } = latest.current;
+        const index = nearest(m, (e.clientX - rect.left) / s, (e.clientY - rect.top) / s, 22 / s);
+        store.tap(index != null ? f(index) : null, (play) => m.some((_, i) => f(i).play === play));
       },
     }),
     [store],
