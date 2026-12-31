@@ -16,6 +16,7 @@ test.describe("links", () => {
     await expect(row).toBeVisible({ timeout: 25_000 });
     // The name's own link says where it goes ("Go to J. McDaniels"); the row's menu says the same.
     const title = (await row.locator("a").first().getAttribute("title"))!;
+    await row.scrollIntoViewIfNeeded(); // the mouse can only click what is on screen
     const box = (await row.boundingBox())!;
     // On the row's stats, not the name (a link keeps the browser's own menu).
     await page.mouse.click(box.x + box.width - 20, box.y + box.height / 2, { button: "right" });
@@ -26,6 +27,7 @@ test.describe("links", () => {
     await page.goBack();
     const again = page.locator('[data-section="box"] [role=listitem]').first();
     await expect(again).toBeVisible({ timeout: 25_000 });
+    await again.scrollIntoViewIfNeeded();
     const b = (await again.boundingBox())!;
     await page.mouse.dblclick(b.x + b.width - 20, b.y + b.height / 2);
     await expect(page).toHaveURL(/\/player\/nba-\d+/);

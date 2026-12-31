@@ -47,6 +47,7 @@ for (const size of WIDTHS) {
       });
 
       test("tables, polls and brackets", async ({ page }) => {
+        test.setTimeout(240_000); // every table page, from live feeds, in one go
         const errors: string[] = [];
         page.on("pageerror", (e) => errors.push(e.message));
         page.on("console", (m) => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
