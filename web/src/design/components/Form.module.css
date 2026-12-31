@@ -1,5 +1,13 @@
-/* GroupBox: an inset grouped container with hairlines between rows (System Settings). */
+/*
+ * One set of edges for every form page: a box sits 12pt in; what's written
+ * (rows, group titles, captions, the hairlines between rows) starts 24pt in.
+ * A row is `--form-row` tall at least: 30pt, a full finger on touch.
+ *
+ * GroupBox: an inset grouped container with hairlines between rows (System Settings).
+ */
 .group {
+  --form-row: calc(30 * var(--pt));
+  container: form / inline-size;
   margin: 0 calc(12 * var(--pt));
   padding: calc(3 * var(--pt)) 0;
   border-radius: var(--radius-group);
@@ -11,7 +19,13 @@
   position: relative;
 }
 
-/* A hairline between rows, inset from the leading edge. */
+@media (pointer: coarse) {
+  .group {
+    --form-row: max(44px, calc(30 * var(--pt)));
+  }
+}
+
+/* A hairline between rows, from where the rows' content starts to the box's edge. */
 .group > * + *::before {
   content: "";
   position: absolute;
@@ -29,7 +43,7 @@
   display: flex;
   align-items: center;
   gap: calc(8 * var(--pt));
-  min-height: calc(30 * var(--pt));
+  min-height: var(--form-row);
   padding: calc(7 * var(--pt)) calc(12 * var(--pt));
 }
 
@@ -43,22 +57,111 @@
 
 .rowTitle {
   font-size: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+/* A setting that can't be changed now reads as off duty, not only its switch. */
+.row[data-disabled="true"] .rowTitle {
+  color: var(--label-secondary);
 }
 
 .rowSubtitle {
   font-size: var(--text-status);
   color: var(--label-secondary);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
-/* Toggle: a mini switch, label leading, switch trailing. */
+/* ChoiceRow: the control beside the text where both fit, else on its own line and as wide as the row. */
+.choice {
+  flex-wrap: wrap;
+}
+
+.choice > .rowText {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.choice[data-described] > .rowText {
+  flex-basis: min(100%, calc(200 * var(--pt)));
+}
+
+.choiceControl {
+  display: grid;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+@container form (width < 28rem) {
+  .choice[data-described] > .choiceControl {
+    flex: 1 0 100%;
+  }
+}
+
+/* A small phone, or large text: every choice takes its own line, in words alone. */
+@container form (width < 20rem) {
+  .choice > .choiceControl {
+    flex: 1 0 100%;
+  }
+
+  .choiceControl svg {
+    display: none;
+  }
+}
+
+/* Large text: a row's push buttons drop under its words instead of crushing them. */
+@container form (width < 15rem) {
+  .choiceControl [role="radio"] {
+    padding-inline: calc(2 * var(--pt));
+  }
+
+  .row:has(> button:not([role="switch"])) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .row:has(> button:not([role="switch"])) > :first-child {
+    flex: 1 0 100% !important;
+  }
+}
+
+/* Toggle: a mini switch, label leading, switch trailing. Touch gets a larger one. */
 .switch {
+  --switch-width: calc(26 * var(--pt));
+  --switch-height: calc(15 * var(--pt));
+  --knob: calc(12 * var(--pt));
+  --knob-inset: calc(1.5 * var(--pt));
+  --knob-stretch: calc(2.5 * var(--pt));
   position: relative;
   flex: none;
-  width: calc(26 * var(--pt));
-  height: calc(15 * var(--pt));
+  width: var(--switch-width);
+  height: var(--switch-height);
   border-radius: 999px;
-  background: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.18));
+  background: light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.24));
   transition: background-color var(--dur-quick) var(--ease-out);
+}
+
+@media (pointer: coarse) {
+  .switch {
+    --switch-width: calc(38 * var(--pt));
+    --switch-height: calc(23 * var(--pt));
+    --knob: calc(19 * var(--pt));
+    --knob-inset: calc(2 * var(--pt));
+    --knob-stretch: calc(3.5 * var(--pt));
+  }
+
+  /* 44px to hit. */
+  .switch::after {
+    content: "";
+    position: absolute;
+    inset: calc(-10 * var(--pt)) calc(-8 * var(--pt));
+  }
+}
+
+@media (prefers-contrast: more) {
+  .switch {
+    background: light-dark(rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.5));
+  }
 }
 
 .switch[aria-checked="true"] {
@@ -67,18 +170,37 @@
 
 .knob {
   position: absolute;
-  top: calc(1.5 * var(--pt));
-  left: calc(1.5 * var(--pt));
-  width: calc(12 * var(--pt));
-  height: calc(12 * var(--pt));
-  border-radius: 50%;
+  top: var(--knob-inset);
+  left: var(--knob-inset);
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 999px;
   background: #fff;
   box-shadow: 0 calc(0.5 * var(--pt)) calc(1.5 * var(--pt)) rgb(0 0 0 / 0.25);
-  transition: transform var(--dur-quick) var(--ease-out);
+  /* Width, not a scale: a scaled circle is an egg. The knob is out of flow, so nothing else lays out. */
+  transition:
+    transform var(--dur-quick) var(--ease-out),
+    width var(--dur-press) var(--ease-out);
 }
 
 .switch[aria-checked="true"] .knob {
-  transform: translateX(calc(11 * var(--pt)));
+  transform: translateX(calc(var(--switch-width) - var(--knob) - 2 * var(--knob-inset)));
+}
+
+/* A press leans the knob toward where it's going. */
+.switch:active:not(:disabled) .knob {
+  width: calc(var(--knob) + var(--knob-stretch));
+}
+
+.switch[aria-checked="true"]:active:not(:disabled) .knob {
+  transform: translateX(calc(var(--switch-width) - var(--knob) - 2 * var(--knob-inset) - var(--knob-stretch)));
+}
+
+/* Reduce Motion: the knob doesn't travel; the track still changes on its fade. */
+@media (prefers-reduced-motion: reduce) {
+  .knob {
+    transition: none;
+  }
 }
 
 .switch:disabled {
@@ -86,12 +208,12 @@
 }
 
 .caption {
-  padding: calc(5 * var(--pt)) calc(16 * var(--pt)) 0;
+  padding: calc(6 * var(--pt)) calc(24 * var(--pt)) 0;
   font-size: var(--text-caption);
   color: var(--label-secondary);
   text-wrap: pretty;
 }
 
 .groupTitle {
-  padding: calc(14 * var(--pt)) calc(16 * var(--pt)) calc(5 * var(--pt));
+  padding: calc(18 * var(--pt)) calc(24 * var(--pt)) calc(6 * var(--pt));
 }

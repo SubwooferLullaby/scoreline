@@ -73,6 +73,7 @@
   align-items: center;
   gap: calc(4 * var(--pt));
   height: var(--control-size);
+  min-width: calc(32 * var(--pt));
   max-width: 100%;
   padding: 0 calc(11 * var(--pt)) 0 calc(9 * var(--pt));
   border-radius: 999px;
@@ -89,6 +90,10 @@
   transition:
     transform var(--dur-press) var(--ease-out),
     background-color var(--dur-fade) var(--ease-out);
+}
+
+.back svg {
+  flex: none;
 }
 
 .back span {
@@ -130,17 +135,27 @@
     filter var(--dur-fade) ease;
 }
 
-.button:active {
+.button:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-.accentButton {
+.button:disabled {
+  opacity: 0.45;
+}
+
+/* White type on a color: the deeper blue and red, so it reads at 4.5:1. */
+.button[data-tone="accent"] {
   color: #fff;
-  background: var(--accent);
+  background: var(--accent-selection);
+}
+
+.button[data-tone="destructive"] {
+  color: #fff;
+  background: var(--live-badge);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .button:hover {
+  .button:hover:not(:disabled) {
     filter: brightness(0.97);
   }
 }
@@ -148,7 +163,8 @@
 /* PageHeader: Back leading, the title centered on the bar, buttons trailing (SharedUI.swift `PageHeader`). */
 .header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  /* The sides keep room for Back's chevron: a long title at a large text size ends in an ellipsis, never under it. */
+  grid-template-columns: minmax(calc(32 * var(--pt)), 1fr) minmax(0, auto) minmax(calc(32 * var(--pt)), 1fr);
   align-items: center;
   gap: calc(8 * var(--pt));
   min-height: calc(44 * var(--pt));
