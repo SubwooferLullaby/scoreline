@@ -10,7 +10,8 @@
  */
 import { useEffect, useState } from "react";
 import { utcDay, type DayCount, type KeyCount, type Stats } from "../../../shared/stats";
-import { Button, EmptyState, ErrorState, FormSection, GroupBox, PageHeader, Skeleton } from "../../design/components";
+import { Button, EmptyState, ErrorState, FormSection, GroupBox, Icon, PageHeader, Skeleton } from "../../design/components";
+import { leagueWithID } from "../../data/leagues";
 import { PageBack } from "../../app/PageBack";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { useNavigate } from "react-router";
@@ -19,6 +20,9 @@ import styles from "./AdminPage.module.css";
 type Load = { readonly status: "loading" } | { readonly status: "denied" } | { readonly status: "failed" } | { readonly status: "ready"; readonly stats: Stats };
 
 const count = new Intl.NumberFormat();
+/** Eight digits and up are shortened ("127M"), so a tile or a count column holds any total. */
+const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+const total = (n: number) => (n >= 10_000_000 ? compact : count).format(n);
 const percent = (v: number | null) => (v == null ? "–" : `${Math.round(v * 100)}%`);
 const dayLabel = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -60,10 +64,11 @@ function Loading() {
   return (
     <div className={styles.column} aria-busy="true">
       <div className={styles.tiles}>
-        {Array.from({ length: 6 }, (_, i) => (
+        {Array.from({ length: 9 }, (_, i) => (
           <div key={i} className={styles.tile}>
             <Skeleton width={48} height={8} />
-            <Skeleton width={36} height={18} />
+            <Skeleton width={36} height={20} />
+            <Skeleton width={56} height={8} />
           </div>
         ))}
       </div>
@@ -77,12 +82,12 @@ function Report({ stats }: { readonly stats: Stats }) {
   return (
     <div className={`${styles.column} ${styles.entrance}`}>
       <div className={styles.tiles}>
-        <Tile label="Users" value={count.format(totals.users)} />
-        <Tile label="Sign-Ups" value={count.format(totals.signups30d)} note="30 days" />
-        <Tile label="Daily Active" value={count.format(totals.dau)} note="Today" />
-        <Tile label="Weekly Active" value={count.format(totals.wau)} note="7 days" />
-        <Tile label="Monthly Active" value={count.format(totals.mau)} note="30 days" />
-        <Tile label="Landing Views" value={count.format(totals.landings30d)} note="30 days" />
+        <Tile label="Users" value={total(totals.users)} note="All time" />
+        <Tile label="Sign-Ups" value={total(totals.signups30d)} note="30 days" />
+        <Tile label="Daily Active" value={total(totals.dau)} note="Today" />
+        <Tile label="Weekly Active" value={total(totals.wau)} note="7 days" />
+        <Tile label="Monthly Active" value={total(totals.mau)} note="30 days" />
+        <Tile label="Landing Views" value={total(totals.landings30d)} note="30 days" />
         <Tile label="Conversion" value={percent(totals.conversion)} note="Landing to sign-up" />
         <Tile label="Day 1 Return" value={percent(retention.d1)} note="Sign-up cohorts" />
         <Tile label="Day 7 Return" value={percent(retention.d7)} note="Sign-up cohorts" />
@@ -106,7 +111,7 @@ function Report({ stats }: { readonly stats: Stats }) {
           rows={stats.campaigns.map((c) => ({ key: [c.source, c.medium, c.campaign].filter(Boolean).join(" · ") || "(none)", n: c.n }))}
           empty="No UTM campaigns yet"
         />
-        <Ranked title="Leagues by Game Opens" icon="sportscourt" rows={stats.leagues} empty="No games opened yet" />
+        <Ranked title="Leagues by Game Opens" icon="sportscourt" rows={stats.leagues.map((l) => ({ key: leagueWithID(l.key)?.name ?? l.key, n: l.n }))} empty="No games opened yet" />
         <Ranked title="Top Pages" icon="list" rows={stats.routes} empty="No page views yet" mono />
         <Ranked title="Devices" icon="display" rows={stats.devices.map((d) => ({ key: d.key.charAt(0).toUpperCase() + d.key.slice(1), n: d.n }))} empty="No visits yet" />
         <Ranked title="Countries" icon="flag" rows={stats.countries} empty="No visits yet" />
@@ -152,6 +157,7 @@ function Report({ stats }: { readonly stats: Stats }) {
                 <summary>
                   <span className={styles.errorCount}>{count.format(e.count)}</span>
                   <span className={styles.errorMessage}>{e.message}</span>
+                  <Icon name="chevronRight" size={9} className={styles.errorChevron} />
                 </summary>
                 <p className={styles.errorMeta}>
                   {[e.path, e.release, `last ${new Date(e.lastSeen).toLocaleString()}`].filter(Boolean).join(" · ")}

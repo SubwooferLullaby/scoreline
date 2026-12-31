@@ -1,3 +1,4 @@
+/* The edges and the row height are Form.module.css's: boxes 12pt in, what's written 24pt in, rows `--form-row` tall. */
 .page {
   min-height: 100%;
   padding-bottom: calc(24 * var(--pt));
@@ -13,8 +14,8 @@
   display: flex;
   align-items: center;
   gap: calc(8 * var(--pt));
-  min-height: calc(30 * var(--pt));
-  padding: calc(4 * var(--pt)) calc(8 * var(--pt)) calc(4 * var(--pt)) calc(6 * var(--pt));
+  min-height: var(--form-row);
+  padding: 0 calc(8 * var(--pt)) 0 calc(6 * var(--pt));
   background: transparent;
   border-radius: var(--radius-row);
   list-style: none;
@@ -22,7 +23,7 @@
 }
 
 .leagueRow[data-dragging="true"] {
-  background: var(--glass-fill-strong);
+  background: var(--menu-fill);
   box-shadow: var(--shadow-glass);
   z-index: 1;
 }
@@ -43,8 +44,15 @@
   cursor: grabbing;
 }
 
+.grip:active,
 .grip:focus-visible {
   color: var(--label-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .grip:hover {
+    color: var(--label-secondary);
+  }
 }
 
 .leagueLink {
@@ -62,6 +70,16 @@
   .leagueLink:hover {
     background: var(--fill-hover);
   }
+}
+
+@media (pointer: coarse) {
+  .leagueLink {
+    min-height: var(--form-row);
+  }
+}
+
+.leagueLink:active {
+  background: var(--fill-press);
 }
 
 .leagueIcon {
@@ -96,7 +114,7 @@
   padding: 0;
 }
 
-/* Hairlines between the reorderable rows, inset past the handle. */
+/* Hairlines between the reorderable rows, as in any group. */
 .order > .leagueRow {
   position: relative;
 }
@@ -105,7 +123,7 @@
   content: "";
   position: absolute;
   top: 0;
-  left: calc(36 * var(--pt));
+  left: calc(12 * var(--pt));
   right: 0;
   height: 1px;
   transform: scaleY(0.5);
@@ -126,6 +144,7 @@
   padding: calc(12 * var(--pt));
   border-radius: var(--radius-group);
   background: var(--fill-surface);
+  box-shadow: inset 0 0 0 calc(0.5 * var(--pt)) var(--stroke-hairline);
   font-size: var(--text-callout);
   color: var(--label-secondary);
   text-wrap: pretty;
@@ -135,8 +154,17 @@
   display: flex;
   align-items: center;
   gap: calc(8 * var(--pt));
-  min-height: calc(28 * var(--pt));
-  padding: calc(3 * var(--pt)) calc(7 * var(--pt)) calc(3 * var(--pt)) calc(12 * var(--pt));
+  min-height: var(--form-row);
+  padding: 0 calc(7 * var(--pt)) 0 calc(12 * var(--pt));
+}
+
+/* A team in a pick list: the pick fills the row up to its star. */
+.pickRow {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--pt));
+  min-height: var(--form-row);
+  padding-right: calc(7 * var(--pt));
 }
 
 .teamName {
@@ -158,6 +186,7 @@
   align-items: center;
   gap: calc(8 * var(--pt));
   min-width: 0;
+  min-height: calc(var(--form-row) - 8 * var(--pt)); /* the row link pads 4pt above and below */
 }
 
 .teamChevron {
@@ -172,27 +201,12 @@
   height: calc(22 * var(--pt));
   border-radius: 50%;
   color: var(--label-secondary);
-  transition: color var(--dur-fade) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .remove:hover {
     color: var(--live);
   }
-}
-
-.segmentRow {
-  display: flex;
-  justify-content: flex-start;
-  padding: calc(4 * var(--pt)) calc(12 * var(--pt)) 0;
-}
-
-.catalogRow {
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--pt));
-  min-height: calc(30 * var(--pt));
-  padding: calc(5 * var(--pt)) calc(12 * var(--pt));
 }
 
 .flag {
@@ -215,6 +229,22 @@
   background: var(--fill-surface);
   box-shadow: inset 0 0 0 calc(0.5 * var(--pt)) var(--stroke-hairline);
   color: var(--label-secondary);
+}
+
+/* A field that has the keys says so on its edge, as macOS's does. */
+.search:focus-within {
+  box-shadow: inset 0 0 0 calc(1.5 * var(--pt)) var(--accent-ring);
+}
+
+@media (pointer: coarse) {
+  .search {
+    height: max(40px, calc(28 * var(--pt)));
+  }
+}
+
+.search input::placeholder {
+  color: var(--label-secondary);
+  opacity: 1;
 }
 
 .search input {
@@ -244,8 +274,9 @@
   align-items: center;
   gap: calc(8 * var(--pt));
   width: 100%;
-  min-height: calc(30 * var(--pt));
-  padding: calc(4 * var(--pt)) calc(8 * var(--pt)) calc(4 * var(--pt)) calc(12 * var(--pt));
+  min-width: 0;
+  min-height: var(--form-row);
+  padding: 0 calc(8 * var(--pt)) 0 calc(12 * var(--pt));
   text-align: left;
   border-radius: var(--radius-row);
 }
@@ -256,6 +287,10 @@
   }
 }
 
+.pick:active {
+  background: var(--fill-press);
+}
+
 .check {
   width: calc(14 * var(--pt));
   color: var(--accent);
@@ -263,10 +298,28 @@
 }
 
 .conference {
-  padding: calc(12 * var(--pt)) calc(16 * var(--pt)) calc(4 * var(--pt));
+  padding: calc(14 * var(--pt)) calc(24 * var(--pt)) calc(6 * var(--pt));
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--label-secondary);
+}
+
+.hub {
+  /* The schedule's own edge is the page gutter: beside form groups it moves in to theirs. */
+  margin-inline: calc(24 * var(--pt) - var(--gutter));
+}
+
+/* An outline's header, text and chevron on the same edges as the boxes' rows. */
+.outlineHeader {
+  margin-inline: calc(8 * var(--pt));
+}
+
+/* A sentence between a group's title and its list. */
+.lead {
+  padding: 0 calc(24 * var(--pt)) calc(2 * var(--pt));
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+  text-wrap: pretty;
 }
 
 .textField {
@@ -285,15 +338,17 @@
   }
 }
 
-.destructive {
-  color: var(--live-text);
+.textField:focus {
+  color: var(--label);
+  box-shadow: 0 1px 0 var(--accent);
 }
 
 .skeletonRow {
   display: flex;
   align-items: center;
   gap: calc(8 * var(--pt));
-  padding: calc(8 * var(--pt)) calc(12 * var(--pt));
+  min-height: var(--form-row);
+  padding: 0 calc(12 * var(--pt));
 }
 
 .entrance {
@@ -342,11 +397,14 @@
   height: calc(18 * var(--pt));
   padding: 0 calc(5 * var(--pt));
   border-radius: calc(4 * var(--pt));
-  background: var(--fill-press);
-  box-shadow: inset 0 calc(-0.5 * var(--pt)) 0 var(--stroke-hairline);
+  background: light-dark(#fff, rgb(255 255 255 / 0.12));
+  box-shadow:
+    inset 0 0 0 calc(0.5 * var(--pt)) var(--stroke-hairline),
+    0 calc(0.75 * var(--pt)) 0 var(--stroke-hairline);
   font: inherit;
   font-size: var(--text-status);
   font-weight: 500;
+  line-height: 1;
   color: var(--label-secondary);
 }
 
@@ -358,7 +416,7 @@
 }
 
 .credits {
-  padding-top: calc(18 * var(--pt));
+  padding-top: calc(24 * var(--pt));
   padding-bottom: calc(8 * var(--pt));
   text-align: center;
 }
@@ -388,7 +446,7 @@
 }
 
 .noMatches {
-  padding: calc(18 * var(--pt)) calc(16 * var(--pt));
+  padding: calc(18 * var(--pt)) calc(24 * var(--pt));
   text-align: center;
   font-size: var(--text-callout);
   color: var(--label-secondary);
@@ -407,23 +465,34 @@
   display: flex;
   align-items: center;
   gap: calc(8 * var(--pt));
-  min-height: calc(30 * var(--pt));
+  min-height: var(--form-row);
   padding: calc(5 * var(--pt)) calc(12 * var(--pt));
   border-radius: var(--radius-row);
+}
+
+/* Under rows with a handle: its glyph and name keep their columns. */
+.order ~ .addRow {
+  padding-left: calc(40 * var(--pt));
 }
 
 .followRow {
   display: flex;
   align-items: center;
   gap: calc(4 * var(--pt));
-  min-height: calc(30 * var(--pt));
+  min-height: var(--form-row);
   padding: 0 calc(12 * var(--pt)) 0 0;
   border-radius: var(--radius-row);
+}
+
+/* A row that ends in its remove button: the button's glyph, not its circle, keeps the edge. */
+.followRow:has(> .remove) {
+  padding-right: calc(7 * var(--pt));
 }
 
 .followLink {
   display: flex;
   align-items: center;
+  align-self: stretch;
   gap: calc(8 * var(--pt));
   flex: 1;
   min-width: 0;
@@ -443,6 +512,56 @@
   .followRow:has(.followLink:hover) {
     background: var(--fill-hover);
   }
+}
+
+.navRow:active,
+.followRow:has(.followLink:active) {
+  background: var(--fill-press);
+}
+
+/* Touch: a full finger around the row's small buttons, which look the same. */
+@media (pointer: coarse) {
+  .grip,
+  .star,
+  .remove,
+  .followButton {
+    position: relative;
+  }
+
+  .grip::after,
+  .star::after,
+  .remove::after,
+  .followButton::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Bell and remove sit side by side: neither covers the other. */
+  .followButton::after {
+    width: 100%;
+  }
+
+  .followButton + .remove {
+    margin-left: calc(6 * var(--pt));
+  }
+}
+
+.star,
+.remove,
+.followButton {
+  transition:
+    color var(--dur-fade) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.star:active,
+.remove:active,
+.followButton:active:not(:disabled) {
+  transform: scale(0.9);
 }
 
 /* The star: outlined, then filled in the star's yellow; its own 22pt target. */
@@ -480,7 +599,7 @@
 
 .searching,
 .directoryNote {
-  padding: calc(10 * var(--pt)) calc(16 * var(--pt));
+  padding: calc(10 * var(--pt)) calc(24 * var(--pt));
   font-size: var(--text-status);
   color: var(--label-secondary);
 }
@@ -527,19 +646,71 @@
   opacity: 0.4;
 }
 
-/* Settings → Account (AccountSection.tsx). */
-.accountActions {
-  display: flex;
-  gap: calc(6 * var(--pt));
-  flex-shrink: 0;
+/* Large text: names wrap, and what a row repeats from the page it opens gives way to them. */
+@container form (width < 15rem) {
+  .leagueName,
+  .teamName {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .summary,
+  .teamChevron,
+  .leagueLink > :is(.leagueIcon, .chevron) {
+    display: none;
+  }
+
+  .order ~ .addRow {
+    padding-left: calc(12 * var(--pt));
+  }
+
+  .teamRow {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .teamLink {
+    flex-basis: 100%;
+  }
 }
 
+/* A small phone: a passkey's two buttons go under its name. */
+@container form (width < 20rem) {
+  .passkey {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .passkey > :first-child {
+    flex-basis: 100%;
+  }
+}
+
+/* Settings → Account (AccountSection.tsx). */
 .destructive {
   color: var(--live-text);
 }
 
+/*
+ * A question before something that can't be undone: the words, then the answers under them at the
+ * trailing edge, clear of where the button that asked was (a double click can't land on the second).
+ */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--pt));
+  padding: calc(9 * var(--pt)) calc(12 * var(--pt)) calc(10 * var(--pt));
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(8 * var(--pt));
+}
+
 .accountError {
-  padding: calc(5 * var(--pt)) calc(16 * var(--pt)) 0;
+  padding: calc(6 * var(--pt)) calc(24 * var(--pt)) 0;
   font-size: var(--text-caption);
   color: var(--live-text);
   text-wrap: pretty;

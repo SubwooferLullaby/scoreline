@@ -74,7 +74,7 @@ export interface ToggleRowProps {
 export function ToggleRow({ title, subtitle, checked, onChange, disabled }: ToggleRowProps) {
   const id = useId();
   return (
-    <div className={styles.row}>
+    <div className={styles.row} data-disabled={disabled || undefined}>
       <div className={styles.rowText}>
         <span id={`${id}-t`} className={styles.rowTitle}>
           {title}
@@ -86,6 +86,19 @@ export function ToggleRow({ title, subtitle, checked, onChange, disabled }: Togg
         ) : null}
       </div>
       <Toggle checked={checked} onChange={onChange} labelledBy={`${id}-t`} describedBy={subtitle ? `${id}-s` : undefined} disabled={disabled} />
+    </div>
+  );
+}
+
+/** A setting with a few named choices: the title (and what it does), and its `SegmentedControl`, below the text where there's no room beside it. */
+export function ChoiceRow({ title, subtitle, children }: { readonly title: string; readonly subtitle?: string; readonly children: ReactNode }) {
+  return (
+    <div className={`${styles.row} ${styles.choice}`} data-described={subtitle ? true : undefined}>
+      <div className={styles.rowText}>
+        <span className={styles.rowTitle}>{title}</span>
+        {subtitle ? <span className={styles.rowSubtitle}>{subtitle}</span> : null}
+      </div>
+      <div className={styles.choiceControl}>{children}</div>
     </div>
   );
 }

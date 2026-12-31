@@ -51,13 +51,14 @@ export function BackButton({ to, onClick }: { readonly to: string; readonly onCl
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  readonly tone?: "default" | "accent";
+  /** `destructive`: the button that does it, at the end of a confirmation. */
+  readonly tone?: "default" | "accent" | "destructive";
   readonly children: ReactNode;
 }
 
 export function Button({ tone = "default", className, children, ...rest }: ButtonProps) {
   return (
-    <button type="button" className={[styles.button, tone === "accent" ? styles.accentButton : null, className].filter(Boolean).join(" ")} {...rest}>
+    <button type="button" className={[styles.button, className].filter(Boolean).join(" ")} data-tone={tone} {...rest}>
       {children}
     </button>
   );

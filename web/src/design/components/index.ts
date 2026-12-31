@@ -15,7 +15,7 @@ export { TeamLogo } from "./TeamLogo";
 export { ScoreDigits } from "./ScoreDigits";
 export { EmptyState, ErrorCopy, ErrorState, Skeleton, StaleNote } from "./States";
 export { DetailSection, SectionChromeContext, type DetailSectionProps, type SectionChrome, type SectionHead } from "./DetailSection";
-export { FormSection, GroupBox,  Toggle, ToggleRow, formStyles } from "./Form";
+export { ChoiceRow, FormSection, GroupBox, Toggle, ToggleRow, formStyles } from "./Form";
 export { Icon, SPORT_ICON, type IconName } from "../icons";
 export { ContextMenu, type ContextMenuPoint } from "./ContextMenu";
 export { Menu, type MenuEntry, type MenuItem } from "./Menu";

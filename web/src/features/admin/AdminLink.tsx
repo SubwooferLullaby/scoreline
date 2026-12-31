@@ -5,9 +5,8 @@
  * /admin is linked from nowhere else.
  */
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { FormSection, GroupBox, Icon } from "../../design/components";
-import settingsStyles from "../settings/Settings.module.css";
+import { FormSection, GroupBox } from "../../design/components";
+import { NavRow } from "../settings/NavRow";
 
 export function AdminLink() {
   const [admin, setAdmin] = useState(false);
@@ -23,11 +22,7 @@ export function AdminLink() {
   return (
     <FormSection title="Owner" icon="shield">
       <GroupBox>
-        <Link className={settingsStyles.catalogRow} to="/admin">
-          <Icon name="shield" size={13} />
-          <span className={settingsStyles.leagueName}>Admin</span>
-          <Icon name="chevronRight" size={9} />
-        </Link>
+        <NavRow to="/admin" icon="shield" title="Admin" />
       </GroupBox>
     </FormSection>
   );

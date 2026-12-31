@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { CrestStrip, DisclosureHeader, FormSection, GroupBox, Icon, OutlineBox, PageHeader, SPORT_ICON, TeamLogo, useGroupFlag, useOutline, type IconName } from "../../design/components";
+import { CrestStrip, DisclosureHeader, FormSection, GroupBox, Icon, PageHeader, SPORT_ICON, TeamLogo, useGroupFlag, useOutline, type IconName } from "../../design/components";
 import { PageBack } from "../../app/PageBack";
 import { useGoBack } from "../../app/navigation";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
@@ -28,6 +28,7 @@ import { useClimbingSeasons, useTournaments } from "../../state/seasons";
 import { settings, useSettings } from "../../state/settings";
 import { loadAllTeams, loadTeams, useSportsDirectory } from "../../state/sportsDirectory";
 import { LinkOrigin, TeamLink, teamHref } from "../profiles/ProfileLinks";
+import { NavRow } from "./NavRow";
 import { EditionStar, FollowStar } from "./FollowStar";
 import { toggleTeam } from "./followTeam";
 import { competitionTarget, editionTarget, sportHref } from "./targets";
@@ -50,8 +51,10 @@ export function SportsPage() {
   const goBack = useGoBack();
   const field = useRef<HTMLInputElement>(null);
 
-  // Typing searches straight away; a search loads every league's teams.
-  useEffect(() => field.current?.focus({ preventScroll: true }), []);
+  // Typing searches straight away (touch waits for a tap: a keyboard would cover the sports); a search loads every league's teams.
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: coarse)").matches) field.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (searching) void loadAllTeams();
   }, [searching]);
@@ -84,7 +87,7 @@ export function SportsPage() {
         <label className={`${styles.search} ${styles.overGroup}`}>
           <Icon name="search" size={11} />
           <span className="visually-hidden">Search teams and competitions</span>
-          <input ref={field} type="search" placeholder="Search teams and competitions" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} />
+          <input ref={field} type="search" enterKeyHint="search" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Search teams and competitions" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown} />
         </label>
         <LinkOrigin name="Sports">
           {searching ? (
@@ -92,13 +95,13 @@ export function SportsPage() {
           ) : (
             <>
               <GroupBox>
-                <NavigationRow to="/following" icon="star" title="Following" value={followingSummary(enabled.length, followed.length)} />
+                <NavRow to="/following" icon="star" title="Following" value={followingSummary(enabled.length, followed.length)} />
               </GroupBox>
               <FormSection title="Sports" icon="sportscourt">
                 <GroupBox>
                   {SPORTS.map((sport) => {
                     const count = enabled.filter((id) => sportLeagues(sport).some((l) => l.id === id)).length;
-                    return <NavigationRow key={sport} to={sportHref(sport)} icon={SPORT_ICON[sport]} title={SPORT_NAME[sport]} value={count ? `${count} followed` : null} />;
+                    return <NavRow key={sport} to={sportHref(sport)} icon={SPORT_ICON[sport]} title={SPORT_NAME[sport]} value={count ? `${count} followed` : null} />;
                   })}
                 </GroupBox>
               </FormSection>
@@ -245,19 +248,6 @@ function ClimbingEvents() {
 
 // MARK: - Rows
 
-function NavigationRow({ to, icon, title, value }: { to: string; icon: IconName; title: string; value: string | null }) {
-  return (
-    <Link className={styles.navRow} to={to}>
-      <span className={styles.leagueIcon}>
-        <Icon name={icon} size={11} />
-      </span>
-      <span className={styles.leagueName}>{title}</span>
-      {value ? <span className={styles.summary}>{value}</span> : null}
-      <Icon name="chevronRight" size={9} className={styles.chevron} />
-    </Link>
-  );
-}
-
 /** A competition: the row opens it, the star on it follows it. */
 function CompetitionRow({ league, detail }: { league: League; detail?: string }) {
   const on = useSettings((s) => s.enabledLeagues.includes(league.id));
@@ -338,26 +328,27 @@ function TeamDirectory({ league, collapses }: { league: League; collapses: boole
       Loading teams…
     </p>
   ) : (
-    <OutlineBox>
-      <GroupBox>
-        {options.map((option) => (
-          <TeamRow key={option.id} option={option} league={league} />
-        ))}
-      </GroupBox>
-    </OutlineBox>
+    <GroupBox>
+      {options.map((option) => (
+        <TeamRow key={option.id} option={option} league={league} />
+      ))}
+    </GroupBox>
   );
   if (!collapses) return rows;
   return (
     <div className={styles.directory}>
-      <DisclosureHeader
-        title={league.name}
-        count={options?.length ?? 0}
-        noun="team"
-        open={flag.open}
-        animated={flag.animating}
-        onToggle={(keyboard) => outline.toggle(league.id, keyboard)}
-        preview={<CrestStrip group={league.id} crests={(options ?? []).slice(0, 9).map((o) => ({ id: o.id, name: o.name, logo: o.logo }))} linking={flag.animating} />}
-      />
+      <div className={styles.outlineHeader}>
+        <DisclosureHeader
+          title={league.name}
+          count={options?.length ?? 0}
+          showsCount={options != null}
+          noun="team"
+          open={flag.open}
+          animated={flag.animating}
+          onToggle={(keyboard) => outline.toggle(league.id, keyboard)}
+          preview={<CrestStrip group={league.id} crests={(options ?? []).slice(0, 9).map((o) => ({ id: o.id, name: o.name, logo: o.logo }))} linking={flag.animating} />}
+        />
+      </div>
       {flag.open ? rows : null}
     </div>
   );

@@ -86,14 +86,17 @@ export function NotificationsSection() {
   );
 }
 
+/** Apple's keyboards say ⌘, ⌥ and Return; the rest say Ctrl, Alt and Enter. */
+const apple = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
 const SHORTCUTS: readonly (readonly [string, readonly string[]])[] = [
-  ["Search", ["⌘", "K"]],
+  ["Search", [apple ? "⌘" : "Ctrl", "K"]],
   ["Search, from anywhere but a text field", ["/"]],
   ["Refresh", ["R"]],
   ["Settings", [","]],
   ["Schedule", ["S"]],
   ["Move through games", ["↑", "↓", "←", "→"]],
-  ["Open the game", ["Return"]],
+  ["Open the game", [apple ? "Return" : "Enter"]],
   ["Show the game in the tab", ["P"]],
   ["The game's menu", ["Shift", "F10"]],
   ["Back", ["Esc"]],
@@ -103,7 +106,7 @@ const SHORTCUTS: readonly (readonly [string, readonly string[]])[] = [
 export function KeyboardSection() {
   return (
     <div className={styles.pointerOnly}>
-      <FormSection title="Keyboard" icon="list" caption="Schedules also take ⌥1 and ⌥2 for Upcoming and Results, and T for Today.">
+      <FormSection title="Keyboard" icon="list" caption={`Schedules also take ${apple ? "⌥1 and ⌥2" : "Alt+1 and Alt+2"} for Upcoming and Results, and T for Today.`}>
         <GroupBox label="Keyboard shortcuts">
           {SHORTCUTS.map(([action, keys]) => (
             <div key={action} className={formStyles.row}>
