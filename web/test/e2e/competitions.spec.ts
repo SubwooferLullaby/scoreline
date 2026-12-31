@@ -35,9 +35,14 @@ for (const size of [{ width: 390, height: 844, colorScheme: "dark" as const }, {
 
       await page.goto("/competition/eng.league_cup/2026?ring=364,363");
       await expect(page.locator('[data-ringed="true"]')).toHaveCount(1);
-      const select = page.getByRole("combobox", { name: "Round or stage" });
-      await expect(select).toBeVisible();
-      await select.selectOption({ label: "Fourth Round" });
+      const picker = page.getByRole("button", { name: "Choose a round" });
+      const choose = async (round: string) => {
+        await picker.click();
+        await page.getByRole("menuitemradio", { name: round }).filter({ has: page.getByText(round, { exact: true }) }).click();
+        await expect(page.getByRole("region", { name: round, exact: true })).toBeVisible();
+      };
+      await expect(picker).toBeVisible();
+      await choose("Fourth Round");
       const match = page.locator('main a[href*="401921842"]');
       await expect(match).toHaveCount(1);
       await expect(match).toContainText("Liverpool");
@@ -49,12 +54,12 @@ for (const size of [{ width: 390, height: 844, colorScheme: "dark" as const }, {
       await expect(page).toHaveURL(/401921842\?league=soccer%2Feng.league_cup/);
       await expect(page.locator('main a[href^="/competition/eng.league_cup/2026"]').first()).toBeVisible();
       await page.goBack();
-      await select.selectOption({ label: "Final" });
+      await choose("Final");
       await expect(page.getByText("Final fixtures appear once the draw is made.")).toBeVisible();
 
       await page.goto("/competition/eng.league_cup/2025");
       await expect(page.getByRole("heading", { name: "Bracket", exact: true })).toBeVisible();
-      await select.selectOption({ label: "Semifinals" });
+      await choose("Semifinals");
       await expect(page.locator("main [data-nav-id]")).toHaveCount(4);
       await page.waitForTimeout(800);
       await page.screenshot({ path: join(out, `soccer-bracket-${size.width}.png`) });

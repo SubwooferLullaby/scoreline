@@ -1,21 +1,31 @@
-import { Link } from "react-router";
-import { leagueWithID } from "../../data/leagues";
-import { settings, useSettings } from "../../state/settings";
+/**
+ * A soccer competition's season (SoccerCompetition.swift): its bracket once
+ * there's one to draw, then one round or phase at a time, chosen as the
+ * schedule's weeks are, its matches by day in the schedule's own rows.
+ *
+ *     /competition/uefa.champions      /competition/eng.league_cup/2025?ring=364,363
+ */
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getJSON } from "../../data/http";
-import { loadSoccerCompetition } from "../../data/soccerCompetition";
-import { itemEvent, sortDate } from "../../data/schedule";
-import { Button, EmptyState, ErrorState, StaleNote } from "../../design/components";
+import { leagueWithID } from "../../data/leagues";
+import { loadSoccerCompetition, type CompetitionStage } from "../../data/soccerCompetition";
+import { dayID, dayKeyOf, dayRangeLabel, type DayKey } from "../../data/days";
+import { itemEvent, type ScheduleItem } from "../../data/schedule";
+import { EmptyState, ErrorState, IconButton, StaleNote } from "../../design/components";
 import { loadState, retrying } from "../../state/retry";
+import { settings, useSettings } from "../../state/settings";
 import { NotFound } from "../../app/NotFound";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
-import { ScheduleRow } from "../schedule/ScheduleRow";
-import { Section, SkeletonTable, TablePage } from "../standings/TablePage";
+import { AgendaSkeleton, DayHeader } from "../schedule/AgendaParts";
+import { PeriodPicker } from "../schedule/ScheduleNavigators";
+import { ScheduleRow, type RowDetail } from "../schedule/ScheduleRow";
+import rows from "../schedule/ScheduleRow.module.css";
+import { SectionLink } from "../seasons/parts";
+import { Section, TablePage, type PageLayout } from "../standings/TablePage";
 import { BracketView } from "./BracketView";
 import styles from "./SoccerCompetitionPage.module.css";
-import rows from "../schedule/ScheduleRow.module.css";
 
 export function SoccerCompetitionPage() {
   const { slug, year: rawYear } = useParams();
@@ -24,6 +34,7 @@ export function SoccerCompetitionPage() {
   const year = rawYear == null ? null : Number(rawYear);
   const valid = !!slug && /^[a-z0-9._-]+$/.test(slug) && (year == null || (Number.isInteger(year) && year >= 1900 && year <= 2200));
   const [selected, setSelected] = useState<string | null>(null);
+  const [turns, setTurns] = useState(0);
   const query = useQuery({
     queryKey: ["soccerCompetition", slug, year],
     queryFn: ({ signal }) => loadSoccerCompetition(slug!, year, getJSON, signal),
@@ -31,39 +42,124 @@ export function SoccerCompetitionPage() {
     ...retrying({ every: 60_000 }),
   });
   const data = query.data, load = loadState(query);
-  const followed = useSettings(s => s.enabledLeagues.includes(slug ?? ""));
-  const title = data ? `${data.title} ${data.seasonLabel}` : "Competition";
-  useDocumentTitle(title);
+  const league = leagueWithID(slug ?? "");
+  const following = useSettings((s) => s.enabledLeagues.includes(slug ?? ""));
+  const title = data?.title ?? league?.name ?? "Competition";
+  useDocumentTitle(data ? `${data.title} ${data.seasonLabel}` : title);
   if (!valid) return <NotFound />;
-  const stage = data?.stages.find((s) => s.id === selected) ?? data?.stages.find((s) => s.id === data.currentStage) ?? data?.stages[0];
+  const stages = data?.stages ?? [];
+  const index = Math.max(0, stages.findIndex((s) => s.id === (stages.some((x) => x.id === selected) ? selected : data?.currentStage)));
+  const stage = stages[index];
+  const step = (by: number) => setSelected(stages[index + by]?.id ?? null);
   return (
-    <TablePage title={title} trailing={<Button onClick={() => void query.refetch()} disabled={query.isFetching}>Refresh</Button>}
-      footer={load.stale ? <StaleNote updated={load.updated} subject="competition" /> : null}>
-      {() => data ? (
+    <TablePage
+      title={title}
+      trailing={
         <>
-          {leagueWithID(slug!) ? <p className={styles.note}><Button aria-pressed={followed} onClick={() => settings.setEnabled(slug!, !followed)}>{followed ? "Following competition" : "Follow competition"}</Button>{" · "}<Link to={`/sports/competition/${slug}`}>Competition overview</Link></p> : null}
-          {data.bracket ? <Section title="Bracket" caption="The score in each tie, over both legs or a whole series where there's more than one game. Lines carry each winner to the next round.">
-            <BracketView bracket={data.bracket} ring={ring} />
-          </Section> : data.undrawnFrom ? <EmptyState icon="trophy" title="No Bracket Yet" message={`It starts at the ${data.undrawnFrom}, once that's drawn. Until then, see the fixtures.`} /> : null}
-          <label className={styles.stagePicker}>Round or stage
-            <select value={stage?.id ?? ""} onChange={(e) => setSelected(e.target.value)}>
-              {data.stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </label>
-          {stage ? <Section title={stage.name} caption="Fixtures and results. Open a match for its full detail.">
-            {stage.games.length === 0 ? <EmptyState icon="trophy" title="Not Drawn Yet" message={`${stage.name} fixtures appear once the draw is made.`} /> :
-              (stage.ties.length ? stage.ties : stage.games.map((game) => ({ id: game.id, match: null, games: [game] }))).map((tie) => <div className={styles.tie} key={tie.id}>
-                {tie.games.length > 1 && tie.match?.note ? <p className={styles.note}>{tie.match?.note}</p> : null}
-                {tie.games.map((item) => <div key={item.id}>
-                  <p className={styles.date}>{new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(sortDate(item))}</p>
-                  <div className={rows.rows} data-detail="compact">
-                    <ScheduleRow item={item} event={itemEvent(item)} keyboard={false} detail="compact" showsCompetition={false} onHover={() => {}} />
-                  </div>
-                </div>)}
-              </div>)}
-          </Section> : null}
+          {league ? (
+            <IconButton
+              icon={following ? "star" : "starOutline"}
+              label={following ? `Unfollow ${league.name}` : `Follow ${league.name}`}
+              active={following}
+              className={following ? styles.following : undefined}
+              onClick={() => settings.setEnabled(league.id, !following)}
+            />
+          ) : null}
+          <IconButton
+            icon="refresh"
+            label="Refresh"
+            turns={turns}
+            onClick={() => {
+              setTurns((n) => n + 1);
+              void query.refetch();
+            }}
+          />
         </>
-      ) : load.failed ? <ErrorState subject="Competition" retrying={load.retrying} onRetry={() => void query.refetch()} /> : <SkeletonTable rows={8} />}
+      }
+      footer={load.stale ? <StaleNote updated={load.updated} subject="competition" /> : null}
+    >
+      {(layout) =>
+        data ? (
+          <>
+            <div className={styles.season}>
+              <p className={styles.seasonText}>
+                {`${data.seasonLabel} season`}
+                {data.undrawnFrom ? `. The bracket starts at the ${data.undrawnFrom}, once that's drawn.` : null}
+              </p>
+              {league ? (
+                <SectionLink to={`/sports/competition/${league.id}`} title={`${league.name} overview`}>
+                  Overview
+                </SectionLink>
+              ) : null}
+            </div>
+            {data.bracket ? (
+              <Section title="Bracket" caption="The score in each tie, over both legs or a whole series where there's more than one game. Lines carry each winner to the next round.">
+                <BracketView bracket={data.bracket} ring={ring} />
+              </Section>
+            ) : null}
+            {stage ? (
+              <section className={styles.stage} aria-label={stage.name}>
+                <PeriodPicker
+                  noun="round"
+                  title={stage.name}
+                  detail={stageDates(stage)}
+                  sections={[{ title: "", options: stages.map((s) => ({ id: s.id, title: s.name, detail: stageDates(s) ?? "" })) }]}
+                  selected={stage.id}
+                  previousEnabled={index > 0}
+                  nextEnabled={index < stages.length - 1}
+                  onSelect={setSelected}
+                  onPrevious={() => step(-1)}
+                  onNext={() => step(1)}
+                />
+                <StageMatches stage={stage} detail={ROW_DETAIL[layout.page]} />
+              </section>
+            ) : null}
+          </>
+        ) : load.failed ? (
+          <ErrorState subject="Competition" retriesAutomatically retrying={load.retrying} onRetry={() => void query.refetch()} />
+        ) : (
+          <div className={styles.loading}>
+            <AgendaSkeleton days={2} rows={4} />
+          </div>
+        )
+      }
     </TablePage>
   );
 }
+
+/** What a row has room for, from the page's width (`rowDetail`'s thresholds, 380 and 460pt). */
+const ROW_DETAIL: Readonly<Record<PageLayout["page"], RowDetail>> = { compact: "compact", medium: "records", large: "lane", xlarge: "lane" };
+
+/** "Sep 8 – Jan 27": the days a round's matches are played on. */
+function stageDates(stage: CompetitionStage): string | null {
+  const first = stage.games[0], last = stage.games.at(-1);
+  return first && last ? dayRangeLabel(first.day, last.day) : null;
+}
+
+/** The round's matches under their days, soonest first (they come sorted). */
+function StageMatches({ stage, detail }: { stage: CompetitionStage; detail: RowDetail }) {
+  const days = useMemo(() => {
+    const byDay = new Map<string, { day: DayKey; items: ScheduleItem[] }>();
+    for (const item of stage.games) {
+      const id = dayID(item.day);
+      const entry = byDay.get(id);
+      if (entry) entry.items.push(item);
+      else byDay.set(id, { day: item.day, items: [item] });
+    }
+    return [...byDay.values()];
+  }, [stage]);
+  const today = dayKeyOf(Date.now());
+  if (days.length === 0) return <EmptyState icon="trophy" title="Not Drawn Yet" message={`${stage.name} fixtures appear once the draw is made.`} />;
+  return days.map(({ day, items }) => (
+    <div key={dayID(day)}>
+      <DayHeader day={day} today={today} />
+      <div className={rows.rows} data-detail={detail}>
+        {items.map((item) => (
+          <ScheduleRow key={item.id} item={item} event={itemEvent(item)} keyboard={false} detail={detail} showsCompetition={false} onHover={ignore} />
+        ))}
+      </div>
+    </div>
+  ));
+}
+
+const ignore = () => {};
