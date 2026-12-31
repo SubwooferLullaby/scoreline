@@ -198,7 +198,7 @@
 .flag {
   width: calc(16 * var(--pt));
   text-align: center;
-  font-size: calc(13 * var(--pt));
+  font-size: var(--text-body);
   line-height: 1;
 }
 

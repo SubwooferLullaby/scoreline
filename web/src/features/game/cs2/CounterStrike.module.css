@@ -29,7 +29,7 @@
 }
 
 .mapName {
-  font-size: calc(12.5 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -57,7 +57,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: calc(5 * var(--pt));
-  font-size: calc(12.5 * var(--pt));
+  font-size: var(--text-dense);
   font-variant-numeric: tabular-nums;
 }
 
@@ -144,7 +144,7 @@
 
 .blockTitle,
 .streak {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   color: var(--label-secondary);
   white-space: nowrap;
@@ -165,7 +165,7 @@
 .chip {
   padding: calc(1 * var(--pt)) calc(5 * var(--pt));
   border-radius: 999px;
-  font-size: calc(8.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -183,7 +183,7 @@
 
 .halfScore {
   display: inline-block;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -200,7 +200,7 @@
   width: calc(28 * var(--pt));
   margin-right: calc(4 * var(--pt));
   text-align: right;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
   white-space: nowrap;
@@ -432,7 +432,7 @@
   padding: 0 calc(6 * var(--pt));
   border-radius: var(--radius-row);
   color: var(--label);
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   transition: background-color var(--dur-fade) var(--ease-out);
 }
 
@@ -581,7 +581,7 @@
 .flag {
   flex: none;
   width: calc(16 * var(--pt));
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   text-align: center;
   line-height: 1;
 }
@@ -593,7 +593,7 @@
 }
 
 .nickname {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -601,7 +601,7 @@
 }
 
 .realName {
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   color: var(--label-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -618,7 +618,7 @@
 }
 
 .coachLabel {
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;

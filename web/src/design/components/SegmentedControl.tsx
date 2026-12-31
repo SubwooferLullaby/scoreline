@@ -79,7 +79,7 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
           onClick={() => choose(i, false)}
         >
           {option.icon ? <Icon name={option.icon} size={11} /> : null}
-          {iconsOnly ? null : option.label}
+          {iconsOnly ? null : <span className={styles.label}>{option.label}</span>}
         </button>
       ))}
     </div>

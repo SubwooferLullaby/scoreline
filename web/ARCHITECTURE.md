@@ -424,7 +424,7 @@ import { TeamLink, PlayerLink, teamRefFrom, espnPlayerRef, LinkOrigin } from "..
 
 Read `src/design/tokens.css` first.
 
-**Units.** `--pt` is one Mac point. The root font size is the Mac's 13pt body (81.25% of the browser default, so it respects the user's text size). On touch screens the root is 15px and the whole layout scales with it. Write every length in Mac points, so a Swift layout ports number for number: `padding: calc(7 * var(--pt)) calc(8 * var(--pt))`. Container queries can't use `--pt`: use `rem` there, where 1rem is 13pt.
+**Units.** `--pt` is one Mac point. The root font size is the Mac's 13pt body (87.5% of the browser default, so it respects the user's text size). On touch screens the root is 15px and the whole layout scales with it. Write every length in Mac points, so a Swift layout ports number for number: `padding: calc(7 * var(--pt)) calc(8 * var(--pt))`. Container queries can't use `--pt`: use `rem` there, where 1rem is 13pt.
 
 **Color.** Every color is defined once with `light-dark()`. The theme is just `color-scheme`: the system's by default, or Settings → Appearance, which sets `data-theme` on `<html>`; index.html applies it before first paint. The tokens:
 
@@ -436,7 +436,7 @@ Read `src/design/tokens.css` first.
 
 Text tokens clear 4.5:1 on the page, the glass and a pressed row, in both themes; `test/unit/contrast.test.ts` reads tokens.css to check it. Increase Contrast (`prefers-contrast: more`) strengthens edges and secondary ink. Reduce Transparency turns glass solid.
 
-**Type.** System fonts throughout: SF on Apple devices, the system face elsewhere. `--font-rounded` (SF Rounded where available) is for scores and countdowns. Sizes follow the Mac: `--text-body` 13, `--text-callout` 11.5, `--text-status` 11, `--text-caption` 10.5, `--text-small` 10, plus the score sizes. Numbers are tabular wherever they line up. Section titles are small caps drawn by CSS (`text-transform`, `--tracking-caps`), so screen readers read them as written.
+**Type.** System fonts throughout: SF on Apple devices, the system face elsewhere. `--font-rounded` (SF Rounded where available) is for scores and countdowns. Sizes follow the Mac: `--text-title` 20, `--text-headline` 17, `--text-body` 13, `--text-dense` 12, `--text-callout` 11.5, `--text-status` 11, `--text-caption` 10.5, `--text-small` 10, `--text-micro` 9.5, plus the score sizes. Use the tokens, never a size of your own; nothing people read is smaller than `--text-micro` (over 10px on every screen). Numbers are tabular wherever they line up. Section titles are small caps drawn by CSS (`text-transform`, `--tracking-caps`), so screen readers read them as written.
 
 **Glass** is only for the floating layer: the sidebar, header controls, chips and the hero card. Never put glass on glass. Content sits on plain surfaces (`--fill-surface`).
 

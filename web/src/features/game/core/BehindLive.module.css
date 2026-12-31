@@ -44,14 +44,14 @@
 }
 
 .text {
-  font-size: calc(10.5 * var(--pt));
+  font-size: var(--text-caption);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--label);
 }
 
 .note {
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   color: var(--label-secondary);
 }
 

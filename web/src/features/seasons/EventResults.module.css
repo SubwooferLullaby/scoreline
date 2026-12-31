@@ -111,7 +111,7 @@
 .columns {
   display: flex;
   margin-left: auto;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -175,7 +175,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -224,7 +224,7 @@
 
 .yoursBelow {
   padding: calc(5 * var(--pt)) 0;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
   white-space: nowrap;

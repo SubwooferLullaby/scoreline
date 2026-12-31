@@ -94,7 +94,7 @@
 .name {
   flex: 1;
   min-width: 0;
-  font-size: calc(12.5 * var(--pt));
+  font-size: var(--text-dense);
   color: var(--label);
   white-space: nowrap;
   overflow: hidden;
@@ -152,7 +152,7 @@
   border-radius: 999px;
   background: var(--accent);
   color: #fff;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 600;
 }
 

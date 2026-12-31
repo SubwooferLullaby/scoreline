@@ -34,7 +34,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
@@ -226,7 +226,7 @@
 }
 
 .extraTitle {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   color: var(--label-secondary);
 }
@@ -248,7 +248,7 @@
 }
 
 .ladderHead {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   color: var(--label-secondary);
 }
@@ -281,7 +281,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(11.5 * var(--pt));
+  font-size: var(--text-callout);
 }
 
 .ladderName[data-mine="true"] {
@@ -336,7 +336,7 @@
 }
 
 .record {
-  font-size: calc(11 * var(--pt));
+  font-size: var(--text-status);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

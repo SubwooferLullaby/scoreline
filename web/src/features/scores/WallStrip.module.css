@@ -42,7 +42,7 @@
 }
 
 .height[data-top="true"] {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.03em;
 }

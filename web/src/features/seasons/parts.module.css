@@ -13,7 +13,7 @@
   border-radius: 999px;
   /* Light enough under 9pt secondary ink to read at 4.5:1. */
   background: var(--fill-hover);
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -22,7 +22,7 @@
 }
 
 .subLabel {
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;

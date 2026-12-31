@@ -111,7 +111,7 @@
 
 .countLabel {
   width: calc(10 * var(--pt));
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -154,7 +154,7 @@
   align-items: center;
   gap: calc(4 * var(--pt));
   height: calc(12 * var(--pt));
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   color: var(--label-secondary);
   white-space: nowrap;
 }
@@ -169,7 +169,7 @@
 .chip {
   padding: calc(1 * var(--pt)) calc(5 * var(--pt));
   border-radius: 999px;
-  font-size: calc(8.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: light-dark(#a63700, #ffb340);

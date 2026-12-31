@@ -112,7 +112,7 @@
 }
 
 .number {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -231,7 +231,7 @@
 .rowResult {
   flex: none;
   text-align: right;
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   color: var(--label-secondary);
   white-space: nowrap;
 }

@@ -260,7 +260,7 @@ h3.groupLabel {
 .jump {
   padding-top: calc(10 * var(--pt));
   padding-bottom: 0;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .more:active,
@@ -278,7 +278,7 @@ h3.groupLabel {
   align-items: flex-start;
   gap: calc(8 * var(--pt));
   padding: calc(18 * var(--pt)) var(--gutter);
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   color: var(--label-secondary);
 }
 

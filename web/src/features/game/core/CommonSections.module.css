@@ -46,7 +46,7 @@
 
 .lsHead {
   align-self: start;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   color: var(--label-secondary);
   text-align: right;
@@ -309,7 +309,7 @@
 }
 
 .momentAbbr {
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -425,7 +425,7 @@ a.watchRow:active,
 .seriesTitle {
   flex: 1;
   min-width: 0;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;

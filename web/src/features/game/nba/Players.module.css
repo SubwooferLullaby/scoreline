@@ -17,7 +17,7 @@
 
 .category {
   text-align: center;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--label-secondary);
@@ -109,7 +109,7 @@
 }
 
 .leaderDetail {
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
   white-space: nowrap;
@@ -190,7 +190,7 @@
 
 .header {
   padding-bottom: calc(3 * var(--pt));
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -254,7 +254,7 @@
 
 .bench {
   padding: calc(7 * var(--pt)) 0 calc(2 * var(--pt));
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -343,7 +343,7 @@
 }
 
 .injuryName {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

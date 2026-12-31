@@ -28,7 +28,7 @@
 }
 
 .tick {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
@@ -208,7 +208,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(1 * var(--pt));
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -254,7 +254,7 @@
 }
 
 .tipName {
-  font-size: calc(11.5 * var(--pt));
+  font-size: var(--text-callout);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -269,7 +269,7 @@
 
 .tipHeight {
   font-family: var(--font-rounded);
-  font-size: calc(17 * var(--pt));
+  font-size: var(--text-headline);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -281,7 +281,7 @@
   height: calc(16 * var(--pt));
   padding: 0 calc(6 * var(--pt));
   border-radius: 999px;
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   font-weight: 600;
   white-space: nowrap;
   color: var(--accent-text);
@@ -312,7 +312,7 @@
 }
 
 .toGo {
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   color: var(--label-secondary);
   white-space: nowrap;
 }
@@ -349,7 +349,7 @@
   position: absolute;
   left: calc(22.5 * var(--pt));
   top: calc(-4 * var(--pt));
-  font-size: calc(11 * var(--pt));
+  font-size: var(--text-status);
   line-height: 1;
   transform-origin: left center;
   animation:
@@ -461,7 +461,7 @@
 }
 
 .legendNote {
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   color: var(--label-secondary);
 }
 
@@ -556,7 +556,7 @@
 }
 
 .laneValue[data-top="true"] {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -581,13 +581,13 @@
 }
 
 .laneFlag {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   line-height: 1.1;
 }
 
 .laneSurname {
   max-width: 100%;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   font-stretch: condensed;
   letter-spacing: -0.02em;
@@ -598,7 +598,7 @@
 }
 
 .planted {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   animation: chip-in var(--dur-quick) var(--ease-out) both;
 }
 
@@ -683,7 +683,7 @@
   flex: none;
   width: calc(18 * var(--pt));
   text-align: center;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   line-height: 1;
 }
 
@@ -799,7 +799,7 @@
 
 .tries {
   height: calc(10 * var(--pt));
-  font-size: calc(8.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
@@ -866,13 +866,13 @@
   flex: none;
   width: calc(18 * var(--pt));
   text-align: center;
-  font-size: calc(13 * var(--pt));
+  font-size: var(--text-body);
   line-height: 1;
 }
 
 .rankName {
   min-width: 0;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -895,7 +895,7 @@
   align-items: center;
   gap: calc(6 * var(--pt));
   padding: calc(3 * var(--pt)) calc(6 * var(--pt));
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -922,7 +922,7 @@
   min-height: calc(28 * var(--pt));
   padding: 0 calc(6 * var(--pt));
   border-radius: var(--radius-row);
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   color: var(--label);
   transition: background-color var(--dur-fade) var(--ease-out);
 }
@@ -1004,7 +1004,7 @@
 
 .dockName {
   min-width: 0;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1018,7 +1018,7 @@
 }
 
 .dockBoulder {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -1032,7 +1032,7 @@
 .dockPlace {
   padding: calc(1.5 * var(--pt)) calc(6 * var(--pt));
   border-radius: 999px;
-  font-size: calc(10.5 * var(--pt));
+  font-size: var(--text-caption);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));

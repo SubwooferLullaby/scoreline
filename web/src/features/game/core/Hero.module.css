@@ -304,7 +304,7 @@
   display: flex;
   align-items: center;
   gap: calc(4 * var(--pt));
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   color: var(--label-secondary);
 }
 
@@ -455,7 +455,7 @@
 .chip {
   padding: calc(1.5 * var(--pt)) calc(5 * var(--pt));
   border-radius: 999px;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: light-dark(#a63700, #ffb340);

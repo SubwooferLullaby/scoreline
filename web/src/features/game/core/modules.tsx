@@ -8,7 +8,8 @@
  * per page and module ("nba.liveView"), never per game.
  *
  * The header (ModuleHeader): pointing lifts it (a 6% wash, at once; it fades
- * out over 0.15 s) and shows the chevron at its trailing edge; folded, the
+ * out over 0.15 s) and shows the chevron beside its title (the edge is the accessory's, in line with the
+ * content under it); folded, the
  * chevron stays, as the module's state. The wash is drawn under the pointer,
  * never over the click (69745ec). Space or Return toggles, ← folds, → unfolds,
  * ⌥-click folds or unfolds every module on the page; keys never animate.
@@ -149,19 +150,17 @@ const ModuleHeader = memo(function ModuleHeader({ head, chrome }: { head: Sectio
             onKeyDown={onKeyDown}
           >
             {title}
-          </button>
-        )}
-        trailing={
-          <>
-            {!folded && head.trailing ? (
-              <span className={styles.control} data-module-control="">
-                {head.trailing}
-              </span>
-            ) : null}
             <span className={styles.chevron} aria-hidden="true">
               <Icon name="chevronRight" size={9} />
             </span>
-          </>
+          </button>
+        )}
+        trailing={
+          !folded && head.trailing ? (
+            <span className={styles.control} data-module-control="">
+              {head.trailing}
+            </span>
+          ) : null
         }
       >
         {head.title}

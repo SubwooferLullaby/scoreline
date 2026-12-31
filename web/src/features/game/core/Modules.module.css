@@ -70,6 +70,7 @@
 /* Down while open (shown on hover); right while folded (always shown: it's the module's state). */
 .chevron {
   width: calc(12 * var(--pt));
+  margin-inline-start: calc(3 * var(--pt));
   display: inline-flex;
   justify-content: center;
   align-self: center;

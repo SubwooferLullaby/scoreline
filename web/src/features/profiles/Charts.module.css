@@ -98,7 +98,7 @@
 .ticks span {
   position: absolute;
   top: calc(1 * var(--pt));
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   color: var(--label-secondary);
   white-space: nowrap;
@@ -163,7 +163,7 @@
   height: calc(18 * var(--pt));
   border-radius: calc(4 * var(--pt));
   background: var(--viz-track);
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label);
 }
@@ -201,7 +201,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(4 * var(--pt));
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
 }
 
 .legendItem .dot,

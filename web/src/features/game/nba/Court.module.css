@@ -319,7 +319,7 @@
 }
 
 .summary {
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
   white-space: nowrap;

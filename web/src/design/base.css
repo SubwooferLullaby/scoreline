@@ -10,9 +10,13 @@
   box-sizing: border-box;
 }
 
-/* 1rem is the Mac's 13pt body, scaled by the user's own text size. */
+/*
+ * 1rem is the Mac's 13pt body, drawn a step up for a browser window (14px at
+ * the default text size): a page is read from farther away than a menu bar
+ * panel, and it has the room. It follows the user's own text size.
+ */
 html {
-  font-size: 81.25%;
+  font-size: 87.5%;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -74,6 +78,17 @@ button {
   cursor: default;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* A tap is a tap: no wait for a second one that would zoom. Pinch still does. */
+a,
+button,
+input,
+select,
+label,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 a {

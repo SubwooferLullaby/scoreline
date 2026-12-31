@@ -116,7 +116,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12.5 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 500;
 }
 

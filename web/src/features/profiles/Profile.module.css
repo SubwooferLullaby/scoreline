@@ -173,7 +173,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12.5 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 600;
 }
 
@@ -206,7 +206,7 @@
 }
 
 .dockLabel {
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--label-secondary);
@@ -275,7 +275,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(17 * var(--pt));
+  font-size: var(--text-headline);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -291,7 +291,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
 }
@@ -372,7 +372,7 @@
 }
 
 .liveScore {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -473,7 +473,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -483,7 +483,7 @@
 .columnLabel {
   flex: none;
   text-align: right;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -572,7 +572,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-rounded);
-  font-size: calc(20 * var(--pt));
+  font-size: var(--text-title);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -583,7 +583,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--label-secondary);
@@ -593,7 +593,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
 }
@@ -716,7 +716,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12.5 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 500;
 }
 
@@ -765,7 +765,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12.5 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 500;
 }
 
@@ -801,7 +801,7 @@
   min-width: 0;
   height: calc(19 * var(--pt));
   overflow: hidden;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   line-height: calc(19 * var(--pt));
 }
 
@@ -851,7 +851,7 @@
 }
 
 .leaderLabel {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--label-secondary);
@@ -859,7 +859,7 @@
 
 .leaderValue {
   font-family: var(--font-rounded);
-  font-size: calc(17 * var(--pt));
+  font-size: var(--text-headline);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -886,7 +886,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .injuryPosition {
@@ -940,7 +940,7 @@
   align-items: center;
   gap: calc(8 * var(--pt));
   min-width: 0;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .titleIcon {
@@ -973,7 +973,7 @@
   display: flex;
   gap: calc(6 * var(--pt));
   padding: calc(10 * var(--pt)) 0 calc(2 * var(--pt));
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -1011,7 +1011,7 @@
   display: flex;
   gap: calc(6 * var(--pt));
   padding-bottom: calc(3 * var(--pt));
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -1053,7 +1053,7 @@
 
 .aboutLabel {
   padding-top: calc(1.5 * var(--pt));
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -1062,7 +1062,7 @@
 
 .aboutValue {
   margin: 0;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   text-wrap: pretty;
 }
 
@@ -1087,7 +1087,7 @@
 }
 
 .noteHeadline {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 500;
   text-wrap: pretty;
 }
@@ -1147,7 +1147,7 @@
 .podiumName {
   flex: 1;
   min-width: 0;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .medal {
@@ -1206,7 +1206,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .climbDiscipline {

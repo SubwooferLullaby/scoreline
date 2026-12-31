@@ -80,10 +80,15 @@
   transition: opacity var(--dur-fade) var(--ease-out);
 }
 
-.heading:hover .sectionMenu,
 .sectionMenu:focus-within,
 .sectionMenu:has([aria-expanded="true"]) {
   opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .heading:hover .sectionMenu {
+    opacity: 1;
+  }
 }
 
 @media (pointer: coarse) {

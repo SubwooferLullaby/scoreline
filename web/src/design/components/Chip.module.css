@@ -49,7 +49,7 @@
 .state {
   height: calc(16 * var(--pt));
   padding: 0 calc(6 * var(--pt));
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;

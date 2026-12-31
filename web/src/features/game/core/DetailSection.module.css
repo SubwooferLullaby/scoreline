@@ -23,7 +23,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(4 * var(--pt));
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   color: var(--label-secondary);
   white-space: nowrap;
 }

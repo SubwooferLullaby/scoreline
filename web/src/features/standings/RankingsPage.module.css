@@ -47,7 +47,7 @@
   flex: none;
   width: calc(20 * var(--pt));
   text-align: right;
-  font-size: calc(11 * var(--pt));
+  font-size: var(--text-status);
   font-weight: 600;
 }
 
@@ -62,7 +62,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(2 * var(--pt));
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
 }
 
@@ -75,7 +75,7 @@
 }
 
 .new {
-  font-size: calc(8.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.03em;
   color: var(--accent-text);
@@ -91,7 +91,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .name[data-mine="true"] {

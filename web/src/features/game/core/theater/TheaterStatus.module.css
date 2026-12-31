@@ -87,9 +87,14 @@
   transition: opacity 0.15s ease;
 }
 
-:hover > .flip,
 .flip:focus-visible {
   opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :hover > .flip {
+    opacity: 1;
+  }
 }
 
 @media (hover: none) {

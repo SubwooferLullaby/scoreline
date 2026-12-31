@@ -183,7 +183,7 @@
 }
 
 .roundName {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .roundDone {
@@ -300,7 +300,7 @@
   align-items: center;
   gap: calc(6 * var(--pt));
   min-width: 0;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .medal {
@@ -315,7 +315,7 @@
 }
 
 .athleteFlag {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   text-align: center;
 }
 

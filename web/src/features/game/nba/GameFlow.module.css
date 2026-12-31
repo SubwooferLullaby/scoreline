@@ -38,7 +38,7 @@
   width: calc(28 * var(--pt));
   translate: 0 -50%;
   text-align: center;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
   pointer-events: none;
@@ -48,7 +48,7 @@
   position: absolute;
   right: 0;
   translate: 0 -50%;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
@@ -60,7 +60,7 @@
   position: absolute;
   top: calc(var(--plot) + 3 * var(--pt));
   translate: -50% 0;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   color: var(--label-secondary);
   white-space: nowrap;
@@ -93,7 +93,7 @@
 /* The run's name at the band's end, on the edge away from the line. */
 .runLabel {
   position: absolute;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
@@ -155,7 +155,7 @@
 }
 
 .summary {
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
   white-space: nowrap;

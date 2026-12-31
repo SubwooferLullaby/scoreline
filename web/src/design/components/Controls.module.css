@@ -19,6 +19,27 @@
     background-color var(--dur-fade) var(--ease-out);
 }
 
+/* Touch: 44px to hit, 28pt to look at. */
+@media (pointer: coarse) {
+  .iconButton,
+  .back,
+  .button {
+    position: relative;
+  }
+
+  .iconButton::after,
+  .back::after,
+  .button::after {
+    content: "";
+    position: absolute;
+    inset: calc(-6 * var(--pt)) calc(-3 * var(--pt));
+  }
+
+  .button::after {
+    inset-block: calc(-8 * var(--pt));
+  }
+}
+
 .iconButton[aria-pressed="true"] {
   color: var(--accent);
 }
@@ -31,7 +52,7 @@
 }
 
 .iconButton:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
 }
 
 /* One turn of the arrow per click (Refresh): never a continuous spin. */
@@ -103,7 +124,10 @@
   box-shadow:
     0 calc(0.5 * var(--pt)) calc(1.5 * var(--pt)) light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.4)),
     inset 0 0 0 calc(0.5 * var(--pt)) var(--stroke-hairline);
-  transition: transform var(--dur-press) var(--ease-out);
+  white-space: nowrap;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    filter var(--dur-fade) ease;
 }
 
 .button:active {

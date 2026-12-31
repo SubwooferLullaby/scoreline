@@ -83,7 +83,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(3 * var(--pt));
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -103,7 +103,7 @@
   display: flex;
   align-items: center;
   gap: calc(6 * var(--pt));
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
@@ -342,7 +342,7 @@
   display: flex;
   align-items: baseline;
   gap: calc(6 * var(--pt));
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -362,7 +362,7 @@
   display: flex;
   align-items: center;
   gap: calc(5 * var(--pt));
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

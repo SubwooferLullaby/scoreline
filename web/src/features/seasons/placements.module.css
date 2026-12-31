@@ -75,7 +75,7 @@
   margin: 0 calc(-6 * var(--pt));
   padding: calc(3 * var(--pt)) calc(6 * var(--pt));
   border-radius: var(--radius-row);
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .row[data-gap="true"] {

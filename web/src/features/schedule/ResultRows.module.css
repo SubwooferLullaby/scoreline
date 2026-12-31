@@ -18,7 +18,7 @@
   height: calc(16 * var(--pt));
   border-radius: calc(4 * var(--pt));
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label);
   transition: transform var(--dur-press) var(--ease-out);
@@ -115,7 +115,7 @@
 }
 
 .formLabel {
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -174,7 +174,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
 }
 
 .outcome {
@@ -249,7 +249,7 @@
   padding: calc(5 * var(--pt)) calc(8 * var(--pt));
   border-radius: var(--radius-row);
   text-align: left;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   white-space: nowrap;
 }
 
@@ -298,7 +298,7 @@
 }
 
 .yourTeamName {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

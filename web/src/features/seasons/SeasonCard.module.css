@@ -233,7 +233,7 @@
 .dockLead {
   flex: none;
   max-width: 100%;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow: hidden;

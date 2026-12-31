@@ -60,7 +60,7 @@
 }
 
 .weekday {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--label-secondary);
 }
@@ -179,7 +179,7 @@
 
 .periodDetail {
   flex: none;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
 }

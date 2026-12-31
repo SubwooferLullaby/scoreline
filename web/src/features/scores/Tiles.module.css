@@ -98,7 +98,7 @@
 }
 
 .league {
-  font-size: calc(9.5 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -171,7 +171,7 @@
   align-items: baseline;
   gap: calc(3 * var(--pt));
   max-width: 100%;
-  font-size: calc(11.5 * var(--pt));
+  font-size: var(--text-callout);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -237,7 +237,7 @@
 }
 
 .smallNames .rank {
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
 }
 
 /* MARK: Scores and times */
@@ -266,7 +266,7 @@
 }
 
 .smallCountdown {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--accent-text);
@@ -346,7 +346,7 @@
 }
 
 .smallTitle {
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;

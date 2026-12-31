@@ -68,7 +68,7 @@
   background: none;
   color: var(--label);
   font: inherit;
-  font-size: calc(17 * var(--pt));
+  font-size: var(--text-headline);
   letter-spacing: -0.01em;
   outline: none;
 }
@@ -114,7 +114,7 @@
   display: none;
   flex: none;
   color: var(--accent-text);
-  font-size: calc(17 * var(--pt));
+  font-size: var(--text-headline);
 }
 
 .esc,

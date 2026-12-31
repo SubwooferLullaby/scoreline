@@ -334,7 +334,7 @@
 
 .latest,
 .summary {
-  font-size: calc(10 * var(--pt));
+  font-size: var(--text-small);
   color: var(--label-secondary);
   white-space: nowrap;
   overflow: hidden;

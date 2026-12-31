@@ -54,13 +54,13 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: calc(12 * var(--pt));
+  font-size: var(--text-dense);
   font-weight: 600;
   color: var(--label-secondary);
 }
 
 .itemValue {
-  font-size: calc(17 * var(--pt));
+  font-size: var(--text-headline);
   font-weight: 600;
   letter-spacing: -0.01em;
   font-variant-numeric: proportional-nums;
@@ -111,7 +111,7 @@
   left: 0;
   translate: 0 -50%;
   text-align: right;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
@@ -122,7 +122,7 @@
 .periodLabel {
   position: absolute;
   translate: -50% -50%;
-  font-size: calc(9 * var(--pt));
+  font-size: var(--text-micro);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--label-secondary);

@@ -1,9 +1,9 @@
 /*
  * Design tokens: the Mac app's metrics, colors, materials and motion as CSS
- * custom properties. Read ARCHITECTURE.md § Design tokens before adding one.
+ * custom properties. Read ARCHITECTURE.md § Design system before adding one.
  *
  * Units. `--pt` is one Mac point: the root font size is the Mac's 13pt body
- * (81.25% of the browser default, so it follows the user's text size), and
+ * (87.5% of the browser default, so it follows the user's text size), and
  * every length is written in Mac points, so a Swift layout ports number for
  * number: `padding: calc(7 * var(--pt)) calc(8 * var(--pt))`. Touch screens
  * get a larger root (15px), and the whole layout scales with it.
@@ -26,11 +26,14 @@
   --text-hero-score: calc(30 * var(--pt)); /* the match hero's score */
   --text-tile-score: calc(28 * var(--pt)); /* a large tile's score */
   --text-title: calc(20 * var(--pt)); /* a field event's hero title */
+  --text-headline: calc(17 * var(--pt)); /* a big number or name inside a section */
   --text-body: calc(13 * var(--pt)); /* names, rows, page titles */
+  --text-dense: calc(12 * var(--pt)); /* names in a table, a chart's lead line */
   --text-callout: calc(11.5 * var(--pt)); /* summaries, empty-state messages */
   --text-status: calc(11 * var(--pt)); /* the status column, footers */
   --text-caption: calc(10.5 * var(--pt)); /* context lines, section titles */
   --text-small: calc(10 * var(--pt)); /* a status's second line */
+  --text-micro: calc(9.5 * var(--pt)); /* the floor: axis labels, table heads, marks. Nothing people read is smaller */
   --tracking-caps: 0.05em; /* small caps titles (0.5pt at 10.5pt) */
 
   /* MARK: Ink */
