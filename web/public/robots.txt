@@ -9,3 +9,5 @@ Allow: /og.png
 Allow: /landing/
 Allow: /icon-64.png
 Disallow: /
+
+Sitemap: https://scoreline.fyi/sitemap.xml
