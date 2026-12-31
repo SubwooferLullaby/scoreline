@@ -260,13 +260,7 @@ export default function SearchPalette() {
           <kbd className={styles.esc}>esc</kbd>
         </div>
         {parent ? null : (
-          <div className={styles.scopes} role="tablist" aria-label="Show">
-            {SCOPES.map((s) => (
-              <button key={s.value} type="button" role="tab" aria-selected={scope === s.value} className={styles.scope} onMouseDown={(e) => e.preventDefault()} onClick={() => setScope(s.value)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <Scopes scope={scope} onChange={setScope} />
         )}
         <div ref={list} className={styles.results} id={listID} role="listbox" aria-label="Results">
           {groups.map((g, gi) => {
@@ -561,6 +555,38 @@ function gameLine(event: ScoreEvent): string {
   }
   const score = `${top.abbreviation} ${top.score ?? "–"} – ${bottom.score ?? "–"} ${bottom.abbreviation}`;
   return event.state === "live" ? `${score}${event.detail ? ` · ${event.detail}` : ""}` : `${event.detail ?? "Final"} · ${score}`;
+}
+
+/** The filters: one row that scrolls where it doesn't fit, faded at an edge with more past it. */
+function Scopes({ scope, onChange }: { readonly scope: Scope; readonly onChange: (scope: Scope) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current!;
+    const mark = () => {
+      el.dataset.before = String(el.scrollLeft > 1);
+      el.dataset.after = String(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
+    };
+    mark();
+    el.addEventListener("scroll", mark, { passive: true });
+    const sizes = new ResizeObserver(mark);
+    sizes.observe(el);
+    return () => {
+      el.removeEventListener("scroll", mark);
+      sizes.disconnect();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    row.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [scope]);
+  return (
+    <div ref={row} className={styles.scopes} role="tablist" aria-label="Show">
+      {SCOPES.map((s) => (
+        <button key={s.value} type="button" role="tab" aria-selected={scope === s.value} className={styles.scope} onMouseDown={(e) => e.preventDefault()} onClick={() => onChange(s.value)}>
+          {s.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function NoResults({ query, scope, indexing, onAll, parent }: { readonly query: string; readonly scope: Scope; readonly indexing: boolean; readonly onAll: () => void; readonly parent: SearchDoc | null }) {

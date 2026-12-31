@@ -24,6 +24,9 @@ const field = (page: Page) => palette(page).getByRole("combobox");
 const active = (page: Page) => palette(page).locator('[role="option"][aria-selected="true"]');
 
 async function axe(page: Page): Promise<string[]> {
+  // Photos finish fading in first: initials halfway out have no contrast to judge.
+  const fading = () => document.querySelector('[role="dialog"]')!.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition && a.playState === "running").length;
+  await expect.poll(() => page.evaluate(fading)).toBe(0);
   const result = await new AxeBuilder({ page })
     .include('[role="dialog"]')
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"])
@@ -97,6 +100,7 @@ for (const size of SIZES) {
         const lebron = palette(page).getByRole("option", { name: /^LeBron James/ });
         await expect(lebron).toBeVisible({ timeout: 20_000 });
         await page.screenshot({ path: join(OUT, `search-lebron-${size.name}-${scheme}.png`) });
+        await expect(lebron.locator("[data-loaded]")).toHaveAttribute("data-loaded", "true", { timeout: 15_000 });
         expect(await axe(page), "axe with results").toEqual([]);
         if (size.mobile) await lebron.tap();
         else await lebron.click();

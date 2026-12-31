@@ -67,7 +67,7 @@ for (const size of [{ width: 390, height: 844, colorScheme: "dark" as const }, {
 
       fail = true;
       await page.locator("main").getByRole("button", { name: "Refresh", exact: true }).click();
-      await expect(page.getByText(/Can't connect/)).toBeVisible();
+      await expect(page.getByText(/^Source isn't answering · Updated /)).toBeVisible();
       await expect(page.getByRole("heading", { name: "Bracket", exact: true })).toBeVisible();
       expect(errors).toEqual([]);
     });

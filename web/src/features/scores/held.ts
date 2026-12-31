@@ -8,6 +8,11 @@
  * a row too many) is given back once, when every league has answered, or
  * HOLD_LIMIT after the first did if one hangs.
  *
+ * A device with nothing remembered can only guess at the rows, so games
+ * arriving in a guess would push the rest about. There the whole list stays
+ * placeholders for a moment (FIRST_HOLD_LIMIT at most) and is swapped for
+ * the real one once; a league later than that joins at the end.
+ *
  * Tiles are held the same way, a tier at a time.
  *
  * It's this browser's memory of a layout, not a setting: league IDs and row
@@ -38,6 +43,8 @@ export interface HeldSection extends Section {
 
 /** The longest places are held after the first answer (ms): past it, a late league just arrives. */
 export const HOLD_LIMIT = 4000;
+/** The same with nothing remembered, where games that have arrived wait too. */
+export const FIRST_HOLD_LIMIT = 1200;
 
 /** A league never seen here: a couple of rows. */
 const FIRST_ROWS = 2;
@@ -56,6 +63,7 @@ type Prefs = Pick<Settings, "enabledLeagues" | "followed" | "editions" | "liveFi
 /** The sections to draw: as they are once settled; until then, each with its place held. */
 export function holdSections(sections: readonly Section[], prefs: Prefs, shape: ListShape | null, settled: boolean): HeldSection[] {
   if (settled) return sections.map((s) => ({ ...s, held: [], pending: false }));
+  if (!shape) sections = [];
   const listed = [...new Set([MY_TEAMS, ...prefs.enabledLeagues, ...prefs.editions.map((e) => e.source)])];
   // Live leagues first is an order only the answers know: last time's holds until they're all in.
   const last = shape?.sections.map((s) => s.id).filter((id) => listed.includes(id)) ?? [];
@@ -69,6 +77,11 @@ export function holdSections(sections: readonly Section[], prefs: Prefs, shape: 
     if (!league && id !== MY_TEAMS) return [];
     return [{ id, title: league?.name ?? "My Teams", sport: league?.sport ?? null, events: [], failed: false, liveCount: 0, held: rows, pending: true }];
   });
+}
+
+/** Leagues that missed the first visit's swap go last, so they push nothing already being read. */
+export function lateLast<T extends { readonly id: string }>(sections: readonly T[], late: ReadonlySet<string>): readonly T[] {
+  return late.size === 0 ? sections : [...sections.filter((s) => !late.has(s.id)), ...sections.filter((s) => late.has(s.id))];
 }
 
 function heldRows(id: string, prefs: Prefs, shape: ListShape | null): readonly RowShape[] {
