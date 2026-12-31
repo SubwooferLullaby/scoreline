@@ -722,6 +722,13 @@ export class PlanChain<Clip extends TheaterClip> {
     return this._plans.length === 0;
   }
 
+  /** A chain of plans already made, in order (an instant replay's: instantReplay.ts). */
+  static of<Clip extends TheaterClip>(plans: readonly BakedPlan<Clip>[]): PlanChain<Clip> {
+    const c = new PlanChain<Clip>();
+    c._plans = plans;
+    return c;
+  }
+
   /** A copy (Swift's value semantics: a request reads the chain as it was). */
   copy(): PlanChain<Clip> {
     const c = new PlanChain<Clip>();
@@ -779,6 +786,25 @@ export class PlanChain<Clip extends TheaterClip> {
     if (!plan) return p + lead;
     const k = Math.ceil((p + lead - plan.start) * TheaterTiming.rate);
     return plan.start + Math.max(k, 0) / TheaterTiming.rate;
+  }
+
+  /** The ball at t: loose where it is, else at its holder's chest; null: out of sight. */
+  ball(t: PTime): FieldPoint | null {
+    const baked = this.plan(t);
+    const span = baked && TheaterBake.ballSpan(baked.ball, t);
+    if (!span) return null;
+    if (span.kind === "flight") return span.flight.point(t);
+    let holder: ActorID;
+    if (span.kind === "held") holder = span.actor;
+    else {
+      const p = baked.plan.placements[span.placement]!;
+      const b = p.clip.ball(Math.min(Math.max(p.time(t), 0), p.clip.length));
+      if (!b) return null;
+      if (b.kind === "free") return b.at;
+      holder = p.cast[b.figure]!;
+    }
+    const at = baked.track(holder)?.position(t);
+    return at ? { x: at.x, y: at.y, z: 4.4 } : null;
   }
 
   /** The world exactly at t (the splice source). */

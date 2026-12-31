@@ -21,6 +21,8 @@ import type { TeamPalette } from "../../../../data/teamColors";
 import { gridFacts, GridSport } from "../../../../data/theater/footballClips";
 import { FootballStatus, type StatusNames, type StatusTag } from "../../../../data/theater/footballIdle";
 import { footballCast } from "../../../../data/theater/footballTheater";
+import { sampleView } from "../../../../data/theater/instantReplay";
+import { GRID_REPLAYS } from "../../../../data/theater/instantReplayRules";
 import { TheaterDirector } from "../../../../data/theater/theaterDirector";
 import { theaterLabels, type HitFigure, type TheaterPerson } from "../../../../data/theater/theaterNames";
 import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
@@ -63,6 +65,8 @@ export interface FootballDirectedProps {
 }
 
 const NO_STATUS: StatusTag = { tag: null, tint: null };
+/** An instant replay's: the play without its type. */
+const NO_LABELS: Labels = { stamp: null, banner: null, declined: null };
 
 export default function FootballDirected({ source, cues: givenCues = null, teams, kits, palette, topName, bottomName, names, situation, eventId, people = NO_PEOPLE, heard: givenHeard = null, holding = null }: FootballDirectedProps) {
   const cues = useCues(givenCues);
@@ -74,7 +78,7 @@ export default function FootballDirected({ source, cues: givenCues = null, teams
   useSlideDirected("field", cues);
   const scheme = useColorScheme();
   const reduceMotion = useReducedMotion();
-  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director);
+  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director, GRID_REPLAYS);
   const [status, report] = useSaid(NO_STATUS, tagKey);
 
   const dressed = useMemo(
@@ -118,9 +122,9 @@ export default function FootballDirected({ source, cues: givenCues = null, teams
       }
       return holding ? { tag: holding, tint: null } : said;
     };
-    stage.current?.update((ctx, size: Size, pt, _wall, T) => {
-      const chain = director.chain;
-      chain.sample(T, scratch);
+    stage.current?.update((ctx, size: Size, pt, view, T, primary = true) => {
+      const { chain } = view;
+      sampleView(view, T, scratch);
       const drawn = gridFrame(chain, scratch, size);
       if (!drawn) return;
       const { clip, t, world } = drawn;
@@ -128,6 +132,12 @@ export default function FootballDirected({ source, cues: givenCues = null, teams
       const teamsNow = teamsBy[clip.offense];
       const zones = zonesBy[clip.offense];
       const f = new GridProjection(size, world.camera, world.yaw);
+      if (view.replay) {
+        drawGridiron(ctx, f, ink, zones.near, zones.far);
+        drawFootballFrame(ctx, f, { script, t, teams: teamsNow, ink, labels: NO_LABELS, tags: null, world });
+        if (primary) report({ tag: view.replay.words, tint: null });
+        return;
+      }
       const status = statusOf(drawn);
       // The names: the clip in charge's cast, as the engine's men play it.
       const baked = chain.plans[scratch.plan]!;
@@ -148,7 +158,7 @@ export default function FootballDirected({ source, cues: givenCues = null, teams
       }
       drawGridiron(ctx, f, ink, zones.near, zones.far);
       drawFootballFrame(ctx, f, { script, t, teams: teamsNow, ink, labels: labels.value, tags, world });
-      report(status);
+      if (primary) report(status);
     }, reduceMotion);
   }, [director, stage, report, scratch, shown, teamsBy, zonesBy, ink, statusNames, flipped, people, tagLabels, nameTags, heard, holding, downDistance, topTimeouts, bottomTimeouts, reduceMotion]);
 

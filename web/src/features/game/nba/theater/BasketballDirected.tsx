@@ -23,6 +23,8 @@ import { basketballCast, BasketballCelebration, type BasketballBurst } from "../
 import { TheaterDirector } from "../../../../data/theater/theaterDirector";
 import { theaterLabels, type HitFigure, type TheaterPerson } from "../../../../data/theater/theaterNames";
 import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
+import { sampleView } from "../../../../data/theater/instantReplay";
+import { HOOPS_REPLAYS } from "../../../../data/theater/instantReplayRules";
 import { inCharge } from "../../../../data/theater/theaterPlanChain";
 import type { BroadcastTheaterSource } from "../../../../data/theater/theaterSource";
 import type { TheaterCues } from "../../../../data/theater/theaterView";
@@ -59,6 +61,8 @@ export interface BasketballDirectedProps {
   readonly holding?: string | null;
 }
 
+/** An instant replay's: the play without its type. */
+const NO_LABELS: Labels = { stamp: null, banner: null };
 
 const hoopsFacts = (teams: Teams, flipped: boolean): HoopsFacts => ({
   topIsHome: teams.topIsHome,
@@ -81,7 +85,7 @@ export default function BasketballDirected({ source, cues: givenCues = null, tea
   const level = useSettings((s) => s.celebrationLevel);
   const reduceMotion = useReducedMotion();
   const moment = useChartMoment("court");
-  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director);
+  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director, HOOPS_REPLAYS);
   const [said, report] = useSaid<Said | null>(null, saidKey);
   const heard = useHeard(source, given);
 
@@ -116,15 +120,21 @@ export default function BasketballDirected({ source, cues: givenCues = null, tea
       }
       return null;
     };
-    stage.current?.update((ctx, size: Size, pt, _wall, T, primary = true) => {
-      const chain = director.chain;
-      chain.sample(T, scratch);
+    stage.current?.update((ctx, size: Size, pt, view, T, primary = true) => {
+      const { chain } = view;
+      sampleView(view, T, scratch);
       const drawn = hoopsFrame(chain, scratch, size);
       if (!drawn) return;
       const { clip, t, world } = drawn;
       const script = clip.script;
       const teamsNow = teamsBy[script.side ?? "top"];
       const h = new HoopProjection(size, world.camera, world.yaw);
+      if (view.replay) {
+        drawCourt(ctx, h, ink, paint);
+        drawBasketballFrame(ctx, h, { script, t, teams: teamsNow, ink, labels: NO_LABELS, tags: null, world });
+        if (primary) report({ text: view.replay.words, side: null });
+        return;
+      }
       // What the tag says: the play being told (as today's stage words it), else the court between plays after the last.
       const scene = clip.scene;
       const told: Said | null = scene ? statusDuring({ scene, group: [], covers: [], skipped: 0 }, script, t, names) : statusBetween(context(), clip.rest, names);

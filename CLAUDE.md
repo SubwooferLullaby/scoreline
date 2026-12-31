@@ -102,7 +102,7 @@ That's the owner's name for the play theaters: PlayTheater, FootballTheater and 
   - Officials appear only while they're doing something.
   - A player's tag shows number, SURNAME and position on hover, and only the key player's surname at rest.
   - No shirt numbers anywhere else.
-- **Next up (not built):** instant replays in dead time. Big plays only, labeled "Replay · Timeout" and played in slow motion.
+- **Instant replays** in dead time (web only): big plays only, labeled "Replay · Timeout" and played in slow motion. Each sport's list is in `web/src/data/theater/instantReplayRules.ts`.
 
 ### Timelines and charts
 
@@ -167,5 +167,4 @@ The Win Probability section shows Polymarket's price against ESPN's win probabil
   - checking soccer goal lanes and sparse NBA key plays against real data
   - a basketball replay held at its end that fades its players
 - Redraw the other sports' balls. Only football's was redone, in 1.0.33.
-- Build instant replays (see Isometric views).
 - Before charging money: Developer ID signing and notarization, pricing, and data licensing.

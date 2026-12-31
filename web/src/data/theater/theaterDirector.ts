@@ -523,6 +523,29 @@ export class TheaterSession<Clip extends TheaterClip, Play, Facts, Context = num
     return out;
   }
 
+  /**
+   * When the next live ball the timeline knows of begins, on the theater's
+   * time: its moment less the kind's horizon (the play's own lead-up). Past
+   * the watermark too: a replay mustn't run into it (instantReplay.ts).
+   */
+  nextLive(now: PTime): PTime | null {
+    const snapshot = this.snapshotNow;
+    const T = this.theaterTime(now);
+    if (!snapshot || T == null || !this.clock) return null;
+    const p = this.clock.p(now);
+    let next = Infinity;
+    for (const list of [snapshot.plays, snapshot.pending]) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const play = list[i]!;
+        const at = play.eventTime ?? play.presentAt;
+        // Free throws are logged dead, but they're what the next stretch is about.
+        if ((play.kind.phase !== "live" && play.kind.label !== "free throw") || !(at > p)) continue;
+        next = Math.min(next, at - (this.sport.horizons[play.kind.label] ?? 2.5));
+      }
+    }
+    return Number.isFinite(next) ? T + (next - p) : null;
+  }
+
   /** When the plan runs out (the court between plays needs its next rounds): a wall time to re-plan by. */
   horizonWake(now: PTime): PTime | null {
     const plans = this._chain.plans;
@@ -635,6 +658,11 @@ export class TheaterDirector<Clip extends TheaterClip, Play, Facts, Context = nu
   /** The theater's time at a wall time: what the stage samples the chain at. */
   time(wall: PTime): PTime | null {
     return this.session.theaterTime(wall);
+  }
+
+  /** When the next live ball known begins, on the theater's time (null: none known). */
+  nextLive(wall: PTime): PTime | null {
+    return this.session.nextLive(wall);
   }
 
   /** What the plan is made from (the teams, the viewer's turn). */

@@ -19,6 +19,8 @@ import { PitchSport, type PitchFacts } from "../../../../data/theater/soccerClip
 import { SoccerStatus, type SoccerNames, type SoccerStatusTag } from "../../../../data/theater/soccerIdle";
 import { lineupsOn, readLineups, type Lineups } from "../../../../data/theater/soccerScene";
 import { idleKeyMan, soccerCast } from "../../../../data/theater/soccerTheater";
+import { sampleView } from "../../../../data/theater/instantReplay";
+import { PITCH_REPLAYS } from "../../../../data/theater/instantReplayRules";
 import { TheaterDirector } from "../../../../data/theater/theaterDirector";
 import { theaterLabels, type HitFigure, type TheaterPerson } from "../../../../data/theater/theaterNames";
 import { NO_PEOPLE } from "../../../../data/theater/theaterPeople";
@@ -35,7 +37,7 @@ import { useCues, useDirected, useDirector, useHeard } from "../../core/theater/
 import { useReducedMotion } from "../../core/useMedia";
 import { theaterInk } from "../../mlb/theater/theaterInk";
 import { pitchFrame } from "./directedPitch";
-import { drawPitch, drawSoccerFrame, layoutLabels, soccerProjection, type Labels, type SoccerTeams } from "./drawSoccer";
+import { drawPitch, drawSoccerFrame, layoutLabels, replayProjection, soccerProjection, type Labels, type SoccerTeams } from "./drawSoccer";
 
 export interface SoccerDirectedProps {
   readonly source: BroadcastTheaterSource;
@@ -58,6 +60,8 @@ export interface SoccerDirectedProps {
 }
 
 const NO_STATUS: SoccerStatusTag = { tag: null, tint: null };
+/** An instant replay's: the moment without its type. */
+const NO_LABELS: Labels = { stamp: null, banners: [] };
 
 export default function SoccerDirected({ source, cues: givenCues = null, homeTeamID, lineups, kits, names, eventId, people = NO_PEOPLE, heard: givenHeard = null, atBreak = false, holding = null }: SoccerDirectedProps) {
   const cues = useCues(givenCues);
@@ -69,7 +73,7 @@ export default function SoccerDirected({ source, cues: givenCues = null, homeTea
   useSlideDirected("pitch", cues);
   const scheme = useColorScheme();
   const reduceMotion = useReducedMotion();
-  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director);
+  const { well, canvas, stage, nameTags, scratch, shown, height } = useDirectedStage(director, PITCH_REPLAYS);
   const [status, report] = useSaid(NO_STATUS, tagKey);
 
   const dressed = useMemo(
@@ -88,15 +92,22 @@ export default function SoccerDirected({ source, cues: givenCues = null, homeTea
   useEffect(() => {
     // The type, laid out once per clip, size and point.
     let labels: { key: unknown; size: string; value: Labels } | null = null;
-    stage.current?.update((ctx, size: Size, pt, _wall, T) => {
-      const chain = director.chain;
-      chain.sample(T, scratch);
+    stage.current?.update((ctx, size: Size, pt, view, T, primary = true) => {
+      const { chain } = view;
+      sampleView(view, T, scratch);
       const drawn = pitchFrame(chain, scratch, size);
       if (!drawn) return;
       const { clip, t, world } = drawn;
       const script = clip.script;
       const scene = clip.scene;
       const teams = teamsBy[clip.attacking];
+      if (view.replay) {
+        const g = replayProjection(size, script, world, view.replay.angle);
+        drawPitch(ctx, g, ink);
+        drawSoccerFrame(ctx, g, { scene, script, t, teams, ink, labels: NO_LABELS, tags: null, world });
+        if (primary) report({ tag: view.replay.words, tint: null });
+        return;
+      }
       const f = soccerProjection(size, script, t, null, world);
       // What the tag says, as today's stage words it: nothing while the headline or the stamp says it; the moment's
       // start during its replay; the pitch between moments' event, or the team on the ball.
@@ -131,7 +142,7 @@ export default function SoccerDirected({ source, cues: givenCues = null, homeTea
       }
       drawPitch(ctx, f, ink);
       drawSoccerFrame(ctx, f, { scene, script, t, teams, ink, labels: labels.value, tags, world });
-      report(saying);
+      if (primary) report(saying);
     }, reduceMotion);
   }, [director, stage, report, scratch, shown, teamsBy, ink, names, flipped, lineups, people, tagLabels, nameTags, holding, reduceMotion]);
 

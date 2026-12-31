@@ -791,6 +791,13 @@ export function soccerProjection(
   return new PitchProjection(size, new PitchFrame(CameraFrame.mix(bridge.script.frame(bridge.t).camera, frame.camera, bridge.w)));
 }
 
+/** An instant replay's camera (instantReplay.ts): the one behind the net the shot went at, or the main camera closed in (never the cut the live telling made). */
+export function replayProjection(size: { readonly width: number; readonly height: number }, script: SoccerScript, world: SoccerWorld, angle: "reverse" | "tight"): PitchProjection {
+  const { reverse } = script;
+  if (angle === "reverse" && reverse) return new PitchProjection(size, new PitchFrame(reverse.frame, { kind: "behind", right: reverse.right }));
+  return new PitchProjection(size, new PitchFrame(world.camera));
+}
+
 /**
  * One frame of a moment through the camera (SoccerFrame): the shadows, the
  * names on the pitch under everything that plays (the move's trail and the

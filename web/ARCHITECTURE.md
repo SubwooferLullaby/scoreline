@@ -608,6 +608,7 @@ All three reuse the baseball theater's parts as the Mac does (`data/mlb`: `Field
 | TheaterFrameScratch.swift | `data/theater/theaterFrameScratch.ts` (32 actor slots refilled in place, the ball, the depth order) |
 | TheaterDirector.swift | `data/theater/theaterDirector.ts` (TheaterTime, TheaterSport, SceneCache, TheaterSession, TheaterDirector) |
 | TheaterView.swift | `data/theater/theaterView.ts` (TheaterFrameGate, TheaterKeyStates, TheaterCues, DirectedFrame), `core/theater/directedStage.ts` (TheaterFrames as a canvas loop, on `StageCanvas.ts`, the canvas both stages share), `core/theater/useDirectedStage.ts` (what every directed theater's component stands on), `core/theater/useDirected.ts` (TheaterDirecting), `useSlideDirected` in `core/scoringSlides.tsx` (SlideTheater.directed) |
+| (web only) instant replays, CHOREOGRAPHY §5.6.4 | `data/theater/instantReplay.ts` (the pace, the film, when one runs), `data/theater/instantReplayRules.ts` (each sport's big plays and dead time), `drawWipe` in `core/theater/layers.ts`; `directedStage.ts` runs them, and each painter draws a `FrameView` (the live chain or a replay's) |
 | TheaterQuiet.swift | `data/theater/theaterQuiet.ts` |
 | Broadcast.swift `BroadcastTheaterSource` | `data/theater/theaterSource.ts` (what the director reads of the timeline and the clock, and hands back) |
 | TheaterRig.swift (`Carry`) | `RigTrack.measure(…, history, prior)`, `carry`, `keeping`, `planted`, `motionInto` in `data/theater/rig.ts` |

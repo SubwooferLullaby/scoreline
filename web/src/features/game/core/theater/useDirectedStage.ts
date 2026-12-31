@@ -3,10 +3,11 @@
  * well and its canvas, the stage that draws the director's plan on it (made
  * and disposed with the director), the names over the men, and the scratch
  * its frames are sampled into. The component gives the stage its painter
- * (`stage.current?.update`).
+ * (`stage.current?.update`) and what's worth an instant replay (`rules`).
  */
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { TheaterClip } from "../../../../data/theater/theaterClips";
+import type { ReplayRules } from "../../../../data/theater/instantReplay";
 import { FrameScratch } from "../../../../data/theater/theaterFrameScratch";
 import { DirectedFrame } from "../../../../data/theater/theaterView";
 import { DirectedStage, type DirectedSource } from "./directedStage";
@@ -24,7 +25,7 @@ export interface DirectedStageParts<Clip extends TheaterClip> {
   readonly height: number;
 }
 
-export function useDirectedStage<Clip extends TheaterClip>(director: DirectedSource<Clip>): DirectedStageParts<Clip> {
+export function useDirectedStage<Clip extends TheaterClip>(director: DirectedSource<Clip>, rules: ReplayRules<Clip>): DirectedStageParts<Clip> {
   const canvas = useRef<HTMLCanvasElement>(null);
   const well = useRef<HTMLDivElement>(null);
   const stage = useRef<DirectedStage<Clip> | null>(null);
@@ -34,12 +35,12 @@ export function useDirectedStage<Clip extends TheaterClip>(director: DirectedSou
   const height = useWellHeight(well);
   useEffect(() => {
     if (!canvas.current) return;
-    const s = new DirectedStage(canvas.current, director);
+    const s = new DirectedStage(canvas.current, director, rules);
     stage.current = s;
     return () => {
       s.dispose();
       stage.current = null;
     };
-  }, [director]);
+  }, [director, rules]);
   return { well, canvas, stage, nameTags, scratch, shown, height };
 }
