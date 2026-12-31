@@ -53,12 +53,18 @@
   min-width: 0;
 }
 
+/* Two digits either side of the dash, so the dashes and both scores line up down the list. */
 .mapScore {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: minmax(2ch, auto) auto minmax(2ch, auto);
   align-items: baseline;
   gap: calc(5 * var(--pt));
   font-size: var(--text-dense);
   font-variant-numeric: tabular-nums;
+}
+
+.mapScore > :first-child {
+  text-align: right;
 }
 
 .mapScore [data-won="true"] {
@@ -234,10 +240,17 @@
   border-radius: 999px;
 }
 
-/* The round being played now: an outline in the live red. */
-.cell[data-kind="next"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 calc(1 * var(--pt)) color-mix(in srgb, var(--live) 80%, transparent);
+/* The round being played now: the live dot, where its square will be. */
+.cell[data-kind="next"]::before {
+  content: "";
+  width: calc(5 * var(--pt));
+  height: calc(5 * var(--pt));
+  border-radius: 50%;
+  background: var(--live);
+}
+
+.cell[data-kind="ahead"] {
+  opacity: 0.45;
 }
 
 /* Pointed at: ringed (1pt, 2pt out); the others step back. */
@@ -501,14 +514,28 @@
   --twitch-text: light-dark(#6d28d9, #bf94ff);
 }
 
-/* The hero's co-stream badge: a glass capsule tinted Twitch purple. */
+/*
+ * The hero's co-stream badge: a glass capsule tinted Twitch purple, hung
+ * from the card's edge in the space already under it. It's only known once
+ * the streams load, so it takes no room of its own: nothing drops.
+ */
 .badgeRow {
+  position: relative;
+  z-index: 1;
   display: flex;
   justify-content: center;
-  padding-top: calc(8 * var(--pt));
+  height: 0;
+}
+
+/* The hero's "Can't connect" line, when it's there too, starts below the badge. */
+.badgeRow + p {
+  margin-top: calc(20 * var(--pt));
 }
 
 .badge {
+  position: absolute;
+  top: calc(-10 * var(--pt));
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: calc(5 * var(--pt));
@@ -574,7 +601,7 @@
   gap: calc(6 * var(--pt));
   min-height: calc(30 * var(--pt));
   margin: 0 calc(-6 * var(--pt));
-  padding: 0 calc(6 * var(--pt));
+  padding: calc(3 * var(--pt)) calc(6 * var(--pt));
   min-width: 0;
 }
 
@@ -589,6 +616,7 @@
 .playerText {
   display: flex;
   flex-direction: column;
+  line-height: 1.25;
   min-width: 0;
 }
 

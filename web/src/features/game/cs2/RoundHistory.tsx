@@ -12,7 +12,8 @@
  *
  * Live: a round bo3.gg's score has but its round list doesn't yet slots in
  * as a provisional square (the winner's color, receded, no glyph; it pings
- * as it arrives); the round being played is outlined in red; the live block's
+ * as it arrives); the round being played is a red dot in both rows, either
+ * team's to win, with the rest of its half drawn faintly after it; the live block's
  * header carries MAP POINT (MATCH POINT when the map would take the series)
  * and a run of 4+ rounds. A round won pops its half's score; a map won sends
  * a wave across the winner's squares, left to right, 20 ms apart. Full only;
@@ -207,6 +208,8 @@ function RoundBlock({ index, slots, peak, palette, names, spoken, hovered, celeb
   const topWins = slots.filter((s) => s.winner === "top").length;
   const bottomWins = slots.filter((s) => s.winner === "bottom").length;
   const title = blockTitle(index);
+  // The live block's rounds still to come: a half just begun reads as a half, not one lone square.
+  const ahead = slots.at(-1)?.kind === "next" ? (index < 2 ? 12 : 6) - slots.length : 0;
 
   // A round won: the half's score pops. A map won: the winner's squares pop left to right, 20 ms apart.
   const seen = useRef(celebrating?.id ?? null);
@@ -268,6 +271,9 @@ function RoundBlock({ index, slots, peak, palette, names, spoken, hovered, celeb
         }
         return <span key={slot.number} className={styles.cell} data-kind="next" title={`Round ${slot.number}, being played now`} />;
       })}
+      {Array.from({ length: ahead }, (_, i) => (
+        <span key={`ahead-${i}`} className={styles.cell} data-kind="ahead" />
+      ))}
     </div>
   );
 
