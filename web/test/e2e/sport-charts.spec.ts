@@ -28,6 +28,18 @@ for (const width of [390, 820, 1100, 1440, 1900]) {
   });
 }
 
+for (const width of [375, 402, 430]) {
+  test(`${width}: this at-bat's pitches are all named or all in code, and none is cut`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/game/espn-401908044?demo&mlb=8");
+    const names = page.getByRole("group", { name: /this at-bat/ }).locator("[title]");
+    await expect(names.first()).toBeAttached({ timeout: 20_000 });
+    const read = await names.evaluateAll((els) => els.map((e) => ({ text: e.textContent!, cut: e.scrollWidth > e.clientWidth })));
+    expect(new Set(read.map((n) => /^[A-Z]{2}$/.test(n.text))).size).toBe(1);
+    expect(read.filter((n) => n.cut)).toEqual([]);
+  });
+}
+
 test("balls in play: the well and its legend start on the section's edge", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/game/espn-401908044?demo&mlb=8");
