@@ -7,8 +7,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { leagueWithID } from "../../src/data/leagues";
+import type { JSONValue } from "../../src/data/json";
 import type { Competitor, ScoreEvent } from "../../src/data/models";
 import {
+  clinchKey,
   collegeOrder,
   columnValue,
   conferenceColumns,
@@ -25,8 +27,11 @@ import {
   nbaZone,
   parseCollege,
   parseNBA,
+  parseRecords,
   parseSoccer,
-  projectNBA,
+  playoffRace,
+  projectRecords,
+  recordText,
   showsZones,
   standingsURL,
   tableColumns,
@@ -80,21 +85,22 @@ const table = [
 ];
 
 describe("which leagues have a table", () => {
-  it("soccer, college football and the NBA; nothing else (as on the Mac)", () => {
+  it("every league but CS2 and climbing", () => {
     expect(tableKind(leagueWithID("eng.1")!)).toBe("soccer");
     expect(tableKind(leagueWithID("college-football")!)).toBe("college");
     expect(tableKind(leagueWithID("nba")!)).toBe("nba");
-    expect(tableKind(leagueWithID("nfl")!)).toBe("none");
+    expect(tableKind(leagueWithID("nfl")!)).toBe("records");
     expect(tableKind(leagueWithID("cs2")!)).toBe("none");
     expect(standingsURL(leagueWithID("nba")!)).toBe("https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?sort=playoffseed:asc");
-    expect(standingsURL(leagueWithID("mlb")!)).toBeNull();
+    expect(standingsURL(leagueWithID("mlb")!)).toBe("https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings?level=3");
+    expect(standingsURL(leagueWithID("cs2")!)).toBeNull();
   });
 
   it("the section menu's ways in: Table, Standings, Top 25", () => {
     expect(tableLinks(leagueWithID("eng.1")!).map((l) => [l.label, l.path])).toEqual([["Table", "/standings/eng.1"]]);
     expect(tableLinks(leagueWithID("college-football")!, ["espn-ncaaf-26"]).map((l) => l.path)).toEqual(["/standings/college-football?ring=espn-ncaaf-26", "/rankings/college-football"]);
     expect(tableLinks(leagueWithID("nba")!).map((l) => l.label)).toEqual(["Standings"]);
-    expect(tableLinks(leagueWithID("nfl")!)).toEqual([]);
+    expect(tableLinks(leagueWithID("nfl")!).map((l) => l.path)).toEqual(["/standings/nfl"]);
   });
 });
 
@@ -252,7 +258,7 @@ describe("parsing", () => {
     const rows = await fetchStandings(leagueWithID("eng.1")!, fetcher);
     expect(rows).toHaveLength(20);
     expect(fetcher.calls).toEqual(["https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings"]);
-    expect(await fetchStandings(leagueWithID("nfl")!, fetcher)).toEqual([]);
+    expect(await fetchStandings(leagueWithID("cs2")!, fetcher)).toEqual([]);
   });
 });
 
@@ -262,7 +268,7 @@ describe("the NBA's seeds", () => {
   const rows = [entry("1", 1, 3, 0, "-"), entry("2", 2, 2, 1, "1"), entry("3", 3, 2, 1, "1"), entry("4", 4, 1, 2, "2")];
 
   it("nothing live: ESPN's seeding and games behind", () => {
-    const quiet = projectNBA(rows, []);
+    const quiet = projectRecords(rows, []);
     expect(quiet.every((r) => r.movement === 0)).toBe(true);
     expect(quiet[0]!.gamesBehind).toBe("–");
     expect(quiet[1]!.gamesBehind).toBe("1");
@@ -271,7 +277,7 @@ describe("the NBA's seeds", () => {
   });
 
   it("the team ahead gets the win and climbs; the team behind takes the loss", () => {
-    const projected = projectNBA(rows, [live("espn-basketball-3", 50, "espn-basketball-1", 40)]);
+    const projected = projectRecords(rows, [live("espn-basketball-3", 50, "espn-basketball-1", 40)]);
     const climber = projected.find((r) => r.id === "espn-basketball-3")!;
     expect([climber.liveRank, climber.movement, climber.wins, climber.liveScore]).toEqual([2, 1, 3, "50–40"]);
     expect(projected[0]!.id).toBe("espn-basketball-1");
@@ -336,5 +342,43 @@ describe("grouped tables in two columns", () => {
     ]);
     expect(groupColumns([8, 4, 4])).toEqual([[0], [1, 2]]);
     expect(groupColumns([5])).toEqual([[0], []]);
+  });
+});
+
+describe("the NFL's, MLB's and WNBA's records", () => {
+  const recorded = fixture("standings-records.json") as unknown as Record<string, JSONValue>;
+  const read = (id: string) => parseRecords(recorded[id]!, leagueWithID(id)!);
+  const group = (rows: readonly StandingsRow[], name: string) => rows.filter((r) => r.group === name).map((r) => [r.rank, r.abbreviation]);
+
+  it("divisions by record, ties settled by ESPN's seeding (its own order isn't by record)", () => {
+    const nfl = read("nfl");
+    expect(new Set(nfl.map((r) => r.group)).size).toBe(8);
+    expect(group(nfl, "AFC North")).toEqual([[1, "CIN"], [2, "PIT"], [3, "CLE"], [4, "BAL"]]);
+    // Both 12–3: Chicago holds the higher seed.
+    expect(group(nfl, "NFC North").slice(0, 2)).toEqual([[1, "CHI"], [2, "DET"]]);
+    expect(group(read("mlb"), "AL East").slice(0, 2)).toEqual([[1, "TB"], [2, "NYY"]]);
+    expect(group(read("wnba"), "Western Conference")[0]).toEqual([1, "MIN"]);
+  });
+
+  it("a tie counts half a win, and shows only where there is one", () => {
+    const rows = projectRecords(read("nfl"), []);
+    const of = (code: string) => rows.find((r) => r.row.abbreviation === code)!;
+    expect([recordText(of("PIT")), of("PIT").percentText]).toEqual(["8–6–1", ".567"]);
+    expect([recordText(of("CIN")), of("CIN").gamesBehind]).toEqual(["10–5", "–"]);
+  });
+
+  it("the race: each conference by seed, and what the clinching letters mean", () => {
+    const nfl = read("nfl");
+    const race = playoffRace(nfl);
+    expect(race.filter((r) => r.group === "AFC").slice(0, 8).map((r) => r.abbreviation)).toEqual(["BUF", "DEN", "JAX", "CIN", "KC", "PIT", "NE", "CLE"]);
+    expect(race.filter((r) => r.group === "NFC").map((r) => r.rank)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
+    expect(clinchKey(nfl).find((k) => k.letter === "z")?.meaning).toBe("Clinched Division");
+  });
+
+  it("a playoff game moves no record", () => {
+    const [a, b] = read("nfl");
+    const live = { state: "live", stage: "post-season", content: { kind: "match", top: { id: a!.id, score: "7" }, bottom: { id: b!.id, score: "0" } } } as unknown as ScoreEvent;
+    expect(projectRecords(read("nfl"), [live]).every((r) => r.liveScore == null)).toBe(true);
+    expect(projectRecords(read("nfl"), [{ ...live, stage: "regular-season" }]).filter((r) => r.liveScore != null)).toHaveLength(2);
   });
 });

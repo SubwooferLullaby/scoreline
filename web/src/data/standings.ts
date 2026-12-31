@@ -14,7 +14,7 @@ import { arr, at, num, str, type JSONValue } from "./json";
 import type { Fetcher } from "./http";
 import { espnPath } from "./leagues";
 import { enDash, ordinal, spokenRecord } from "./format";
-import { isKnockout, type League, type ScoreEvent } from "./models";
+import { isKnockout, type League, type ScoreEvent, type Sport } from "./models";
 import { espnTeamID } from "./teams";
 
 const ESPN_STANDINGS = "https://site.api.espn.com/apis/v2/sports";
@@ -116,6 +116,8 @@ export function standingsURL(league: League): string | null {
   const path = espnPath(league);
   if (!path) return null;
   if (path === NBA_PATH) return `${ESPN_STANDINGS}/${path}/standings?sort=playoffseed:asc`;
+  // Down to the divisions (the WNBA has only its conferences).
+  if (tableKind(league) === "records") return `${ESPN_STANDINGS}/${path}/standings?level=3`;
   if (path.endsWith("college-football") || league.sport === "soccer") return `${ESPN_STANDINGS}/${path}/standings`;
   return null;
 }
@@ -134,6 +136,8 @@ export async function fetchStandings(league: League, fetcher: Fetcher, signal?: 
       return parseCollege(json, path);
     case "nba":
       return parseNBA(json);
+    case "records":
+      return parseRecords(json, league);
     case "soccer":
       return parseSoccer(json);
     default:
@@ -700,8 +704,59 @@ export function teamWindow<R extends { readonly id: string; readonly group: stri
 /** Both conferences, each by playoff seed (ESPN's entries aren't in seed order). */
 export function parseNBA(json: JSONValue): StandingsRow[] {
   return arr(at(json, "children")).flatMap((conference) => {
-    const group = str(at(conference, "name")) ?? null;
-    const rows = arr(at(conference, "standings", "entries")).flatMap((e): StandingsRow[] => {
+    const seed = (r: StandingsRow) => (r.rank === 0 ? Number.MAX_SAFE_INTEGER : r.rank);
+    return recordRows(conference, NBA_PATH, "basketball").sort((a, b) => seed(a) - seed(b));
+  });
+}
+
+/**
+ * The NFL's and MLB's divisions (each naming its conference or league) and
+ * the WNBA's conferences: by win percentage, then ESPN's playoff seeding,
+ * which settles ties by the league's own rules. `rank` is the place in the
+ * group; the seed stays in `details`.
+ */
+export function parseRecords(json: JSONValue, league: League): StandingsRow[] {
+  const path = espnPath(league)!;
+  const tables = (node: JSONValue, parent: string | null): { table: JSONValue; parent: string | null }[] => {
+    const children = arr(at(node, "children"));
+    return children.length === 0 ? [{ table: node, parent }] : children.flatMap((c) => tables(c, str(at(node, "abbreviation")) ?? null));
+  };
+  return arr(at(json, "children")).flatMap((c) => tables(c, null)).flatMap(({ table, parent }) =>
+    recordRows(table, path, league.sport)
+      .sort((a, b) => (b.winPercent ?? 0) - (a.winPercent ?? 0) || a.rank - b.rank)
+      // "American League East" → "AL East".
+      .map((r, i) => ({ ...r, rank: i + 1, parentGroup: parent, group: r.group?.replace(/^(American|National) League /, `${parent} `) ?? null })),
+  );
+}
+
+/** Places that make the playoffs, by conference seed. The WNBA takes its best eight whatever their conference, so it has no such line. */
+export const PLAYOFF_PLACES: Readonly<Record<string, number>> = { nfl: 7, mlb: 6 };
+
+const seedOf = (r: StandingsRow) => Number(r.details.playoffSeed ?? 0) || Number.MAX_SAFE_INTEGER;
+
+/** The same teams by conference, in playoff seeding. */
+export function playoffRace(rows: readonly StandingsRow[]): StandingsRow[] {
+  return groupsOf(rows, (r) => r.parentGroup).flatMap((conference) =>
+    rows
+      .filter((r) => r.parentGroup === conference)
+      .sort((a, b) => seedOf(a) - seedOf(b))
+      .map((r, i) => ({ ...r, group: conference, rank: i + 1 })),
+  );
+}
+
+/** What each clinching letter in the rows means, in ESPN's words: "z", "Clinched Division". */
+export function clinchKey(rows: readonly StandingsRow[]): { readonly letter: string; readonly meaning: string }[] {
+  const key = new Map(rows.flatMap((r) => (r.details.clincher && r.details.clinched ? [[r.details.clincher, r.details.clinched] as const] : [])));
+  // The best first, "e" (eliminated) last.
+  const order = ["*", "z", "y", "cx", "x", "e"];
+  const place = (letter: string) => (order.includes(letter) ? order.indexOf(letter) : order.length - 2);
+  return [...key].map(([letter, meaning]) => ({ letter, meaning })).sort((a, b) => place(a.letter) - place(b.letter));
+}
+
+/** A table's rows in ESPN's order, ranked by its playoff seed. */
+function recordRows(table: JSONValue, path: string, sport: Sport): StandingsRow[] {
+  const group = str(at(table, "name")) ?? null;
+  return arr(at(table, "standings", "entries")).flatMap((e): StandingsRow[] => {
       const teamID = str(at(e, "team", "id"));
       if (!teamID) return [];
       const values: Record<string, number> = {};
@@ -713,19 +768,24 @@ export function parseNBA(json: JSONValue): StandingsRow[] {
         if (value != null) values[name] = value;
         const display = str(at(s, "displayValue")) ?? str(at(s, "summary"));
         if (display != null) texts[name] = display;
+        // What the clinching letter means.
+        const meaning = name === "clincher" ? str(at(s, "description")) : null;
+        if (meaning) texts.clinched = meaning;
       }
       const wins = Math.trunc(values.wins ?? 0);
       const losses = Math.trunc(values.losses ?? 0);
+      const ties = Math.trunc(values.ties ?? 0);
       return [
         standingsRow({
-          id: espnTeamID(NBA_PATH, "basketball", teamID),
+          id: espnTeamID(path, sport, teamID),
           group,
           name: str(at(e, "team", "shortDisplayName")) ?? str(at(e, "team", "displayName")) ?? "",
           abbreviation: str(at(e, "team", "abbreviation")) ?? "",
           logo: str(at(e, "team", "logos", 0, "href")) ?? null,
           rank: Math.trunc(values.playoffSeed ?? 0),
-          played: wins + losses,
+          played: wins + losses + ties,
           wins,
+          draws: ties,
           losses,
           goalDifference: Math.trunc(values.pointDifferential ?? 0),
           goalsFor: Math.trunc(values.pointsFor ?? 0),
@@ -737,14 +797,11 @@ export function parseNBA(json: JSONValue): StandingsRow[] {
           details: texts,
         }),
       ];
-    });
-    const seed = (r: StandingsRow) => (r.rank === 0 ? Number.MAX_SAFE_INTEGER : r.rank);
-    return rows.sort((a, b) => seed(a) - seed(b));
   });
 }
 
 /** A row as it would stand if live games ended now. */
-export interface NBALiveRow {
+export interface RecordRow {
   readonly id: string;
   readonly row: StandingsRow;
   readonly liveRank: number;
@@ -766,22 +823,29 @@ export function gamesBehindText(value: number): string {
   return Number.isInteger(value) ? `${value}` : value.toFixed(1);
 }
 
-function percentText(wins: number, losses: number): string {
-  const p = wins + losses === 0 ? 0 : wins / (wins + losses);
+/** Win percentage, a tie counting half (the NFL's). */
+function winRate(wins: number, losses: number, ties: number): number {
+  const played = wins + losses + ties;
+  return played === 0 ? 0 : (wins + ties / 2) / played;
+}
+
+function percentText(wins: number, losses: number, ties: number): string {
+  const p = winRate(wins, losses, ties);
   const t = p.toFixed(3);
   return t.startsWith("0") ? t.slice(1) : t;
 }
 
 /**
- * Each conference re-ranked by win percentage if live games ended now: the
+ * Each conference or division re-ranked by win percentage if live games ended now: the
  * team ahead gets the win, the team behind the loss (a tie changes nothing).
  * Equal percentages go by games over .500, then ESPN's seeding. With nothing
  * live, ESPN's own order and games behind stand.
  */
-export function projectNBA(rows: readonly StandingsRow[], liveEvents: readonly ScoreEvent[]): NBALiveRow[] {
+export function projectRecords(rows: readonly StandingsRow[], liveEvents: readonly ScoreEvent[]): RecordRow[] {
   const result = new Map<string, { win: boolean | null; score: string }>();
   for (const event of liveEvents) {
-    if (event.state !== "live" || event.content.kind !== "match") continue;
+    // Preseason and playoff games count toward no record.
+    if (event.state !== "live" || event.content.kind !== "match" || (event.stage != null && event.stage !== "regular-season")) continue;
     const { top, bottom } = event.content;
     const sa = intScore(top.score);
     const sb = intScore(bottom.score);
@@ -789,7 +853,6 @@ export function projectNBA(rows: readonly StandingsRow[], liveEvents: readonly S
     result.set(top.id, { win: sa === sb ? null : sa > sb, score: `${sa}–${sb}` });
     result.set(bottom.id, { win: sa === sb ? null : sb > sa, score: `${sb}–${sa}` });
   }
-  const p = (w: number, l: number) => (w + l === 0 ? 0 : w / (w + l));
   return groupsOf(rows, (r) => r.group).flatMap((group) => {
     const table = rows.filter((r) => r.group === group);
     const changed = table.some((r) => result.get(r.id)?.win != null);
@@ -799,8 +862,8 @@ export function projectNBA(rows: readonly StandingsRow[], liveEvents: readonly S
     });
     const ordered = changed
       ? [...projected].sort((a, b) => {
-          const pa = p(a.wins, a.losses);
-          const pb = p(b.wins, b.losses);
+          const pa = winRate(a.wins, a.losses, a.row.draws);
+          const pb = winRate(b.wins, b.losses, b.row.draws);
           if (pa !== pb) return pb - pa;
           if (a.wins - a.losses !== b.wins - b.losses) return b.wins - b.losses - (a.wins - a.losses);
           return a.row.rank - b.row.rank;
@@ -820,14 +883,14 @@ export function projectNBA(rows: readonly StandingsRow[], liveEvents: readonly S
         liveScore: x.score,
         gamesBehind: changed ? gamesBehindText(behind) : (official ?? gamesBehindText(behind)),
         movement: x.row.rank - liveRank,
-        percentText: percentText(x.wins, x.losses),
+        percentText: percentText(x.wins, x.losses, x.row.draws),
       };
     });
   });
 }
 
 /** Each team's conference around it: `reach` places either side (both conferences for an East–West game), in order. */
-export function nbaWindow(rows: readonly NBALiveRow[], ids: ReadonlySet<string>, reach = 2): NBALiveRow[] {
+export function nbaWindow(rows: readonly RecordRow[], ids: ReadonlySet<string>, reach = 2): RecordRow[] {
   const groups = new Set(rows.filter((r) => ids.has(r.id)).map((r) => r.row.group));
   if (groups.size === 0) return [];
   const table = rows.filter((r) => groups.has(r.row.group));
@@ -846,9 +909,26 @@ export function nbaZone(previousRank: number): { readonly label: string; readonl
   return null;
 }
 
-export function spokenNBARow(r: NBALiveRow): string {
+export function spokenNBARow(r: RecordRow): string {
   const parts = [`${ordinal(r.liveRank)}, ${r.row.name}`, `${r.wins} and ${r.losses}`, r.gamesBehind === "–" ? "leads the conference" : `${r.gamesBehind} games behind`];
   if (r.liveScore) parts.push(`playing now, ${r.liveScore}`);
   if (r.movement !== 0) parts.push(r.movement > 0 ? `up ${r.movement}` : `down ${-r.movement}`);
   return parts.join(", ");
+}
+
+/** "8–6–1": ties only where there are some. */
+export function recordText(r: RecordRow): string {
+  return [r.wins, r.losses, ...(r.row.draws > 0 ? [r.row.draws] : [])].join("–");
+}
+
+export function spokenRecordRow(r: RecordRow): string {
+  const parts = [`${ordinal(r.liveRank)}, ${r.row.name}`, `${r.wins} and ${r.losses}${r.row.draws > 0 ? ` with ${r.row.draws} tied` : ""}`];
+  if (r.liveScore) parts.push(`playing now, ${r.liveScore}`);
+  if (r.movement !== 0) parts.push(r.movement > 0 ? `up ${r.movement}` : `down ${-r.movement}`);
+  return parts.join(", ");
+}
+
+/** The whole division (or conference) of each team in a game: a division is short enough to show. */
+export function recordGroups(rows: readonly RecordRow[], ids: ReadonlySet<string>): TableGroup<RecordRow>[] {
+  return tableGroups(rows, (r) => r.row.group).filter((g) => g.rows.some((r) => ids.has(r.id)));
 }

@@ -2,16 +2,17 @@
  * A league's full table, re-ranked live from games in progress
  * (StandingsView.swift). Soccer: one table (or its groups), with zones at
  * xlarge. The NBA: both conferences by seed with the play-in and lottery
- * lines. College football: a dozen conference tables as an outline, each
+ * lines. The NFL, MLB and the WNBA: divisions (or conferences) by record, and
+ * for the first two the playoff race by seed. College football: a dozen conference tables as an outline, each
  * collapsed to its header and its leader, open where a team is yours
  * (followed, or in the match it was opened from: `?ring=`). On a wide page
  * grouped tables sit in two columns.
  *
  *     /standings/eng.1      /standings/nba      /standings/college-football?ring=espn-ncaaf-26
  */
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { DisclosureHeader, EmptyState, ErrorState, OutlineGlide, StaleNote, useGroupFlag, useOutline, type OutlineStore } from "../../design/components";
+import { DisclosureHeader, EmptyState, ErrorState, OutlineGlide, SegmentedControl, StaleNote, useGroupFlag, useOutline, type OutlineStore } from "../../design/components";
 import { leagueWithID } from "../../data/leagues";
 import type { League, ScoreEvent } from "../../data/models";
 import {
@@ -19,9 +20,12 @@ import {
   leaderSpoken,
   liveScores,
   liveTable,
-  projectNBA,
+  PLAYOFF_PLACES,
+  playoffRace,
+  projectRecords,
   tableGroups,
   tableKind,
+  type RecordRow,
   type StandingsRow,
   type TableGroup,
   type WidthClass,
@@ -34,7 +38,7 @@ import { useRankings, useStandings } from "../../state/standings";
 import { useSplit } from "../../app/layout";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
 import { NotFound } from "../../app/NotFound";
-import { ConferenceTable, GroupColumns, HighlightWord, LeaderLine, NBAStandingsTable, ProjectedNote, StandingsTable } from "./Tables";
+import { ClinchKey, ConferenceTable, GroupColumns, HighlightWord, LeaderLine, NBAStandingsTable, ProjectedNote, RecordTable, StandingsTable } from "./Tables";
 import { SkeletonTable, TablePage, type PageLayout } from "./TablePage";
 import styles from "./StandingsPage.module.css";
 
@@ -80,6 +84,8 @@ function Standings({ league }: { league: League }) {
             <EmptyState icon="list" title="No Table Yet" message={`${league.name} hasn't published a table yet.`} />
           ) : kind === "college" ? (
             <College league={league} rows={table.data} live={live} focus={focus} mine={mine} highlight={highlight} layout={layout} />
+          ) : kind === "records" ? (
+            <Records league={league} rows={table.data} live={live} highlight={highlight} layout={layout} />
           ) : kind === "nba" ? (
             <NBA rows={table.data} live={live} highlight={highlight} layout={layout} />
           ) : (
@@ -116,7 +122,7 @@ function Soccer({ rows, live, highlight, layout }: { rows: readonly StandingsRow
 
 function NBA({ rows, live, highlight, layout }: { rows: readonly StandingsRow[]; live: readonly ScoreEvent[]; highlight: ReadonlySet<string>; layout: PageLayout }) {
   // Both conferences by seed, re-ranked if live scores held.
-  const projected = useMemo(() => projectNBA(rows, live), [rows, live]);
+  const projected = useMemo(() => projectRecords(rows, live), [rows, live]);
   const groups = useMemo(() => tableGroups(projected, (r) => r.row.group), [projected]);
   const moving = projected.some((r) => r.liveScore != null);
   return (
@@ -129,6 +135,43 @@ function NBA({ rows, live, highlight, layout }: { rows: readonly StandingsRow[];
           <NBAStandingsTable rows={projected} highlight={highlight} />
         </div>
       )}
+    </>
+  );
+}
+
+// MARK: - Records
+
+/** The conference or league a table belongs to: each has a column. */
+const half = (g: TableGroup<RecordRow>) => g.rows[0]!.row.parentGroup ?? g.title;
+
+function Records({ league, rows, live, highlight, layout }: { league: League; rows: readonly StandingsRow[]; live: readonly ScoreEvent[]; highlight: ReadonlySet<string>; layout: PageLayout }) {
+  const cut = PLAYOFF_PLACES[league.id] ?? null;
+  const [view, setView] = useState<"division" | "race">("division");
+  const race = view === "race" && cut != null;
+  const projected = useMemo(() => projectRecords(rows, live), [rows, live]);
+  // Seeds are settled by a dozen tiebreakers: the race stays ESPN's until a game is over.
+  const seeded = useMemo(() => projectRecords(playoffRace(rows), []), [rows]);
+  const shown = race ? seeded : projected;
+  const groups = useMemo(() => tableGroups(shown, (r) => r.row.group), [shown]);
+  const moving = !race && projected.some((r) => r.liveScore != null);
+  return (
+    <>
+      {cut != null ? (
+        <div className={styles.picker}>
+          <SegmentedControl
+            label="View"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "division", label: "Divisions" },
+              { value: "race", label: "Playoff Race" },
+            ]}
+          />
+        </div>
+      ) : null}
+      {moving ? <ProjectedNote>Projected if live scores hold. Arrows show moves from the official table.</ProjectedNote> : null}
+      <GroupColumns groups={groups} split={layout.split} side={(g) => (half(g) === half(groups[0]!) ? 0 : 1)} render={(g) => <RecordTable rows={g.rows} highlight={highlight} width={layout.column} sport={league.sport} cut={race ? cut : null} />} />
+      <ClinchKey rows={rows} />
     </>
   );
 }

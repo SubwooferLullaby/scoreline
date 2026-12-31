@@ -179,7 +179,7 @@ describe("intents", () => {
     expect(actions.map((a) => a.doc.title)).toEqual(["Los Angeles Lakers", "Roster", "Team Stats", "Schedule", "Results", "NBA Standings"]);
     expect(rankActions(actions, "res").map((a) => a.doc.title)).toEqual(["Results"]);
     const nfl = DOCS.find((d) => d.key === "competition:nfl")!;
-    expect(actionsFor(nfl).map((a) => a.doc.title)).toEqual(["NFL", "Schedule", "Results"]);
+    expect(actionsFor(nfl).map((a) => a.doc.title)).toEqual(["NFL", "Schedule", "Results", "Standings"]);
     expect(actionsFor(DOCS.find((d) => d.key === "competition:eng.1")!).map((a) => a.doc.title)).toContain("Standings");
   });
 });

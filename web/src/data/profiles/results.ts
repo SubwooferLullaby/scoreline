@@ -8,7 +8,7 @@
  */
 import type { Sport } from "../models";
 
-/** Which league's table a team's page shows: soccer's domestic league, the NBA and college football ("soccer/eng.1"). */
+/** Which league's table a team's page shows: soccer's domestic league, the NBA, football's two and MLB ("soccer/eng.1"). */
 export function standingsPath(sport: Sport | null, teamID: string, soccerPath: string | null): string | null {
   switch (sport) {
     case "soccer":
@@ -16,7 +16,9 @@ export function standingsPath(sport: Sport | null, teamID: string, soccerPath: s
     case "basketball":
       return "basketball/nba";
     case "football":
-      return teamID.startsWith("espn-ncaaf-") ? "football/college-football" : null;
+      return teamID.startsWith("espn-ncaaf-") ? "football/college-football" : "football/nfl";
+    case "baseball":
+      return "baseball/mlb";
     default:
       return null;
   }

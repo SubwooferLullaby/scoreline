@@ -10,20 +10,20 @@ import { rankingsPath, standingsPath } from "./schedule";
 /** The NBA's path (its standings carry seeds). */
 const NBA_PATH = "basketball/nba";
 
-export type TableKind = "soccer" | "college" | "nba" | "none";
+export type TableKind = "soccer" | "college" | "nba" | "records" | "none";
 
 export function tableKind(league: League): TableKind {
   const path = espnPath(league);
   if (!path || !hasTable(league)) return "none";
   if (path.endsWith("college-football")) return "college";
   if (path === NBA_PATH) return "nba";
-  return league.sport === "soccer" ? "soccer" : "none";
+  return league.sport === "soccer" ? "soccer" : "records";
 }
 
 /**
  * A league's ways to its tables, as the scores list's section menu offers
  * them (ScoresView.swift): soccer, "Table"; college football, "Standings"
- * and "Top 25"; the NBA, "Standings". `ring` lights teams (a match's).
+ * and "Top 25"; the NBA, NFL, MLB and WNBA, "Standings". `ring` lights teams (a match's).
  */
 export function tableLinks(league: League, ring: readonly (string | null)[] = []): { readonly label: string; readonly path: string; readonly icon: "list" | "trophy" }[] {
   switch (tableKind(league)) {
@@ -35,6 +35,7 @@ export function tableLinks(league: League, ring: readonly (string | null)[] = []
         { label: "Top 25", path: rankingsPath(league.id), icon: "trophy" },
       ];
     case "nba":
+    case "records":
       return [{ label: "Standings", path: standingsPath(league.id, ring), icon: "list" }];
     default:
       return [];

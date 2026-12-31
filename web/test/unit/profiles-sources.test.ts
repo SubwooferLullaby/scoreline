@@ -206,11 +206,11 @@ describe("the team page's table (TeamPage.swift standingsLeague, standingsWindow
     expect(teamWindow(college, sec.id).every((r) => r.group === sec.group)).toBe(true);
   });
 
-  it("shows the table for soccer, the NBA and college football only", () => {
+  it("shows the table for every league that has one", () => {
     expect(standingsPath("basketball", "espn-basketball-13", null)).toBe("basketball/nba");
-    expect(standingsPath("football", "espn-football-12", null)).toBeNull();
+    expect(standingsPath("football", "espn-football-12", null)).toBe("football/nfl");
     expect(standingsPath("football", "espn-ncaaf-130", null)).toBe("football/college-football");
-    expect(standingsPath("baseball", "espn-baseball-19", null)).toBeNull();
+    expect(standingsPath("baseball", "espn-baseball-19", null)).toBe("baseball/mlb");
     expect(standingsPath("soccer", "espn-soccer-359", "soccer/eng.1")).toBe("soccer/eng.1");
   });
 });
