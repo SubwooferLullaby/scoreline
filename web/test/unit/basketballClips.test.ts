@@ -4,9 +4,9 @@
  * as the lane brings them, the director plans and splices, and every frame
  * of a stretch of the fourth quarter is measured by the bench's continuity
  * meter against the Mac's gates for basketball (TheaterEngineTests.swift
- * `theaterGates`: no hard cuts, teleportMax at its ratchet 3.90, at most
- * 0.5% of the time over the sprint, overspeed at its ratchet +335%, at most
- * 1% over the push limits, the rig's planted foot not slipping). Plus the
+ * `theaterGates`: no hard cuts, teleportMax 1.15, at most 0.5% of the time
+ * over the sprint and never by more than 12%, at most 1% over the push
+ * limits, the rig's planted foot not slipping), held tighter here. Plus the
  * pieces: the world frame, the running order, the anchors' gaps.
  */
 import { describe, expect, it } from "vitest";
@@ -166,18 +166,10 @@ describe("the director on the recording", () => {
   });
 
   it("the gates: no hard cuts, nobody outruns his legs for long, the planted foot holds", () => {
-    // No cut at a splice (the engine's own). Inside a clip, today's script for a driving layup (685, 724: the catch at
-    // the wing, the drive's start) leaves ClipPaths.solved oscillating between "ends short" and "meets the ball" until
-    // its pass cap, a 4.4 ft step in 0.06 s. The Mac has the same step: its ratchets (teleportMax 3.90, overspeed
-    // +335%) are it, read between the bake's 60 Hz samples, where T following the real clock's slews leaves the
-    // frames (theaterGates.test.ts: 3.85, +331%, no cut). On this still clock every frame lands on a bake sample, and
-    // the step reads as a cut in both plays: 4.29 and +381%. Counted, never more.
-    expect(r.hardCutReasons.get("at a splice") ?? 0, [...r.hardCutReasons].join(", ") + r.jumpLog.join("\n")).toBe(0);
-    expect(r.hardCuts, [...r.hardCutReasons].join(", ") + r.jumpLog.join("\n")).toBeLessThanOrEqual(2);
-    // Held here at what this run measures.
-    expect(r.teleportMax, "teleportMax holds its ratchet (3.90 on the Mac; gate 1.15)").toBeLessThanOrEqual(4.3);
+    expect(r.hardCuts, [...r.hardCutReasons].join(", ") + r.jumpLog.join("\n")).toBe(0);
+    expect(r.teleportMax, "teleportMax (gate 1.15)").toBeLessThanOrEqual(1.0);
     expect(r.speedShare, "at most 0.5% of the time over the sprint").toBeLessThanOrEqual(0.005);
-    expect(r.maxOverspeed, "overspeed holds its ratchet (+335% on the Mac; gate +12%)").toBeLessThanOrEqual(3.82);
+    expect(r.maxOverspeed, "overspeed (gate +12%)").toBeLessThanOrEqual(0.08);
     expect(r.accelShare, "at most 1% of the time over the push limits").toBeLessThanOrEqual(0.01);
     expect(r.rigSlipMax, "the rig's planted foot doesn't slip").toBeLessThanOrEqual(0.5);
   });

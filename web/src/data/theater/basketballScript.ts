@@ -581,6 +581,15 @@ export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const negated = (p: Point): Point => ({ x: -p.x, y: -p.y });
 const toward = (from: Point, to: Point): Point => unit({ x: to.x - from.x, y: to.y - from.y });
 
+/** A short dash's average from a stand (ft/s; MotionLimits.basketball). */
+const RUN = 13;
+/**
+ * A break's averages, from a stand and already at a run: 21 and 23 ft/s on
+ * screen, written quicker as the whole approach is (`approachPace`).
+ */
+const FULL_COURT = 25;
+const STRIDE = 27.5;
+
 export type PassStyle = "chest" | "bounce" | "lob" | "outlet";
 
 const JUMPS: ReadonlySet<BasketballKind> = new Set(["jumper", "three"]);
@@ -1487,8 +1496,17 @@ export class Builder {
     } else {
       // Ahead to whoever runs out with it.
       const receiver = stealer === 0 ? 1 : 0;
-      const ahead = jumpShot && receiver === 0 ? finishSpot : inbounds({ x: 66, y: approach.y >= 0 ? 34 : 16 });
-      const passAt = this.drive(stealer, along(at, { x: 1, y: 0 }, 12), t, 20, "inOut");
+      let ahead = jumpShot && receiver === 0 ? finishSpot : inbounds({ x: 66, y: approach.y >= 0 ? 34 : 16 });
+      const up = along(at, { x: 1, y: 0 }, 12);
+      const runs = takeAt + 0.1;
+      const from = this.position(receiver, runs);
+      /** When the push must end for him to be there as the pass is. */
+      const there = () => runs + distance(from, ahead) / FULL_COURT - distance(up, ahead) / 42;
+      // Thrown to where he can be by then, short of the spot if it's too far for him.
+      const pushed = t + (1.25 * distance(at, up)) / 20;
+      if (!(jumpShot && receiver === 0)) for (let n = 0; n < 40 && there() > pushed && distance(from, ahead) > 10; n++) ahead = along(ahead, toward(ahead, from), 1);
+      // In a give and go he throws it on the run, and never breaks stride for the return.
+      const passAt = this.drive(stealer, up, t, Math.min(20, (1.25 * distance(at, up)) / Math.max(there() - t, 0.1)), receiver === 0 ? "inOut" : "linear");
       this.lastLegUntil(passAt);
       this.move(receiver, [ahead], takeAt + 0.1, passAt + distance(this.position(stealer, passAt), ahead) / 42 + 0.05, "inOut");
       t = this.pass(stealer, receiver, passAt, ahead, "outlet");
@@ -1500,13 +1518,15 @@ export class Builder {
         }
       } else {
         // The give and go: back to him going to the rim.
-        this.hold(1, t, t + 0.15);
         const catchAt = along(RIM, approach, 10);
-        this.move(0, [catchAt], passAt - 0.2, t + 0.15 + distance(this.position(1, t + 0.15), catchAt) / 40, "inOut");
-        t = this.pass(1, 0, t + 0.15, catchAt, "chest");
+        const flight = this.passTime(1, t + 0.15, catchAt, "chest");
+        const back = Math.max(t + 0.15, passAt + distance(this.position(0, passAt), catchAt) / STRIDE - flight);
+        this.hold(1, t, back);
+        this.move(0, [catchAt], passAt, back + flight, "linear");
+        t = this.pass(1, 0, back, catchAt, "chest");
         this.hold(0, t, t + 0.08);
         this.bounce(0, t + 0.08, Infinity);
-        t = this.drive(0, takeoff, t + 0.08, 20, "linear");
+        t = this.drive(0, takeoff, t, 20, "linear");
       }
     }
     for (let i = this.script.legs.length - 1; i >= 0; i--) {
@@ -1677,7 +1697,9 @@ export class Builder {
     if (r != null) {
       this.credit(r, scene.rebound?.person);
       const land = this.reach(r, nominal, t + 0.06, t + 0.5);
-      const time = Math.min(Math.max(distance(ground(at), land) / 30, 0.3), 0.55);
+      // Up long enough for him to get under it (the blocker's own, from where he went up).
+      const legs = distance(this.position(r, t + 0.06), land) / RUN + 0.11;
+      const time = Math.max(Math.min(Math.max(distance(ground(at), land) / 30, 0.3), 0.55), legs);
       this.fly(at, fieldPoint(land, 6), t, time, arc(1.2));
       this.takeRebound(r, land, t + time, t + 0.06);
     } else {

@@ -4,19 +4,13 @@
  * core plays, each arriving 28–40 s after its wallclock as the recorder
  * writes the core lane) through the director, every frame measured by the
  * bench's continuity meter against the Mac's gates for soccer
- * (TheaterEngineTests.swift `theaterGates`: no hard cuts, teleportMax at its
- * ratchet 2.90, at most 0.5% of the time over the sprint, overspeed at its
- * ratchet +220%, at most 1% over the push limits, the rig's planted foot not
- * slipping). Plus the pieces: the clip, its loop, the running order, the
+ * (TheaterEngineTests.swift `theaterGates`: no hard cuts, teleportMax 1.15, at
+ * most 0.5% of the time over the sprint and never by more than 12%, at most
+ * 1% over the push limits, the rig's planted foot not slipping), held tighter
+ * here. Plus the pieces: the clip, its loop, the running order, the
  * scene cache against fresh reads (ChoreographyIntegrationTests.swift), the
  * painter, and every break's quiet (GamePresentationRegressionTests.swift
  * `breakScenes`).
- *
- * The run's ratchets are one man's: in a corner's beat (the big men into the
- * box) one centre-back's run up is more than his legs can make, and the
- * re-made path (ClipPaths, the loop's seams held) runs him at 3.15× his
- * sprint just past the loop's start, every time round (+215%, 2.87; the
- * Mac's ratchets are +220% and 2.90).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -276,9 +270,9 @@ describe("the director on the recording", () => {
 
   it("the gates: no hard cuts, nobody outruns his legs for long, the planted foot holds", () => {
     expect(r.hardCuts, [...r.hardCutReasons].join(", ") + r.jumpLog.join("\n")).toBe(0);
-    expect(r.teleportMax, "teleportMax holds its ratchet (2.90; gate 1.15)").toBeLessThanOrEqual(2.9);
+    expect(r.teleportMax, "teleportMax (gate 1.15)").toBeLessThanOrEqual(0.95);
     expect(r.speedShare, "at most 0.5% of the time over the sprint").toBeLessThanOrEqual(0.005);
-    expect(r.maxOverspeed, "overspeed holds its ratchet (+220%; gate +12%)").toBeLessThanOrEqual(2.2);
+    expect(r.maxOverspeed, "overspeed (gate +12%)").toBeLessThanOrEqual(0.01);
     expect(r.accelShare, "at most 1% of the time over the push limits").toBeLessThanOrEqual(0.01);
     expect(r.rigSlipMax, "the rig's planted foot doesn't slip").toBeLessThanOrEqual(0.5);
   });

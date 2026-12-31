@@ -420,6 +420,27 @@ describe("retiming", () => {
     expect(peak(meets), `peak ${peak(meets)}`).toBeLessThanOrEqual(band.sprint * 1.1);
   });
 
+  it("a catch, a stand and a drive the time's too short for: he goes straight on from the catch, no step", () => {
+    // The driving layup's keys (NBA 401909285, plays 685 and 724): the stand at 1.23 s was pulled to the rim by the
+    // finish and back by the catch, and stayed 4.4 ft off it, 0.06 s after.
+    const drive = [key(0.35, 79.5, 1.2, "depart"), key(0.56, 81, 1.2, "through"), key(1.08, 83, 6.9, "through", true), key(1.23, 83, 6.9, "depart"), key(2, 87.4, 20.6, "through"), key(2.31, 87.9, 22.3, "through", true), key(2.66, 88.5, 24.1, "arrive")];
+    const solved = ClipPaths.solved(drive, band, { lower: 0, upper: 4 });
+    expect(solved.filter((k) => k.hard).map((k) => [k.t, k.at.x, k.at.y])).toEqual([[1.08, 83, 6.9], [2.31, 87.9, 22.3]]);
+    expect(peak(solved), `peak ${peak(solved)}`).toBeLessThanOrEqual(band.sprint);
+  });
+
+  it("a stand before the ball he can't both reach and leave goes: he runs through it to the ball", () => {
+    const solved = ClipPaths.solved([key(0.2, 73.4, 30.9, "depart"), key(1.71, 86, 9, "arrive"), key(1.91, 86, 9, "depart"), key(2.19, 85.8, 8.1, "through", true), key(2.54, 85.7, 7, "arrive")], band, { lower: 0, upper: 4 });
+    expect(solved.some((k) => k.hard && k.t === 2.19 && k.at.x === 85.8 && k.at.y === 8.1)).toBe(true);
+    expect(peak(solved), `peak ${peak(solved)}`).toBeLessThanOrEqual(band.sprint * 1.12);
+  });
+
+  it("hurried, he doesn't run out to a spot only to double back from it", () => {
+    const solved = ClipPaths.solved([key(0, 39.8, 25.4, "depart"), key(0.25, 15.8, 39.6, "through"), key(0.5, 17.4, 39.4, "through"), key(1.5, 31, 37.4, "through"), key(2.5, 50.8, 34.3, "through"), key(5, 83.2, 27.7, "arrive")], band, { lower: 0, upper: 9 });
+    expect(Math.min(...solved.map((k) => k.at.x))).toBe(39.8);
+    expect(peak(solved), `peak ${peak(solved)}`).toBeLessThanOrEqual(band.sprint * 1.02);
+  });
+
   it("two contacts too close: the ball wins", () => {
     const both = [key(1, 0, 0, "through", true), key(1.2, 60, 0, "through", true)];
     expect(ClipPaths.solved(both, band, { lower: 0, upper: 2 }).map((k) => k.at)).toEqual(both.map((k) => k.at));
