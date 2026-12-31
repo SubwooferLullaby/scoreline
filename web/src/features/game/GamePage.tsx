@@ -19,7 +19,7 @@ import { CompetitionContext, competitionLink } from "../settings/CompetitionCont
 import { Suspense, use, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { Button, EmptyState, ErrorState, IconButton, PageHeader } from "../../design/components";
-import { spokenStatus, scoreLine } from "../../data/format";
+import { spokenStatus, scoreLine, startWords } from "../../data/format";
 import { Accessory, beatFinal, beatScore, beatScoreRose, finalAnnouncement, NO_BEATS, winner, type AccessoryTier, type HeroBeats } from "../../data/matchRules";
 import { decisive, scorer, Tier } from "../../data/moments";
 import { stepsBack, type ScoreEvent } from "../../data/models";
@@ -531,7 +531,7 @@ function spokenHero(event: ScoreEvent, scores: { top: string | null; bottom: str
     parts.push(spokenStatus(event.detail ?? "Final"));
     const won = stepsBack(event, bottom) ? top : stepsBack(event, top) ? bottom : null;
     if (won) parts.push(`${won.name} won`);
-  } else parts.push(new Intl.DateTimeFormat(undefined, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(event.start));
+  } else parts.push(startWords(event, Date.now()));
   if (event.caption) parts.push(event.caption);
   if (extra) parts.push(extra);
   return `${parts.join(". ")}.`;

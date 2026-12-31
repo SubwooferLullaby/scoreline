@@ -7,7 +7,7 @@
  * The page logic that works on these (Agenda, ResultsNavigation, rounds,
  * windows) lives in `agenda.ts` and `results.ts`; parsers in `providers/`.
  */
-import { startOfDay, type DayKey } from "./days";
+import { endOfDay, startOfDay, type DayKey } from "./days";
 import { leagueWithID } from "./leagues";
 import type { Competitor, EventRef, EventState, League, ScoreEvent, Sport } from "./models";
 
@@ -137,7 +137,14 @@ export function itemTeams(item: ScheduleItem): ScheduleTeam[] {
 
 /** Timed games by time; games without one sort after their day's timed games. */
 export function sortDate(item: ScheduleItem): number {
-  return startDate(item.start) ?? startOfDay(item.day) + 86_399_000;
+  return startDate(item.start) ?? endOfDay(item.day);
+}
+
+/** A game listed for its day only has no time to show or count down to; a field event's day stands on its own (`dayOnlyStatus`). */
+function eventStart(item: ScheduleItem, state: EventState): Pick<ScoreEvent, "start" | "timeTBA"> {
+  const date = startDate(item.start);
+  if (date != null) return { start: date };
+  return state === "scheduled" && !isField(item) ? { start: sortDate(item), timeTBA: true } : { start: startOfDay(item.day) };
 }
 
 /** The app's `ScoreEvent`, for the match page, links and live lookup (Swift `ScheduleItem.event()`). */
@@ -175,7 +182,7 @@ export function itemEvent(item: ScheduleItem): ScoreEvent {
     id: item.id,
     content: item.top && item.bottom ? { kind: "match", top: competitor(item.top), bottom: competitor(item.bottom) } : { kind: "field", title: item.title ?? "", summary: item.subtitle ?? "" },
     state,
-    start: startDate(item.start) ?? startOfDay(item.day),
+    ...eventStart(item, state),
     detail,
     caption: caption || null,
     link: item.link,

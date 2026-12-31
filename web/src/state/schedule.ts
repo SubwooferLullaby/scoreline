@@ -14,7 +14,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { addingDays, compareDays, dayID, dayKeyIn, dayKeyOf, daysBetween, startOfDay, type DayKey } from "../data/days";
+import { addingDays, compareDays, dayID, dayKeyIn, dayKeyOf, daysBetween, EASTERN, startOfDay, type DayKey } from "../data/days";
 import { getJSON } from "../data/http";
 import { leagueWithID } from "../data/leagues";
 import type { League } from "../data/models";

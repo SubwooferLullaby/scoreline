@@ -6,7 +6,7 @@
  * ESPN parser runs inside the schedule parser (`providers/schedule.ts`), so
  * every string a row shows is made once, at parse time.
  */
-import { addingDays, compareDays, daysBetween, dayKeyIn, dayRangeLabel, longDayLabel, mediumDayLabel, dayID, weekStart, type DayKey } from "./days";
+import { addingDays, compareDays, daysBetween, dayKeyIn, dayRangeLabel, EASTERN, longDayLabel, mediumDayLabel, dayID, weekStart, type DayKey } from "./days";
 import { ordinal, plural, spokenStatus, enDash } from "./format";
 import { arr, at, bool, int, str, type JSONValue } from "./json";
 import type { League, Sport } from "./models";
@@ -34,8 +34,6 @@ import {
   type Scorer,
   type TeamSeason,
 } from "./schedule";
-
-export const EASTERN = "America/New_York";
 
 // MARK: - Parsing (ResultParse)
 

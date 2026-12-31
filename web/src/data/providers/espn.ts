@@ -6,6 +6,7 @@
  */
 import { isNotable, plain } from "../basketballWords";
 import { broadcaster } from "../broadcasters";
+import { dayKeyIn, EASTERN, endOfDay } from "../days";
 import { stoppage, stoppageWords } from "../broadcast/stoppage";
 import { enDash, periodLabel } from "../format";
 import { arr, at, bool, int, num, str, text, type JSONValue } from "../json";
@@ -78,18 +79,21 @@ export function parseBoards(boards: readonly JSONValue[], path: string, sport: S
 /** One scoreboard event, or null when it lacks a date or either side. */
 export function makeEvent(e: JSONValue, sport: Sport, path: string, now: number): ScoreEvent | null {
   const id = str(at(e, "id"));
-  const start = parseDate(str(at(e, "date")));
+  const date = parseDate(str(at(e, "date")));
   const competition = at(e, "competitions", 0);
   const comps = arr(at(competition, "competitors"));
   const home = comps.find((c) => str(at(c, "homeAway")) === "home");
   const away = comps.find((c) => str(at(c, "homeAway")) === "away");
-  if (!id || start == null || !home || !away) return null;
+  if (!id || date == null || !home || !away) return null;
 
   const statusType = at(e, "status", "type");
   const rawState = str(at(statusType, "state"));
   const state = rawState === "in" ? "live" : rawState === "post" ? "final" : "scheduled";
   const completed = bool(at(statusType, "completed"));
   const statusName = str(at(statusType, "name"));
+  // A time not set yet comes as midnight Eastern, the evening before in the west: only its Eastern day is real.
+  const timeTBA = state === "scheduled" && bool(at(competition, "timeValid")) === false;
+  const start = timeTBA ? endOfDay(dayKeyIn(date, EASTERN)) : date;
   // One spelling, on every surface: ESPN's "HT" is the app's "Half-time" (the broadcast's word for the break too).
   const shortDetail = str(at(statusType, "shortDetail")) === "HT" ? "Half-time" : str(at(statusType, "shortDetail"));
 
@@ -185,6 +189,7 @@ export function makeEvent(e: JSONValue, sport: Sport, path: string, now: number)
     content,
     state,
     start,
+    ...(timeTBA ? { timeTBA } : {}),
     // A delayed start stays "pre" for hours: say so, rather than a start time that has passed.
     detail: state === "scheduled" && statusName === "STATUS_DELAYED" ? "Delayed" : shortDetail === "FT-Pens" ? "Pens" : (shortDetail ?? null),
     caption,

@@ -108,6 +108,11 @@ export function dayAndTime(date: number, now: number): string {
   return relative ? `${day} ${time}` : `${day}, ${time}`;
 }
 
+/** When an event starts, in words: `dayAndTime`, or "Feb 19, time TBA" when only its day is known. */
+export function startWords(event: ScoreEvent, now: number): string {
+  return event.timeTBA ? `${dayName(event.start, now) ?? "Today"}, time TBA` : dayAndTime(event.start, now);
+}
+
 /** "Starting", "in 25 min", "in 3h 20m" for things starting within a day; null otherwise. */
 export function countdown(date: number, now: number): string | null {
   const seconds = (date - now) / 1000;
@@ -296,7 +301,7 @@ export function statusLine(event: ScoreEvent, now: number): string {
     case "final":
       return `${line} (${event.detail ?? "Final"})`;
     case "scheduled":
-      return `${line}, ${dayOnlyWords(event, now) ?? dayAndTime(event.start, now)}`;
+      return `${line}, ${dayOnlyWords(event, now) ?? startWords(event, now)}`;
   }
 }
 
@@ -320,6 +325,7 @@ export function spokenEventStatus(event: ScoreEvent, now: number, clock: string 
     case "scheduled":
       if (event.detail === "Delayed") return "Delayed";
       if (dayOnlyStatus(event, now)) return dayOnlyWords(event, now)!;
+      if (event.timeTBA) return `Starts ${dayName(event.start, now) ?? "today"}, time to be announced`;
       if (event.start < now) return competitors(event).length === 0 ? "Time to be announced" : "Starting soon";
       return `Starts ${dayAndTime(event.start, now)}`;
   }
