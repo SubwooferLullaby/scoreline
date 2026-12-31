@@ -25,6 +25,7 @@ import type { Point } from "../../data/mlb/theaterField";
 import type { Uniform } from "../../data/mlb/theaterTeams";
 import { Rig, RigGait, RigPoses, gait, mix, rigArm, rigPose, vec, type RigPose } from "../../data/theater/rig";
 import { RigLens, drawFigure, figureInks, rigFigure, shift } from "../game/core/theater/rigFigure";
+import { drawBaseball, drawBasketball } from "../game/core/theater/balls";
 import { chalk, drawBall, drawShadow, shadow, turf, FONT } from "../game/core/theater/theaterKit";
 import { hexRGB, theaterInk, type TheaterInk } from "../game/mlb/theater/theaterInk";
 
@@ -1130,13 +1131,16 @@ export class Stage {
     const fx = Math.cos(a.heading);
     const fy = Math.sin(a.heading);
     const r = 0.075 * s;
+    // A ball at his feet rolls the way he runs, once round a stride, and stops with him.
+    const front = this.point(a.x + fx, a.y + fy);
+    const rolled = { x: (front.x - lens.origin.x) / s, y: (front.y - lens.origin.y) / s, angle: 2 * Math.PI * a.phase };
     ctx.globalAlpha = a.opacity;
     switch (prop) {
       case "soccer": {
         // At his feet; on the move, a touch ahead of him.
         const ahead = a.speed > 0.3 ? 0.32 : 0.22;
         const p = lens.point(vec(fx * ahead - fy * 0.08, fy * ahead + fx * 0.08, 0.065));
-        drawBall(ctx, p, r, [], ink, a.opacity);
+        drawBall(ctx, p, r, [], ink, a.opacity, rolled);
         break;
       }
       case "juggle": {
@@ -1144,7 +1148,8 @@ export class Stage {
         const up = settled ? Math.abs(Math.sin(this.time * JUGGLE)) : 0;
         const p = lens.point(vec(fx * 0.2 - fy * 0.06, fy * 0.2 + fx * 0.06, 0.065 + up * 0.5 + (settled ? 0.16 : 0)));
         if (settled) drawShadow(ctx, lens.point(vec(fx * 0.2 - fy * 0.06, fy * 0.2 + fx * 0.06, 0)), r * (1 - up * 0.4), shadow(ink, 0.5));
-        drawBall(ctx, p, r, [], ink, a.opacity);
+        // Kept up with a little backspin: once round a touch.
+        drawBall(ctx, p, r, [], ink, a.opacity, settled ? { x: 1, y: 0, angle: -2 * JUGGLE * this.time } : rolled);
         break;
       }
       case "basketball": {
@@ -1152,12 +1157,12 @@ export class Stage {
         const p = lens.point(vec(fx * 0.18 - fy * 0.16, fy * 0.18 + fx * 0.16, 0.08 + bounce * 0.42));
         const ground = lens.point(vec(fx * 0.18 - fy * 0.16, fy * 0.18 + fx * 0.16, 0));
         drawShadow(ctx, ground, r * 0.9, shadow(ink, 0.6));
-        this.ball(p, r * 1.15, "#e8742c");
+        drawBasketball(ctx, p, r * 1.15, { dark: ink.dark });
         break;
       }
       case "baseball": {
         const hand = hands[1] ?? hands[0];
-        if (hand) this.ball({ x: hand.x, y: hand.y - lift * s }, r * 0.7, "#ffffff");
+        if (hand) drawBaseball(ctx, { x: hand.x, y: hand.y - lift * s }, r * 0.7, { dark: ink.dark, held: true });
         break;
       }
       case "football": {
@@ -1191,17 +1196,6 @@ export class Stage {
         break;
     }
     ctx.globalAlpha = 1;
-  }
-
-  private ball(p: Point, r: number, color: string) {
-    const { ctx, ink } = this;
-    ctx.fillStyle = color;
-    ctx.strokeStyle = ink.dark ? "rgb(0 0 0 / 0.55)" : "rgb(0 0 0 / 0.4)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
   }
 
   private drawTags(a: Actor) {

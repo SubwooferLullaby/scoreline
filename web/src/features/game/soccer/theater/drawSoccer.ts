@@ -18,6 +18,7 @@ import { PitchProjection } from "../../../../data/theater/soccerTheater";
 import { CameraFrame, type Rect } from "../../../../data/mlb/playCamera";
 import { bridgeGhosts, bridgeMix, bridgePose, type FrameBridge } from "../../../../data/theater/theaterBridge";
 import { TheaterTagLayout, type HitFigure, type TagFrame, type TheaterSpots } from "../../../../data/theater/theaterNames";
+import { flightTurn, type BallTurn } from "../../core/theater/balls";
 import { drawFigure, figureInks, grip, RigLens, rigFigure, shift, type RigFigure } from "../../core/theater/rigFigure";
 import { drawStems, drawTags, tagRing, type Stems, type TagFigure } from "../../core/theater/theaterTags";
 import { hexRGB, rgba, type RGB, type TheaterInk } from "../../mlb/theater/theaterInk";
@@ -1238,6 +1239,7 @@ function drawTheBall(ctx: Ctx, f: PitchProjection, input: FrameInputs, hands: Po
   if (!spot) return;
   const { point: p, radius: r, opacity: o } = spot;
   const trail: Point[] = [];
+  let turn: BallTurn | null = null;
   if (hands == null) {
     let flight = null;
     for (let i = script.flights.length - 1; i >= 0; i--) {
@@ -1247,9 +1249,11 @@ function drawTheBall(ctx: Ctx, f: PitchProjection, input: FrameInputs, hands: Po
         break;
       }
     }
+    // Rolling the way it goes, as far round as it has gone.
+    if (flight) turn = flightTurn(flight, t, f.point(flight.from), f.point(flight.to), 2.5);
     if (flight && flight.kind !== "carry") for (let i = 1; i <= 6; i++) trail.push(f.point(flight.point(Math.max(t - i * 0.014, flight.start))));
   }
-  drawBall(ctx, p, r, trail, ink, o);
+  drawBall(ctx, p, r, trail, ink, o, turn, hands != null);
 }
 
 /** What the ball hits: a flash in the keeper's hands, the post ringing, a thud off a body; the net's own ripple is drawn with the goal. */
