@@ -33,9 +33,9 @@ export interface TimelineSectionProps {
 }
 
 /** "Goals and cards by minute. MUN above, BOU below." (DetailView.timelineCaption) */
-function timelineCaption(kind: ReturnType<typeof pageKind>, names: { top: string; bottom: string }, live: boolean): string {
+function timelineCaption(kind: ReturnType<typeof pageKind>, names: { top: string; bottom: string }, dotted: boolean): string {
   const what = kind === "soccer" ? "Goals and cards by minute." : kind === "nba" ? "Key plays." : kind === "baseball" ? "Runs by inning." : "Scoring plays and turnovers.";
-  return `${what} ${names.top} above, ${names.bottom} below.${live ? " The red dot marks now." : ""}`;
+  return `${what} ${names.top} above, ${names.bottom} below.${dotted ? " The red dot marks now." : ""}`;
 }
 
 /** The wall clock the timeline shares with Win Probability; null keeps match minutes (DetailView.timelineHistory). */
@@ -59,7 +59,8 @@ export function TimelineSection({ game, marks, feed, time, pointer, palette, min
   const threeWay = useOddsSelect(feed, (s) => s.market?.kind === "three-way");
   // Win Probability isn't on the page to hold the pin's controls.
   const standsAlone = !useOddsSelect(feed, (s) => s.status === "ready" && s.market != null);
-  const width = useMemo(() => labelWidth([names.top, names.bottom, ...(threeWay ? ["Draw"] : [])], measureEndLabel), [names.top, names.bottom, threeWay]);
+  // Beside the odds chart, its plot's insets; on its own, the section's edges.
+  const width = useMemo(() => standsAlone ? 0 : labelWidth([names.top, names.bottom, ...(threeWay ? ["Draw"] : [])], measureEndLabel), [names.top, names.bottom, threeWay, standsAlone]);
 
   const scale: TimelineScale = useMemo(() => {
     if (!history) return { kind: "minutes", current: live ? minute : null };
@@ -70,8 +71,10 @@ export function TimelineSection({ game, marks, feed, time, pointer, palette, min
   }, [history, live, minute, until, event.state, event.start, window, latest, width]);
 
   const wall = scale.kind === "wall";
+  // The caption names the dot only when there's one to see.
+  const dotted = live && (scale.kind === "wall" ? scale.history.periods.length > 0 || scale.history.events.length > 0 : scale.current != null);
   return (
-    <DetailSection id="timeline" title="Timeline" caption={timelineCaption(kind, names, live)} spokenCaption={timelineCaption(kind, spoken, live)}>
+    <DetailSection id="timeline" title="Timeline" caption={timelineCaption(kind, names, dotted)} spokenCaption={timelineCaption(kind, spoken, dotted)}>
       <MatchTimeline
         marks={marks}
         scale={scale}
@@ -80,7 +83,7 @@ export function TimelineSection({ game, marks, feed, time, pointer, palette, min
         topName={names.top}
         bottomName={names.bottom}
         pointer={pointer}
-        showsPinControls={standsAlone}
+        standsAlone={standsAlone}
       />
       {/* A replay opened from the pin, under the timeline (only when the timeline holds the pin's controls). */}
       {standsAlone ? <SectionReplay section="timeline" /> : null}

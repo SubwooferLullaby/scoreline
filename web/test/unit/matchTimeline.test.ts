@@ -118,6 +118,16 @@ describe("the axes", () => {
     return wallAxis({ history, domain, now, labelWidth: 40, window }, o.width ?? 500, o.large ?? true, measure);
   }
 
+  it("on its own the track runs to the edge; before any play is heard there's no dot to place", () => {
+    const history = historyOf(gameNamed("NBA"));
+    const t = history.periods[0]!.end;
+    const alone = wallAxis({ history, domain: { from: history.periods[0]!.start, to: t + 60_000 }, now: t, labelWidth: 0, window: GAME }, 500, true, measure);
+    expect(alone.track.to).toBe(500);
+    expect(alone.now).not.toBeNull();
+    const quiet = wallAxis({ history: { ...history, periods: [], events: [] }, domain: { from: t, to: t + 60_000 }, now: t, labelWidth: 0, window: GAME }, 500, true, measure);
+    expect([quiet.now, quiet.played.length, quiet.labels.length]).toEqual([null, 0, 0]);
+  });
+
   it("soccer on the wall clock keeps 0', HT and the last minute, its quarter hours, and the break at its real width", () => {
     const soccer = gameNamed("soccer");
     const h = historyOf(soccer);
