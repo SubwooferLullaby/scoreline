@@ -7,7 +7,7 @@
  *     const board = await fetcher("https://site.api.espn.com/apis/site/v2/sports/nfl/scoreboard", { signal });
  */
 import { signInURL } from "../../shared/routes";
-import { clientRequest } from "../../shared/upstreams";
+import { clientRequest, REFUSED_HEADER } from "../../shared/upstreams";
 import type { Fetcher } from "./fetcher";
 
 export { resolveURL, type Fetcher } from "./fetcher";
@@ -15,17 +15,25 @@ export { resolveURL, type Fetcher } from "./fetcher";
 /** A non-2xx answer from the proxy (an upstream error, or a path off the allowlist). */
 export class HTTPError extends Error {
   readonly status: number;
-  constructor(status: number, url: string) {
+  /** The upstream turned the site away (shared/upstreams.ts `REFUSED_HEADER`): not worth asking again soon. */
+  readonly refused: boolean;
+  constructor(status: number, url: string, refused = false) {
     super(`HTTP ${status} for ${url}`);
     this.name = "HTTPError";
     this.status = status;
+    this.refused = refused;
   }
 }
 
-/** The error for a non-2xx answer, its body let go: unread, the browser holds the request open. */
+/**
+ * The error for a non-2xx answer, its body let go: unread, the browser holds
+ * the request open. A refusal's few bytes are read instead: the browser keeps
+ * only an answer read to its end, and a refusal is one to keep.
+ */
 export function refused(response: Response, url: string): HTTPError {
-  void response.body?.cancel().catch(() => {});
-  return new HTTPError(response.status, url);
+  const held = response.headers.has(REFUSED_HEADER);
+  void (held ? response.text() : response.body?.cancel())?.catch(() => {});
+  return new HTTPError(response.status, url, held);
 }
 
 let leaving = false;

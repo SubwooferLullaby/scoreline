@@ -11,7 +11,8 @@
  *   20–50 s a chain of retries takes.
  * - Then `refetchInterval` asks again on the ladder while the page is open
  *   and the tab visible. Offline, nothing is asked until the browser is back
- *   (refetchOnReconnect). A 404 is an answer, never asked again.
+ *   (refetchOnReconnect). A 404 is an answer, never asked again; a refusal
+ *   (`isRefusal`) is asked again every ten minutes.
  * - A query whose function answers with a failure of its own instead of
  *   throwing (the schedules' `ok: false`, one source down of several) says
  *   so with `failed`, and climbs the same ladder.
@@ -32,6 +33,10 @@ import { retryDelay } from "../data/scoreboard";
 
 /** The source answered that there's nothing there (nobody by that ID): asking again won't change it. */
 export const isAnswer = (error: unknown): boolean => error instanceof HTTPError && error.status === 404;
+
+/** The source turned the site away: asked again only after the ten minutes its answer is held (worker/proxy.ts), never on the ladder. */
+export const isRefusal = (error: unknown): boolean => error instanceof HTTPError && error.refused;
+const REFUSED_MS = 10 * 60_000;
 
 const online = () => typeof navigator === "undefined" || navigator.onLine !== false;
 
@@ -95,6 +100,7 @@ export function retrying<T>({ every = false, failed }: RetryingOptions<T> = {}) 
     refetchInterval: (query: AnyQuery): number | false => {
       const n = failureStreak(query, failed);
       const error = query.state.status === "error" || query.state.errorUpdatedAt > query.state.dataUpdatedAt ? query.state.error : null;
+      if (n > 0 && isRefusal(error)) return REFUSED_MS;
       if (n > 0 && online() && !isAnswer(error)) return retryDelay(n) * 1000;
       const base = typeof every === "function" ? every(query) : every;
       return base ?? false;

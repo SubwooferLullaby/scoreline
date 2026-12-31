@@ -35,6 +35,10 @@ const COOKIE_PREFIX = "scoreline";
 /** Used only by `pnpm dev` when `.dev.vars` has no BETTER_AUTH_SECRET. Never in a production bundle. */
 const DEV_SECRET = "scoreline-local-development-secret-do-not-deploy";
 
+/** How long a session check may wait for the database before the signed cookie has to do (`unverified`). */
+const SESSION_TIMEOUT_MS = 4_000;
+const NO_TOKENS = { accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null };
+
 export interface SignedInUser {
   readonly id: string;
   readonly name: string;
@@ -50,6 +54,11 @@ export interface SignedIn {
   readonly session: { readonly id: string; readonly expiresAt: Date };
   /** Set-Cookie headers to forward (a refreshed session or cookie cache). Often empty. */
   readonly headers: Headers;
+  /**
+   * The database couldn't say (down, over a limit, too slow), but the cookie is one this site signed:
+   * enough for the app's shell and the scores, never for the account (/api/me answers 503). `user.id` is a stand-in.
+   */
+  readonly unverified?: true;
   /** The end-to-end harness's stand-in session (`devSession`): development only. */
   readonly bypass?: true;
 }
@@ -83,7 +92,7 @@ export function requireSignIn(env: Env): boolean {
 export interface Auth {
   handler(request: Request): Promise<Response>;
   api: {
-    getSession(options: { headers: Headers; returnHeaders: true }): Promise<{
+    getSession(options: { headers: Headers; returnHeaders: true; query?: { disableCookieCache?: boolean } }): Promise<{
       headers: Headers;
       response: { user: { id: string; name: string; email: string; image?: string | null }; session: { id: string; expiresAt: Date } } | null;
     }>;
@@ -112,10 +121,23 @@ function createAuth(env: Env, origin: string, dev: boolean): Auth {
     },
     user: { deleteUser: { enabled: false } },
     account: { accountLinking: { enabled: false } },
+    // Only what the privacy page says: Better Auth would also keep each session's browser (its user
+    // agent) and Google's tokens, which nothing here uses.
+    databaseHooks: {
+      session: { create: { before: async () => ({ data: { userAgent: null, ipAddress: null } }) } },
+      account: {
+        create: { before: async () => ({ data: NO_TOKENS }) },
+        update: { before: async () => ({ data: NO_TOKENS }) },
+      },
+    },
+    // A Google callback that lost its state goes to the landing, which says so, not to Better Auth's own page.
+    onAPIError: { errorURL: `${origin}/?error=google` },
     advanced: {
       // The migrations are the schema (migrations/); checking it costs a D1 read in every new isolate.
       // Development keeps the check, so a missing migration fails loudly.
       database: { validateSchema: dev },
+      // The library's default, except that under NODE_ENV=test it turns the checks off: said here, they're on everywhere and tested.
+      disableOriginCheck: false,
       cookiePrefix: COOKIE_PREFIX,
       ipAddress: { disableIpTracking: true },
     },
@@ -198,6 +220,37 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
+/**
+ * The session cookie's signature, when it's one this site made (Better Auth
+ * signs the token: `token.base64(HMAC-SHA256)`), else null. It proves a
+ * sign-in happened here, not that the session still stands.
+ */
+async function signedCookie(request: Request, secret: string): Promise<string | null> {
+  const raw = readCookie(request, `__Secure-${COOKIE_PREFIX}.session_token`) ?? readCookie(request, `${COOKIE_PREFIX}.session_token`);
+  if (!raw || !secret) return null;
+  try {
+    const value = decodeURIComponent(raw);
+    const dot = value.lastIndexOf(".");
+    if (dot <= 0) return null;
+    const signature = value.slice(dot + 1);
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    const bytes = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0));
+    return (await crypto.subtle.verify("HMAC", key, bytes, new TextEncoder().encode(value.slice(0, dot)))) ? signature : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `work`, or a rejection once `ms` have passed. */
+async function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([work, new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("The session check timed out")), ms)))]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** Whether the request carries a session cookie at all (no cookie: signed out, without starting Better Auth). */
 function hasSessionCookie(request: Request): boolean {
   const header = request.headers.get("Cookie") ?? "";
@@ -207,14 +260,22 @@ function hasSessionCookie(request: Request): boolean {
 /**
  * Who is signed in, or null. Reads the cookie cache when it's fresh (no D1
  * read), else the session row; a refreshed session or cache comes back in
- * `headers` for the response to forward. A failure reads as signed out.
+ * `headers` for the response to forward.
+ *
+ * When the database can't answer, a cookie this site signed still opens the
+ * app and the scores (`unverified`): an outage costs the account's pages, not
+ * everyone's games. `fresh` reads the session row whatever the cookie cache
+ * says, for what a session signed out elsewhere moments ago must not do.
  */
-export async function getSession(request: Request, env: Env): Promise<SignedIn | null> {
+export async function getSession(request: Request, env: Env, { fresh = false }: { fresh?: boolean } = {}): Promise<SignedIn | null> {
   const bypass = devSession(request);
   if (bypass) return bypass;
   if (!hasSessionCookie(request)) return null;
   try {
-    const { headers, response } = await getAuth(env, request).api.getSession({ headers: request.headers, returnHeaders: true });
+    const { headers, response } = await within(
+      SESSION_TIMEOUT_MS,
+      getAuth(env, request).api.getSession({ headers: request.headers, returnHeaders: true, ...(fresh ? { query: { disableCookieCache: true } } : null) }),
+    );
     if (!response) return null;
     const { user, session } = response;
     return {
@@ -231,7 +292,16 @@ export async function getSession(request: Request, env: Env): Promise<SignedIn |
     };
   } catch (error) {
     console.log(JSON.stringify({ event: "session_check_failed", error: String(error) }));
-    return null;
+    // Better Auth's own refusal (the session went while it was being refreshed) is an answer.
+    if ((error as { statusCode?: unknown }).statusCode === 401) return null;
+    const signature = await signedCookie(request, env.BETTER_AUTH_SECRET);
+    if (!signature) return null;
+    return {
+      user: { id: `unverified:${signature}`, name: ACCOUNT_NAME, email: null, emailVerified: false, image: null },
+      session: { id: "unverified", expiresAt: new Date(Date.now() + 60_000) },
+      headers: new Headers(),
+      unverified: true,
+    };
   }
 }
 

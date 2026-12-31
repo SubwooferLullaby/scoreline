@@ -41,6 +41,10 @@ export function personalize(html: string, { google, push, origin }: { google: bo
   return out;
 }
 
+/** A page can't be made at all: said plainly, in our own headers. */
+export const unavailable = (dev: boolean): Response =>
+  htmlResponse("<!doctype html><html lang=\"en\"><title>Scoreline</title><p>Scoreline is unavailable right now. Try again in a moment.</p></html>", { status: 503, kind: "not-found", dev, headers: { "Retry-After": "30" } });
+
 async function readAsset(env: Env, request: Request, path: string): Promise<Response> {
   return env.ASSETS.fetch(new Request(new URL(path, request.url), { headers: { Accept: "text/html" } }));
 }
@@ -50,7 +54,7 @@ export async function staticPage(env: Env, request: Request, page: StaticPage, d
   if (!asset.ok) {
     await asset.body?.cancel();
     console.log(JSON.stringify({ event: "page_missing", page, status: asset.status }));
-    return htmlResponse("<!doctype html><title>Scoreline</title><p>Scoreline is unavailable right now.</p>", { status: 503, kind: "not-found", dev });
+    return unavailable(dev);
   }
   const origin = siteOrigin(request, env);
   const plain = personalize(await asset.text(), { google: authMethods(env).google, push: (await pushSigner(env, dev)) != null, origin });
@@ -64,7 +68,7 @@ export async function appShell(env: Env, request: Request, dev: boolean, extra?:
   const asset = await readAsset(env, request, "/index.html");
   if (!asset.ok) {
     await asset.body?.cancel();
-    return htmlResponse("<!doctype html><title>Scoreline</title><p>Scoreline is unavailable right now.</p>", { status: 503, kind: "not-found", dev });
+    return unavailable(dev);
   }
   return htmlResponse(request.method === "HEAD" ? null : asset.body, { kind: "app", dev, headers: extra });
 }

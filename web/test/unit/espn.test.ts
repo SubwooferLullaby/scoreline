@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { isNotable } from "../../src/data/basketballWords";
 import {
+  fetchESPN,
   footballSpot,
+  forgetBoards,
   makeEvent,
   nbaListLine,
   parseBoards,
@@ -36,6 +38,52 @@ describe("ESPN scoreboard URLs", () => {
     expect(scoreboardURLs("football/college-football", true, NOW)).toEqual([
       "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80",
     ]);
+  });
+});
+
+describe("quiet boards", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const game = (id: string, state: string, start: number) => ({ id, date: new Date(start).toISOString(), status: { type: { state } } });
+
+  it("asks every poll only for boards with a game on or about to start, and for the rest every five minutes", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const asked: string[] = [];
+    let tomorrow = [game("3", "pre", NOW + 24 * 3_600_000)];
+    const fetcher = async (url: string) => {
+      const day = url.split("dates=")[1] ?? "undated";
+      asked.push(day);
+      if (day === "20261026") return { events: [game("1", "post", NOW - 86_400_000)] };
+      if (day === "20261028") return { events: tomorrow };
+      return { events: [game("2", "in", NOW - 3_600_000)] };
+    };
+    const poll = async () => {
+      asked.length = 0;
+      await fetchESPN("soccer/eng.1", false, "soccer", fetcher);
+      return [...asked].sort();
+    };
+    const every = ["20261026", "20261027", "20261028", "undated"];
+    expect(await poll()).toEqual(every);
+    vi.setSystemTime(NOW + 30_000);
+    expect(await poll()).toEqual(["20261027", "undated"]);
+    // The Refresh button asks for them all.
+    forgetBoards();
+    tomorrow = [game("3", "pre", NOW + 10 * 60_000)];
+    expect(await poll()).toEqual(every);
+    // A start coming up is asked for every time.
+    vi.setSystemTime(NOW + 120_000);
+    expect(await poll()).toEqual(["20261027", "20261028", "undated"]);
+    // And a quiet league's own poll, five minutes on, always asks.
+    vi.setSystemTime(NOW + 330_000);
+    expect(await poll()).toEqual(every);
+  });
+
+  it("never holds an answer without a list of games", async () => {
+    let calls = 0;
+    const fetcher = async () => ((calls += 1), {});
+    await fetchESPN("football/nfl", true, "football", fetcher);
+    await fetchESPN("football/nfl", true, "football", fetcher);
+    expect(calls).toBe(2);
   });
 });
 

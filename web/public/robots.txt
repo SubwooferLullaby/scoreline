@@ -22,3 +22,5 @@ Allow: /?next=
 Allow: /game/
 Allow: /og.png
 Disallow: /
+
+Sitemap: https://scoreline.fyi/sitemap.xml

@@ -41,9 +41,14 @@ export function epochMillis(value: unknown): number | null {
   return null;
 }
 
+/** The database can't say who this is right now: not signed out, so never a 401. */
+const unavailable = () => problem(503, "Your account can't be reached right now.", { "Retry-After": "30" });
+
 export async function me(request: Request, env: Env, path: string): Promise<Response> {
-  const signedIn = await getSession(request, env);
+  // Deleting the account needs a session that stands now, not one the cookie cache remembers.
+  const signedIn = await getSession(request, env, { fresh: path === "/api/me/delete" });
   if (!signedIn || signedIn.bypass) return problem(401, "Sign in to use Scoreline.");
+  if (signedIn.unverified) return unavailable();
   const method = request.method;
   if (method !== "GET" && method !== "HEAD" && request.headers.get("Origin") !== siteOrigin(request, env)) {
     return problem(403, "Cross-site requests aren't accepted.");
@@ -117,11 +122,17 @@ async function writeSettings(request: Request, env: Env, { user }: SignedIn): Pr
   return jsonResponse({ updatedAt });
 }
 
-/** The account and everything keyed to it: analytics events and push alerts (when those tables exist), settings, passkeys, linked accounts, sessions. */
+/** The account and everything keyed to it: push alerts and analytics (when those tables exist), the user on error reports, settings, passkeys, linked accounts, sessions. */
 function deletionStatements(env: Env, userID: string, tables: ReadonlySet<string>): D1PreparedStatement[] {
   return [
     ...(tables.has("push_subscriptions") ? forgetStatements(env, userID) : []),
-    ...(tables.has("events") ? [env.DB.prepare(`delete from "events" where "user_id" = ?`).bind(userID)] : []),
+    ...(tables.has("events")
+      ? [
+          env.DB.prepare(`delete from "events" where "user_id" = ?`).bind(userID),
+          // An error report counts everyone who hit it: it stays, without the user.
+          env.DB.prepare(`update "client_errors" set "user_id" = null where "user_id" = ?`).bind(userID),
+        ]
+      : []),
     env.DB.prepare(`delete from "user_settings" where "user_id" = ?`).bind(userID),
     env.DB.prepare(`delete from "passkey" where "userId" = ?`).bind(userID),
     env.DB.prepare(`delete from "account" where "userId" = ?`).bind(userID),
@@ -131,7 +142,9 @@ function deletionStatements(env: Env, userID: string, tables: ReadonlySet<string
 }
 
 async function deleteAccount(request: Request, env: Env, { user }: SignedIn): Promise<Response> {
-  // Sign out first: it removes this session and gives the headers that clear the cookies.
+  const tables = await env.DB.prepare(`select "name" from "sqlite_master" where "type" = 'table' and "name" in ('events', 'push_subscriptions')`).all<{ name: string }>();
+  await env.DB.batch(deletionStatements(env, user.id, new Set(tables.results.map((t) => t.name))));
+  // The rows first, so a deletion that fails leaves you signed in to try again; then the headers that clear the cookies.
   let cleared = new Headers();
   try {
     const { headers } = await getAuth(env, request).api.signOut({ headers: request.headers, returnHeaders: true });
@@ -139,8 +152,6 @@ async function deleteAccount(request: Request, env: Env, { user }: SignedIn): Pr
   } catch (error) {
     console.log(JSON.stringify({ event: "delete_sign_out_failed", error: String(error) }));
   }
-  const tables = await env.DB.prepare(`select "name" from "sqlite_master" where "type" = 'table' and "name" in ('events', 'push_subscriptions')`).all<{ name: string }>();
-  await env.DB.batch(deletionStatements(env, user.id, new Set(tables.results.map((t) => t.name))));
   console.log(JSON.stringify({ event: "account_deleted" }));
   return withCookies(jsonResponse({ deleted: true }), cleared);
 }
@@ -151,8 +162,9 @@ async function deleteAccount(request: Request, env: Env, { user }: SignedIn): Pr
  * refusal.
  */
 export async function guardPasskeyRemoval(request: Request, env: Env): Promise<Response | null> {
-  const signedIn = await getSession(request, env);
+  const signedIn = await getSession(request, env, { fresh: true });
   if (!signedIn || signedIn.bypass) return problem(401, "Sign in to use Scoreline.");
+  if (signedIn.unverified) return unavailable();
   const [passkeys, accounts] = await env.DB.batch<{ n: number }>([
     env.DB.prepare(`select count(*) as "n" from "passkey" where "userId" = ?`).bind(signedIn.user.id),
     env.DB.prepare(`select count(*) as "n" from "account" where "userId" = ? and "providerId" != 'credential'`).bind(signedIn.user.id),

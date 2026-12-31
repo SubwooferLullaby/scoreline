@@ -4,6 +4,7 @@
  * the browser knows it's offline; reconnecting refetches.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HTTPError } from "../../src/data/http";
 import { queryClient, retryOnline } from "../../src/state/scores";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -13,6 +14,12 @@ describe("offline", () => {
     vi.stubGlobal("navigator", { onLine: true });
     const retry = retryOnline(3);
     expect([0, 1, 2, 3].map((n) => retry(n))).toEqual([true, true, true, false]);
+  });
+
+  it("never retries a refusal: the answer is held, and asking again won't change it", () => {
+    vi.stubGlobal("navigator", { onLine: true });
+    expect(retryOnline(3)(0, new HTTPError(502, "x", true))).toBe(false);
+    expect(retryOnline(3)(0, new HTTPError(502, "x"))).toBe(true);
   });
 
   it("stops retrying while the browser is offline", () => {

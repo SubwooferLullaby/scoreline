@@ -1,13 +1,11 @@
 /**
- * D1 in a test: the parts of `D1Database` the Worker uses (prepare, bind,
- * all, run, first, batch), over Node's in-memory SQLite, with the real
- * migrations applied. SQLite is what D1 runs, so the SQL is checked as
- * written.
+ * D1 in a test: the parts of `D1Database` the Worker and Better Auth use
+ * (prepare, bind, all, run, first, batch, exec), over Node's in-memory SQLite, with
+ * the real migrations applied. SQLite is what D1 runs, so the SQL is checked
+ * as written.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-
-const migration = (name: string) => readFileSync(new URL(`../../migrations/${name}`, (import.meta as unknown as { url: string }).url), "utf8");
 
 class Statement {
   constructor(
@@ -22,7 +20,9 @@ class Statement {
     return this.db.prepare(this.sql).all(...this.params).map((row) => ({ ...row }));
   }
   async all() {
-    return { results: this.rows(), success: true, meta: {} };
+    const results = this.rows();
+    const n = this.db.prepare("SELECT changes() AS n").all()[0]!.n;
+    return { results, success: true, meta: { changes: n } };
   }
   async run() {
     const { changes } = this.db.prepare(this.sql).run(...this.params);
@@ -43,9 +43,12 @@ export interface TestD1 {
 
 export function testD1(): TestD1 {
   const sqlite = new DatabaseSync(":memory:");
-  for (const name of ["0001_accounts.sql", "0100_analytics.sql", "0200_push.sql"]) sqlite.exec(migration(name));
+  const migrations = new URL("../../migrations/", (import.meta as unknown as { url: string }).url);
+  for (const file of readdirSync(migrations).sort()) sqlite.exec(readFileSync(new URL(file, migrations), "utf8"));
   const db = {
     prepare: (sql: string) => new Statement(sqlite, sql),
+    // Better Auth knows D1 by its having this.
+    exec: async (sql: string) => sqlite.exec(sql),
     // D1 runs a batch as one transaction.
     async batch(statements: Statement[]) {
       sqlite.exec("BEGIN");

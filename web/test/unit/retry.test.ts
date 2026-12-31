@@ -7,7 +7,8 @@
  */
 import { environmentManager, QueryClient, QueryObserver, keepPreviousData } from "@tanstack/react-query";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { HTTPError } from "../../src/data/http";
+import { HTTPError, refused } from "../../src/data/http";
+import { REFUSED_HEADER } from "../../shared/upstreams";
 import { hasFailed, loadState, retrying } from "../../src/state/retry";
 
 let client: QueryClient;
@@ -39,6 +40,19 @@ function watch<T>(queryFn: () => Promise<T>, options: Parameters<typeof retrying
 }
 
 describe("retrying", () => {
+  it("asks a source that refused again only after ten minutes", async () => {
+    let calls = 0;
+    const { unsubscribe } = watch(async () => {
+      calls += 1;
+      throw refused(new Response(null, { status: 502, headers: { [REFUSED_HEADER]: "1" } }), "x");
+    });
+    await flush(599_000);
+    expect(calls).toBe(1);
+    await flush(2_000);
+    expect(calls).toBe(2);
+    unsubscribe();
+  });
+
   it("shows the first failure at once, then asks again at 5, 15, 30 and 60 s", async () => {
     let calls = 0;
     const { result, unsubscribe } = watch(async () => {

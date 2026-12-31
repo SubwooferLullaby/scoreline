@@ -33,9 +33,12 @@ export default defineConfig({
 			// (worker/index.ts `elsewhere`); localhost is exempt, so development runs as is.
 			SITE_URL: bindings.text("https://scoreline.fyi"),
 			// Per session on /api/* (the app polls: generous), and per client on /api/auth/*.
-			// Namespace IDs are the account's own numbers for these two limiters.
+			// Namespace IDs are the account's own numbers for these limiters.
 			API_LIMITER: bindings.rateLimit({ namespace: "7301", simple: { limit: 600, period: 60 } }),
-			AUTH_LIMITER: bindings.rateLimit({ namespace: "7302", simple: { limit: 30, period: 60 } }),
+			// (Sign-up is two requests, and a campus or a phone network shares an address.)
+			AUTH_LIMITER: bindings.rateLimit({ namespace: "7302", simple: { limit: 60, period: 60 } }),
+			// Analytics batches per account or client, and counted landing visits per client: what a stranger can write to D1.
+			EVENTS_LIMITER: bindings.rateLimit({ namespace: "7303", simple: { limit: 60, period: 60 } }),
 			// Push alerts (worker/push): the public half of this server's VAPID keys. Its private half is the secret
 			// VAPID_PRIVATE_KEY (`node scripts/vapid-keys.mjs` makes both). Empty, or no secret: push is off, and the
 			// app keeps to alerts from an open tab.
@@ -48,25 +51,19 @@ export default defineConfig({
 		// Push alerts: which scoreboards are due, what changed, whom to tell. One small read when nothing is.
 		triggers: [triggers.scheduled({ schedule: "* * * * *" })],
 		assets: {
-			// Every app route (/game/123, /settings…) gets index.html; React Router takes it from there.
-			notFoundHandling: "single-page-application",
+			// A file that isn't there is a 404. The app's routes (/game/123, /settings…) are the Worker's: it
+			// answers them with index.html by name (worker/pages.ts), and React Router takes it from there.
+			notFoundHandling: "none",
 			// The Worker asks for pages by their file names (pages/landing.html), never redirected.
 			htmlHandling: "none",
-			// The Worker runs first for everything but the static files a page loads
-			// directly (icons, the manifest, the service worker, the card image, robots.txt),
-			// so it decides before any HTML goes out: a signed-out visitor never gets the
-			// app's shell. Hashed bundles go through it too, so a file this deploy doesn't
-			// have is a 404 rather than index.html under a year's immutable cache.
-			runWorkerFirst: [
-				"/*",
-				"!/icon-*",
-				"!/apple-touch-icon.png",
-				"!/manifest.webmanifest",
-				"!/sw.js",
-				"!/og.png",
-				"!/landing/*",
-				"!/robots.txt",
-			],
+			// Files first, the Worker for everything that isn't one: a visit loads dozens of hashed
+			// bundles, and a file the asset layer serves itself is free and unlimited, where every
+			// Worker request counts against the plan. A bundle this deploy doesn't have isn't a file,
+			// so the Worker answers its 404 (worker/index.ts `asset`): the asset layer's own would carry
+			// public/_headers' year of caching, and a browser would never ask for it again.
+			// The built pages are files too, so the Worker is asked first for them: it decides before
+			// any HTML goes out, and a signed-out visitor never gets the app's shell.
+			runWorkerFirst: ["/", "/index.html", "/pages/*", "/api/*"],
 		},
 		// Workers Caching sits in front of the proxy only. The default entrypoint
 		// is the gate and must run on every request (a cached answer would skip
@@ -80,8 +77,10 @@ export default defineConfig({
 		},
 		observability: {
 			enabled: true,
-			logs: { enabled: true, invocationLogs: true },
-			traces: { enabled: true, headSamplingRate: 0.1 },
+			// Only what the Worker logs itself. Invocation logs and traces keep each request's address,
+			// user agent and city, and the privacy page says none are stored.
+			logs: { enabled: true, invocationLogs: false },
+			traces: { enabled: false },
 		},
 	},
 });

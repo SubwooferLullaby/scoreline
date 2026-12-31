@@ -329,6 +329,17 @@ export function pollInterval(results: Readonly<Record<string, LeagueResult>>, pr
   return startingSoon ? 60 : 300;
 }
 
+/**
+ * One league's own seconds until its next refresh: the cadence of its games
+ * alone, so a live NBA night doesn't ask every quiet league each 30 seconds.
+ * A league whose last answer failed asks again within the minute.
+ */
+export function leagueInterval(result: LeagueResult | undefined, cadence: (only: Readonly<Record<string, LeagueResult>>) => number, id: string): number {
+  if (!result) return 60;
+  const own = cadence({ [id]: result });
+  return result.failed ? Math.min(own, 60) : own;
+}
+
 /** Failures retry sooner than the normal interval: 5, 15, 30, then 60 seconds. */
 export function retryDelay(consecutiveFailures: number): number {
   return [5, 15, 30, 60][Math.min(Math.max(consecutiveFailures - 1, 0), 3)]!;
