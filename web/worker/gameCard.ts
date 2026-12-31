@@ -112,7 +112,8 @@ export async function cardFor(search: string, origin: string, fetcher: (request:
     return await Promise.race([answer, new Promise<null>((done) => {
         timer = setTimeout(() => done(null), PATIENCE);
       })]);
-  } catch {
+  } catch (error) {
+    console.log(JSON.stringify({ event: "card_failed", path: game.upstream, error: String(error) }));
     return null;
   } finally {
     clearTimeout(timer);
