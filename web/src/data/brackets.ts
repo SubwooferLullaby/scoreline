@@ -1,10 +1,10 @@
 /**
  * Playoff brackets and tournament stages (Brackets.swift): the MLB
- * postseason rebuilt from ESPN's daily scoreboards, the College Football
- * Playoff from ESPN's playoff board, and CS2 tournaments
+ * postseason rebuilt from ESPN's daily scoreboards, and CS2 tournaments
  * (a Swiss stage and a playoff tree) from bo3.gg, S-tier like everything
  * else. The model, the parsers, the tree's layout and the reading of it are
- * pure; fetching takes a `Fetcher`.
+ * pure; fetching takes a `Fetcher`. The NFL, the NBA, the WNBA and college
+ * football are in playoffs.ts.
  */
 import { arr, at, bool, int, str, type JSONValue } from "./json";
 import type { Fetcher } from "./http";
@@ -19,7 +19,7 @@ export interface BracketTeam {
   readonly name: string;
   readonly abbreviation: string;
   readonly logo: string | null;
-  /** The College Football Playoff's seed, before the name. */
+  /** Before the name. */
   readonly seed?: number;
 }
 
@@ -41,8 +41,10 @@ export interface BracketMatch {
   readonly feeders: readonly string[];
   /** A place in a round that hasn\'t been drawn: no teams, and no line to it. */
   readonly pending: boolean;
-  /** Its game's page, when a matchup is one game. */
+  /** Its game's page; for a series, the game that's live, next or last. */
   readonly href?: string;
+  /** Its feeders sit before it, but nobody has said which winner plays here (the NFL reseeds): no line until a team is through. */
+  readonly loose?: boolean;
 }
 
 export function bracketMatch(m: Partial<BracketMatch> & Pick<BracketMatch, "id">): BracketMatch {
@@ -63,6 +65,10 @@ export interface Bracket {
   readonly columns?: readonly (readonly string[])[];
   /** Played outside the tree (a 3rd-place match). */
   readonly extra: readonly { readonly title: string; readonly match: BracketMatch }[];
+  /** The final's two halves, named over each ("AFC", "NFC"). */
+  readonly halves?: readonly [string, string];
+  /** Drawn from today's seeds, before the field is set. */
+  readonly projected?: boolean;
 }
 
 export interface SwissRow {
@@ -93,6 +99,7 @@ export interface TournamentBrackets {
 
 /** One game, as much as the bracket needs. */
 export interface PostseasonGame {
+  readonly id: string;
   /** "ALWC", "NLCS", "World Series" */
   readonly round: string;
   /** As listed. */
@@ -185,6 +192,7 @@ function postseasonGame(e: JSONValue, day: string): PostseasonGame | null {
     if (id) wins[id] = int(at(s, "wins")) ?? 0;
   }
   return {
+    id: str(at(e, "id")) ?? "",
     round,
     teams,
     wins,
@@ -223,6 +231,7 @@ export function postseasonBracket(games: readonly PostseasonGame[]): Bracket | n
         winner: game.completed && topScore != null && bottomScore != null && topScore !== bottomScore ? (topScore > bottomScore ? "top" : "bottom") : null,
         live: game.live,
         note: game.summary ? shortSummary(game.summary) : null,
+        href: `/game/espn-${game.id}?league=mlb`,
       }),
     );
   }
@@ -260,113 +269,7 @@ export function postseasonBracket(games: readonly PostseasonGame[]): Bracket | n
   }
   const final = list("World Series")[0] ?? bracketMatch({ id: "WS" });
   matches[final.id] = { ...final, feeders: championships };
-  return { rounds: ["Wild Card", "Division Series", "Championship", "World Series"], matches, finalID: final.id, extra: [] };
-}
-
-// MARK: - College Football Playoff
-
-/** ESPN files the playoff's games as one "week" (999) of the postseason. */
-const PLAYOFF_BOARD = (year: number) => `https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=999&dates=${year}&limit=100`;
-
-export async function loadPlayoff(year: number, fetcher: Fetcher, now = Date.now(), signal?: AbortSignal): Promise<TournamentBrackets> {
-  return { title: "College Football Playoff", swiss: null, bracket: playoffBracket(await fetcher(PLAYOFF_BOARD(year), { signal }), now) };
-}
-
-/** Each quarterfinal's bye and the seeds of the first-round game it waits for, top to bottom; the first two and the last two meet in a semifinal. */
-const PLAYOFF_PATHS = [
-  [1, 8, 9],
-  [4, 5, 12],
-  [2, 7, 10],
-  [3, 6, 11],
-] as const;
-
-/** "College Football Playoff Quarterfinal at the Rose Bowl Presented by Prudential" → "Rose Bowl". */
-function bowlName(headline: string): string | null {
-  const at = headline.split(" at the ")[1];
-  return at ? at.replace(/ (Game )?(Pres\.|Presented) by .*$/, "") : null;
-}
-
-/** First Round → Quarterfinals → Semifinals → National Championship: the field's fixed tree, filled from its games. Null until the field is set. */
-export function playoffBracket(board: JSONValue, now: number): Bracket | null {
-  const rounds: Record<"first" | "quarter" | "semi" | "final", BracketMatch[]> = { first: [], quarter: [], semi: [], final: [] };
-  for (const e of arr(at(board, "events"))) {
-    const headline = str(at(e, "competitions", 0, "notes", 0, "headline")) ?? "";
-    if (!headline.startsWith("College Football Playoff")) continue;
-    const round = headline.includes("First Round") ? "first" : headline.includes("Quarterfinal") ? "quarter" : headline.includes("Semifinal") ? "semi" : headline.includes("National Championship") ? "final" : null;
-    const match = round && playoffGame(e, headline, now);
-    if (round && match) rounds[round].push(match);
-  }
-  const seedOf = (m: BracketMatch) => [m.top?.seed, m.bottom?.seed].filter((s): s is number => s != null);
-  const winner = (m: BracketMatch) => (m.winner === "top" ? m.top : m.winner === "bottom" ? m.bottom : null);
-  const matches: Record<string, BracketMatch> = {};
-  const add = (m: BracketMatch) => (matches[m.id] = m);
-
-  /** A game with its teams where the tree has them: each side the team that came through that feeder, known as soon as it has won. */
-  const placed = (game: BracketMatch, top: { seeds: readonly number[]; team: BracketTeam | null }, bottom: { seeds: readonly number[]; team: BracketTeam | null }, feeders: string[]): BracketMatch => {
-    const flipped = (game.top?.seed != null && bottom.seeds.includes(game.top.seed)) || (game.bottom?.seed != null && top.seeds.includes(game.bottom.seed));
-    const g = flipped ? { ...game, top: game.bottom, bottom: game.top, topScore: game.bottomScore, bottomScore: game.topScore, winner: game.winner && (game.winner === "top" ? ("bottom" as const) : ("top" as const)) } : game;
-    return add({ ...g, top: g.top ?? top.team, bottom: g.bottom ?? bottom.team, feeders });
-  };
-
-  const quarters: BracketMatch[] = [];
-  for (const [bye, high, low] of PLAYOFF_PATHS) {
-    const first = rounds.first.find((m) => seedOf(m).some((s) => s === high || s === low));
-    const quarter = rounds.quarter.find((m) => seedOf(m).some((s) => s === bye || s === high || s === low));
-    if (!first || !quarter) return null;
-    const opener = placed(first, { seeds: [high], team: null }, { seeds: [low], team: null }, []);
-    quarters.push(placed(quarter, { seeds: [bye], team: null }, { seeds: [high, low], team: winner(opener) }, [opener.id]));
-  }
-
-  // Which bowl hosts which half is known once a team is through: until then, neither is named.
-  const halves = [0, 1].map((half) => PLAYOFF_PATHS.slice(half * 2, half * 2 + 2).map((path) => [...path] as number[]));
-  const found = halves.map((half) => rounds.semi.find((m) => seedOf(m).some((s) => half.flat().includes(s))));
-  const semis = halves.map((half, i) => {
-    const game = found[i] ?? (found[1 - i] ? rounds.semi.find((m) => m !== found[1 - i]) : undefined) ?? bracketMatch({ id: `semifinal-${i + 1}` });
-    const [a, b] = [quarters[i * 2]!, quarters[i * 2 + 1]!];
-    return placed(game, { seeds: half[0]!, team: winner(a) }, { seeds: half[1]!, team: winner(b) }, [a.id, b.id]);
-  });
-  const final = placed(rounds.final[0] ?? bracketMatch({ id: "championship" }), { seeds: halves[0]!.flat(), team: winner(semis[0]!) }, { seeds: halves[1]!.flat(), team: winner(semis[1]!) }, semis.map((m) => m.id));
-  return { rounds: ["First Round", "Quarterfinals", "Semifinals", "Championship"], matches, finalID: final.id, extra: [] };
-}
-
-/** ESPN's boards send scores as text. */
-function scoreOf(value: JSONValue): number | null {
-  const text = str(value);
-  return text ? Number(text) : null;
-}
-
-function playoffGame(e: JSONValue, headline: string, now: number): BracketMatch | null {
-  const id = str(at(e, "id"));
-  if (!id) return null;
-  const c = at(e, "competitions", 0);
-  const state = str(at(e, "status", "type", "state"));
-  const side = (where: "home" | "away") => {
-    const entry = arr(at(c, "competitors")).find((t) => str(at(t, "homeAway")) === where);
-    const team = at(entry, "team");
-    const teamID = str(at(team, "id"));
-    // "TBD" is a team of its own at ESPN, with a negative ID.
-    if (!teamID || teamID.startsWith("-")) return { team: null, score: null, won: false };
-    const seed = int(at(entry, "curatedRank", "current"));
-    return {
-      team: { id: teamID, name: str(at(team, "shortDisplayName")) ?? str(at(team, "displayName")) ?? "", abbreviation: str(at(team, "abbreviation")) ?? "", logo: str(at(team, "logo")) ?? null, ...(seed != null && seed <= 12 ? { seed } : {}) } satisfies BracketTeam,
-      score: state === "pre" ? null : scoreOf(at(entry, "score")),
-      won: bool(at(entry, "winner")) ?? false,
-    };
-  };
-  const [top, bottom] = [side("home"), side("away")];
-  const start = parseDate(str(at(e, "date")));
-  const when = state === "pre" ? (start == null ? null : dayAndTime(start, now)) : (str(at(e, "status", "type", "shortDetail")) ?? null);
-  return bracketMatch({
-    id,
-    top: top.team,
-    bottom: bottom.team,
-    topScore: top.score,
-    bottomScore: bottom.score,
-    winner: state === "post" ? (top.won ? "top" : bottom.won ? "bottom" : null) : null,
-    live: state === "in",
-    note: [bowlName(headline), when].filter(Boolean).join(" · ") || null,
-    href: `/game/espn-${id}?league=college-football`,
-  });
+  return { rounds: ["Wild Card", "Division Series", "Championship", "World Series"], matches, finalID: final.id, extra: [], halves: ["American League", "National League"] };
 }
 
 // MARK: - CS2 tournaments (CSTournament)
@@ -617,16 +520,17 @@ export function spokenSwissRow(row: SwissRow, stage: SwissStage, opponents: bool
 // MARK: - Layout (BracketLayout, BracketView's sizes)
 
 export const BRACKET = {
-  cellHeight: 38,
-  spacing: 10,
-  gap: 12,
-  header: 16,
-  /** Widest a matchup gets: wider only spreads two short rows apart. */
-  maxCell: 180,
-  /** Narrowest a matchup gets: a crest, a four-letter code and a score. Below it the tree scrolls. */
-  minCell: 96,
-  /** From here a cell has room for "White Sox" or "Natus Vincere". */
-  namesFrom: 120,
+  /** The status line over two teams. */
+  cellHeight: 64,
+  spacing: 12,
+  gap: 20,
+  header: 24,
+  /** A half's name, over it. */
+  half: 24,
+  /** Widest a matchup gets: wider only spreads a name from its score. */
+  maxCell: 240,
+  /** Narrowest a matchup gets: a crest, a seed, "Notre Dame" and a score. Below it the tree scrolls. */
+  minCell: 128,
 } as const;
 
 export interface BracketSlot {
@@ -637,6 +541,8 @@ export interface BracketSlot {
 export interface BracketLayout {
   readonly slots: Readonly<Record<string, BracketSlot>>;
   readonly height: number;
+  /** Each half's name, from the top (`Bracket.halves`). */
+  readonly labels: readonly { readonly name: string; readonly top: number }[];
 }
 
 /**
@@ -646,15 +552,25 @@ export interface BracketLayout {
 export function bracketLayout(bracket: Bracket): BracketLayout {
   const slots: Record<string, BracketSlot> = {};
   let nextLeaf = 0;
+  // The halves' names push what's under them down.
+  let pushed = 0;
+  const labels: { name: string; top: number }[] = [];
   const step = BRACKET.cellHeight + BRACKET.spacing;
   const place = (id: string, column: number): number => {
     const feeders = bracket.matches[id]?.feeders ?? [];
     let center: number;
     if (feeders.length === 0 || column === 0) {
-      center = nextLeaf * step + BRACKET.cellHeight / 2;
+      center = nextLeaf * step + pushed + BRACKET.cellHeight / 2;
       nextLeaf += 1;
     } else {
-      const centers = feeders.map((f) => place(f, column - 1));
+      const centers = feeders.map((f, i) => {
+        const name = id === bracket.finalID ? bracket.halves?.[i] : undefined;
+        if (name) {
+          labels.push({ name, top: nextLeaf * step + pushed });
+          pushed += BRACKET.half;
+        }
+        return place(f, column - 1);
+      });
       center = (centers[0]! + centers[centers.length - 1]!) / 2;
     }
     slots[id] = { column, center };
@@ -682,7 +598,7 @@ export function bracketLayout(bracket: Bracket): BracketLayout {
   } else {
     place(bracket.finalID, bracket.rounds.length - 1);
   }
-  return { slots, height: Math.max(nextLeaf * step - BRACKET.spacing, BRACKET.cellHeight) };
+  return { slots, labels, height: Math.max(nextLeaf * step - BRACKET.spacing, BRACKET.cellHeight) + pushed };
 }
 
 /** Each round's column width in `width` points of room. */
@@ -754,14 +670,6 @@ export function spokenMatch(match: BracketMatch, round: string): string {
   else if (match.live) line += " Live.";
   if (match.note) line += ` ${match.note}.`;
   return line;
-}
-
-/** The pointed-at matchup's readout: the score (or the names) and the rest. */
-export function readout(match: BracketMatch): { lead: string; detail: string } {
-  if (match.pending) return { lead: "Draw pending", detail: "" };
-  const names = `${match.top?.name ?? "TBD"} v ${match.bottom?.name ?? "TBD"}`;
-  const score = match.topScore != null && match.bottomScore != null ? `${match.topScore}–${match.bottomScore}` : null;
-  return { lead: score ?? names, detail: [score == null ? null : names, match.note].filter(Boolean).join(" · ") };
 }
 
 export function spokenBracket(bracket: Bracket): string {

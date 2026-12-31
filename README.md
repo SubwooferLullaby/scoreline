@@ -79,7 +79,7 @@ Each game page is built for its sport, and it's live: the plays arrive in order,
 
 ## Schedules, standings and brackets
 
-Everything around the game is a click away: every league's schedule and results, a day, a week or a round at a time; tables that move as the goals go in; the college polls; and playoff brackets, from the MLB postseason to every S-tier CS2 event.
+Everything around the game is a click away: every league's schedule and results, a day, a week or a round at a time; tables that move as the goals go in; the college polls; and playoff brackets for the NFL, NBA, WNBA, MLB, college football, the soccer cups and every S-tier CS2 event.
 
 <!-- slot:schedules:start -->
 <p align="center">

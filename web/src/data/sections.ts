@@ -108,11 +108,11 @@ export function sectionOrder(ref: EventRef | null, state: EventState): readonly 
           : ["winProbability", "bracket", "whereToWatch"];
     case "nba":
       return state === "live"
-        ? ["liveView", "winProbability", "timeline", "court", "flow", "linescore", "leaders", "moments", "box", "stats", "plays", "table", "injuries", "whereToWatch"]
+        ? ["liveView", "winProbability", "timeline", "court", "flow", "linescore", "leaders", "moments", "box", "stats", "bracket", "plays", "table", "injuries", "whereToWatch"]
         : state === "final"
-          ? ["winProbability", "timeline", "flow", "court", "linescore", "leaders", "box", "moments", "stats", "table"]
+          ? ["winProbability", "timeline", "flow", "court", "linescore", "leaders", "box", "moments", "stats", "bracket", "table"]
           : // Before tip-off: the matchup predictor, who's out, season leaders.
-            ["winProbability", "injuries", "leaders", "table", "whereToWatch"];
+            ["winProbability", "injuries", "leaders", "bracket", "table", "whereToWatch"];
     case "football":
     case "espn":
       // The Mac's ESPN order (DetailView `.espn`): football's Live View over its Field.
@@ -176,11 +176,11 @@ export function widePlan(ref: EventRef | null, state: EventState): readonly Wide
       // their shots without scrolling, and the leaders below it light the same
       // player on both.
       return state === "live"
-        ? [columns(["liveView", "court", "winProbability", "timeline", "flow", "linescore", "moments", "plays"], ["box", "leaders", "stats", "table", "injuries", "whereToWatch"])]
+        ? [columns(["liveView", "court", "winProbability", "timeline", "flow", "linescore", "moments", "plays"], ["box", "leaders", "stats", "bracket", "table", "injuries", "whereToWatch"])]
         : state === "final"
-          ? [columns(["flow", "court", "winProbability", "timeline", "linescore", "moments"], ["box", "leaders", "stats", "table", "injuries"])]
+          ? [columns(["flow", "court", "winProbability", "timeline", "linescore", "moments"], ["box", "leaders", "stats", "bracket", "table", "injuries"])]
           : // Before tip-off: who's out and how it shapes up, beside the standings.
-            [columns(["winProbability", "injuries", "leaders"], ["table", "whereToWatch"])];
+            [columns(["winProbability", "injuries", "leaders"], ["bracket", "table", "whereToWatch"])];
     case "football":
     case "espn":
       // The drive and its numbers on the left; the score's story on the right, the quarters beside the scoring plays they light.

@@ -60,7 +60,7 @@ for (const size of WIDTHS) {
               timeout: 30_000,
             });
           } else {
-            await page.waitForFunction((n) => document.querySelectorAll('main [role="group"][tabindex="0"]').length >= n || document.querySelector('main [role="alert"]') != null, p.cells, {
+            await page.waitForFunction((n) => document.querySelectorAll('main [class*="_cell_"]').length >= n || document.querySelector('main [role="alert"]') != null, p.cells, {
               timeout: 30_000,
             });
           }

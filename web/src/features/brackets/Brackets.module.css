@@ -49,13 +49,24 @@
   scroll-snap-align: start;
   top: 0;
   left: 0;
-  font-size: var(--text-micro);
+  padding-inline: calc(8 * var(--pt));
+  font-size: var(--text-caption);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
   color: var(--label-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* "AFC", "Eastern Conference": over its half of the tree. */
+.half {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: calc(3 * var(--pt)) calc(8 * var(--pt)) 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .lines {
@@ -63,23 +74,29 @@
   top: 0;
   left: 0;
   overflow: visible;
+  pointer-events: none;
 }
 
 .line,
-.path {
+.path,
+.lit {
   fill: none;
-  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1;
 }
 
 .line {
   stroke: var(--viz-grid);
-  stroke-width: 1;
 }
 
 /* A decided matchup's line carries its winner forward. */
 .path {
   stroke: var(--viz-reference);
-  stroke-width: 1.25;
+}
+
+.lit {
+  stroke: var(--label);
+  stroke-width: 1.5;
 }
 
 .cell {
@@ -88,15 +105,13 @@
   left: 0;
   display: flex;
   flex-direction: column;
-  padding: 0 calc(6 * var(--pt));
-  border-radius: var(--radius-row);
+  justify-content: center;
+  padding: calc(5 * var(--pt)) calc(4 * var(--pt)) calc(4 * var(--pt));
+  border-radius: calc(10 * var(--pt));
   background: var(--fill-surface);
   box-shadow: inset 0 0 0 calc(0.5 * var(--pt)) var(--stroke-hairline);
-}
-
-/* Hover is instant (the house rule). */
-.cell[data-hovered="true"] {
-  background: var(--fill-press);
+  color: inherit;
+  text-decoration: none;
 }
 
 /* The matchup of the match this page was opened from. */
@@ -108,20 +123,57 @@
   outline-offset: calc(1 * var(--pt));
 }
 
-.divider {
+/* Hover is instant (the house rule). */
+@media (hover: hover) and (pointer: fine) {
+  a.cell:hover {
+    background: var(--fill-hover);
+  }
+}
+
+a.cell:active {
+  background: var(--fill-press);
+}
+
+/* "Friday 1:00 PM · Peach Bowl", "NY wins 4–2", "Final/OT". */
+.note {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--pt));
   flex: none;
-  height: calc(0.5 * var(--pt));
-  background: var(--viz-grid);
+  height: calc(13 * var(--pt));
+  padding-inline: calc(4 * var(--pt));
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--label-secondary);
+}
+
+.note > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note[data-live] {
+  font-weight: 600;
+  color: var(--live-text);
 }
 
 .side {
   display: flex;
   align-items: center;
-  gap: calc(4 * var(--pt));
-  flex: 1;
+  gap: calc(5 * var(--pt));
+  flex: 0 1 calc(21 * var(--pt));
   min-width: 0;
-  font-size: var(--text-caption);
+  padding-inline: calc(4 * var(--pt));
+  border-radius: calc(6 * var(--pt));
+  font-size: var(--text-dense);
   font-variant-numeric: tabular-nums;
+}
+
+/* The pointed-at team, on every card it reached. */
+.side[data-lit] {
+  background: var(--fill-press);
 }
 
 .team {
@@ -142,63 +194,44 @@
 }
 
 .side[data-lost="true"] :global(img) {
-  opacity: 0.75;
-}
-
-.score {
-  flex: none;
+  opacity: 0.6;
 }
 
 /* Two digits wide, so the names line up. */
 .seed {
   flex: none;
   min-width: 2ch;
-  text-align: right;
+  text-align: center;
   font-size: var(--text-micro);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--label-secondary);
 }
 
-a.cell {
-  color: inherit;
-  text-decoration: none;
+.score {
+  flex: none;
 }
 
-a.cell:active {
-  background: var(--fill-press);
+.trophy {
+  flex: none;
+  color: var(--star);
 }
 
 .placeholder {
   flex: none;
-  width: calc(12 * var(--pt));
-  height: calc(12 * var(--pt));
+  width: calc(16 * var(--pt));
+  height: calc(16 * var(--pt));
   border-radius: 50%;
   background: var(--viz-track);
 }
 
-.live {
-  position: absolute;
-  top: calc(-3 * var(--pt));
-  right: calc(-3 * var(--pt));
-  display: inline-flex;
-}
-
-/* MARK: Footer (ChartFooter): the readout replaces the legend, which keeps its space. */
-
-.footer {
-  position: relative;
-  min-height: calc(20 * var(--pt));
-  padding-top: calc(6 * var(--pt));
-}
-
+/* The ring's key, only when there's a ring. */
 .legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: calc(12 * var(--pt));
-}
-
-.legend[data-hidden="true"] {
-  opacity: 0;
+  align-items: center;
+  gap: calc(5 * var(--pt));
+  padding-top: calc(10 * var(--pt));
+  font-size: var(--text-small);
+  color: var(--label-secondary);
 }
 
 .legendItem {
@@ -214,42 +247,6 @@ a.cell:active {
   height: calc(9 * var(--pt));
   border-radius: calc(3 * var(--pt));
   box-shadow: inset 0 0 0 calc(1.5 * var(--pt)) var(--accent);
-}
-
-.pathSwatch {
-  width: calc(12 * var(--pt));
-  height: calc(1.25 * var(--pt));
-  background: var(--viz-reference);
-}
-
-.readout {
-  position: absolute;
-  inset: calc(6 * var(--pt)) 0 auto 0;
-  display: flex;
-  gap: calc(8 * var(--pt));
-  min-width: 0;
-  font-size: var(--text-caption);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  animation: fade var(--dur-fade) var(--ease-out) both;
-}
-
-.readoutLead {
-  flex: none;
-  font-weight: 600;
-}
-
-.readoutDetail {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--label-secondary);
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
 }
 
 .extra {
