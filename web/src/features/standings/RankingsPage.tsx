@@ -38,6 +38,9 @@ export function RankingsPage() {
   if (!league || !path) return <NotFound />;
   const list = polls.data ?? [];
   const poll = list.find((p) => p.name === selected) ?? list[0];
+  const labels = pollLabels(list);
+  // The playoff committee ranks without points: ESPN sends 0 for every team.
+  const hasPoints = poll?.entries.some((e) => (e.points ?? 0) > 0) ?? false;
   return (
     <TablePage title="Top 25" footer={load.stale ? <StaleNote updated={load.updated} subject="rankings" /> : null}>
       {(layout) =>
@@ -49,12 +52,12 @@ export function RankingsPage() {
                   label="Poll"
                   value={poll.name}
                   onChange={(name) => setSelected(name)}
-                  options={list.map((p) => ({ value: p.name, label: pollLabel(p.name) }))}
+                  options={list.map((p, i) => ({ value: p.name, label: labels[i]! }))}
                 />
               </div>
             ) : null}
-            <Section title={poll.headline ?? poll.name} caption="Arrows show moves since last week. Points, first-place votes in parentheses.">
-              <PollList poll={poll} highlight={highlight} columns={layout.split ? 2 : 1} />
+            <Section title={poll.headline ?? poll.name} caption={`${poll.name}. Arrows show moves since last week.${hasPoints ? " Points, first-place votes in parentheses." : ""}`}>
+              <PollList poll={poll} points={hasPoints} highlight={highlight} columns={layout.split ? 2 : 1} />
             </Section>
           </>
         ) : load.failed ? (
@@ -69,13 +72,23 @@ export function RankingsPage() {
   );
 }
 
+/**
+ * What the switch calls each poll: the names a broadcast uses ("CFP",
+ * "Seeds", "AP", "Coaches"); the full one leads the caption. Two that
+ * shorten to the same thing keep their full names.
+ */
+function pollLabels(polls: readonly Poll[]): string[] {
+  const short = polls.map(({ name }) => (/playoff/i.test(name) ? (/seed/i.test(name) ? "Seeds" : "CFP") : pollLabel(name)));
+  return short.map((label, i) => (short.indexOf(label) === short.lastIndexOf(label) ? label : pollLabel(polls[i]!.name)));
+}
+
 /** The poll as a ranked list, read down each column. */
-const PollList = memo(function PollList({ poll, highlight, columns }: { poll: Poll; highlight: ReadonlySet<string>; columns: number }) {
+const PollList = memo(function PollList({ poll, points, highlight, columns }: { poll: Poll; points: boolean; highlight: ReadonlySet<string>; columns: number }) {
   const rows = perColumn(poll.entries.length, columns);
   return (
     <ol className={styles.list} style={{ gridTemplateRows: `repeat(${rows}, auto)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} aria-label={poll.name}>
       {poll.entries.map((e) => (
-        <PollRow key={e.teamID} entry={e} mine={highlight.has(e.teamID)} />
+        <PollRow key={e.teamID} entry={points ? e : { ...e, points: null }} mine={highlight.has(e.teamID)} />
       ))}
     </ol>
   );
@@ -83,6 +96,7 @@ const PollList = memo(function PollList({ poll, highlight, columns }: { poll: Po
 
 const PollRow = memo(function PollRow({ entry, mine }: { entry: PollEntry; mine: boolean }) {
   const points = pollPoints(entry);
+  const record = entry.record ? <span className={styles.record}>{entry.record.replaceAll("-", "–")}</span> : null;
   return (
     <li>
       <TeamLink
@@ -101,8 +115,10 @@ const PollRow = memo(function PollRow({ entry, mine }: { entry: PollEntry; mine:
         <span className={styles.name} data-mine={mine}>
           {entry.name}
         </span>
-        {entry.record ? <span className={styles.record}>{entry.record.replaceAll("-", "–")}</span> : null}
+        {points ? record : null}
         <span className={styles.spacer} />
+        {/* With no points to show, the record is the row's number. */}
+        {points ? null : record}
         {points ? <span className={styles.points}>{points}</span> : null}
       </TeamLink>
     </li>

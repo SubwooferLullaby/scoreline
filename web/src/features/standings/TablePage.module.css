@@ -77,6 +77,10 @@
   padding: calc(16 * var(--pt)) var(--gutter) 0;
 }
 
+.section .skeleton {
+  padding-inline: 0;
+}
+
 .sectionHead {
   display: flex;
   flex-direction: column;
@@ -103,7 +107,7 @@
 .skeleton {
   display: flex;
   flex-direction: column;
-  padding: calc(12 * var(--pt)) calc(16 * var(--pt));
+  padding: calc(12 * var(--pt)) var(--gutter);
 }
 
 .skeletonRow {

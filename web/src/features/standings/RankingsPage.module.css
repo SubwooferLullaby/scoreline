@@ -10,7 +10,6 @@
   display: grid;
   grid-auto-flow: column;
   column-gap: calc(28 * var(--pt));
-  row-gap: calc(2 * var(--pt));
   margin: 0 calc(-6 * var(--pt));
 }
 
@@ -19,7 +18,7 @@
   align-items: center;
   gap: calc(6 * var(--pt));
   min-width: 0;
-  padding: calc(3 * var(--pt)) calc(6 * var(--pt));
+  padding: calc(4 * var(--pt)) calc(6 * var(--pt));
   border-radius: var(--radius-row);
   font-variant-numeric: tabular-nums;
   color: var(--label);
@@ -27,6 +26,13 @@
 
 .row[data-mine="true"] {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* Touch: a row a finger can pick out, the league tables' height. */
+@media (pointer: coarse) {
+  .row {
+    padding-block: calc(7 * var(--pt));
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -45,7 +51,7 @@
 
 .rank {
   flex: none;
-  width: calc(20 * var(--pt));
+  width: calc(15 * var(--pt));
   text-align: right;
   font-size: var(--text-status);
   font-weight: 600;

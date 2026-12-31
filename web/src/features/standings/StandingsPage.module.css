@@ -1,9 +1,11 @@
-/* A single table spans the page, 10pt in from either edge (its rows add 6 more). */
+/* A single table spans the page, on the gutter (its rows add 6pt of their own). */
 .single {
-  padding: calc(8 * var(--pt)) calc(10 * var(--pt)) 0;
+  padding: calc(8 * var(--pt)) calc(var(--gutter) - 6 * var(--pt)) 0;
 }
 
+/* The outline insets its headers 16pt; 2pt back puts them on the page's gutter. */
 .outline {
+  margin: 0 calc(var(--gutter) - 16 * var(--pt));
   padding-top: calc(2 * var(--pt));
 }
 

@@ -100,8 +100,8 @@ function Soccer({ rows, live, highlight, layout }: { rows: readonly StandingsRow
   return (
     <>
       {moving ? <ProjectedNote>Projected if live scores hold. Arrows show moves from the official table.</ProjectedNote> : null}
-      {layout.split && groups.length > 1 ? (
-        <GroupColumns groups={groups} render={(g) => <StandingsTable rows={g.rows} highlight={highlight} width={layout.column} />} />
+      {groups.length > 1 ? (
+        <GroupColumns groups={groups} split={layout.split} render={(g) => <StandingsTable rows={g.rows} highlight={highlight} width={layout.column} />} />
       ) : (
         // A single table spans the page and adds columns as it widens.
         <div className={styles.single}>
@@ -122,8 +122,8 @@ function NBA({ rows, live, highlight, layout }: { rows: readonly StandingsRow[];
   return (
     <>
       {moving ? <ProjectedNote>Projected if live scores hold. Arrows show moves from the official seeding.</ProjectedNote> : null}
-      {layout.split && groups.length > 1 ? (
-        <GroupColumns groups={groups} render={(g) => <NBAStandingsTable rows={g.rows} highlight={highlight} />} />
+      {groups.length > 1 ? (
+        <GroupColumns groups={groups} split={layout.split} render={(g) => <NBAStandingsTable rows={g.rows} highlight={highlight} />} />
       ) : (
         <div className={styles.single}>
           <NBAStandingsTable rows={projected} highlight={highlight} />

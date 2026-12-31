@@ -173,7 +173,7 @@ export const StandingsTable = memo(function StandingsTable({ rows, highlight, wi
   return (
     <div className={styles.table}>
       <div className={styles.head} aria-hidden="true">
-        <span style={pt(30)} title="Position">
+        <span className={styles.rankHead} style={pt(26)} title="Position">
           #
         </span>
         <span className={styles.teamHead}>Team</span>
@@ -203,8 +203,8 @@ const SoccerRow = memo(function SoccerRow({ r, columns, zones, mine, order }: { 
   const word = useContext(HighlightWord);
   return (
     <TableRow id={r.id} label={spokenTableRow(r, columns, zones, false) + (mine ? `, ${word(r.id)}` : "")} mine={mine} order={order}>
-      <span className={styles.rank} style={pt(30)}>
-        <span>{r.liveRank}</span>
+      <span className={styles.rank} style={pt(26)}>
+        <span className={styles.place}>{r.liveRank}</span>
         <Movement value={r.movement} />
       </span>
       <TeamLogo url={r.row.logo} size={15} />
@@ -233,7 +233,7 @@ export const NBAStandingsTable = memo(function NBAStandingsTable({ rows, highlig
   return (
     <div className={styles.table}>
       <div className={styles.head} aria-hidden="true">
-        <span style={pt(30)} title="Seed">
+        <span className={styles.rankHead} style={pt(26)} title="Seed">
           #
         </span>
         <span className={styles.teamHead}>Team</span>
@@ -272,8 +272,8 @@ const NBARow = memo(function NBARow({ r, mine, order }: { r: NBALiveRow; mine: b
   const word = useContext(HighlightWord);
   return (
     <TableRow id={r.id} label={spokenNBARow(r) + (mine ? `, ${word(r.id)}` : "")} mine={mine} order={order}>
-      <span className={styles.rank} style={pt(30)}>
-        <span>{r.liveRank}</span>
+      <span className={styles.rank} style={pt(26)}>
+        <span className={styles.place}>{r.liveRank}</span>
         <Movement value={r.movement} against="the official seeding" />
       </span>
       <TeamLogo url={r.row.logo} size={15} />
@@ -329,7 +329,7 @@ export const ConferenceTable = memo(function ConferenceTable({
   return (
     <div className={styles.table}>
       <div className={[styles.head, head.className].filter(Boolean).join(" ")} style={head.style} aria-hidden="true">
-        <span style={pt(22)} title="Place in the conference">
+        <span className={styles.rankHead} style={pt(18)} title="Place in the conference">
           #
         </span>
         <span className={styles.teamHead}>Team</span>
@@ -372,8 +372,8 @@ export const ConferenceTable = memo(function ConferenceTable({
           <Fragment key={r.id}>
             {grouped && r.group !== (prev?.group ?? null) && r.group ? <GroupLabel title={r.group} first={index === 0} /> : prev && prev.group === r.group && prev.rank + 1 < r.rank ? <Gap /> : null}
             <TableRow id={r.id} label={spokenConferenceRow(r, columns, ranks[r.id], live[r.id]) + (mine ? `, ${word(r.id)}` : "")} mine={mine} order={order} reveal={outlineReveal(index + 1, revealing)}>
-              <span className={styles.rank} style={pt(22)}>
-                {r.rank}
+              <span className={styles.rank} style={pt(18)}>
+                <span className={styles.place}>{r.rank}</span>
               </span>
               {/* The leader's crest travels from the collapsed line to its row. */}
               {index === 0 ? <OutlineCrest group={group} id={r.id} logo={r.logo} size={15} linking={linking} /> : <TeamLogo url={r.logo} size={15} />}
@@ -452,12 +452,13 @@ export function LeaderLine({ group, row, rank, linking = false, reveal }: { grou
  * Grouped tables side by side: each group (its title over its own table)
  * goes in whichever column has fewer rows so far. Placement comes from row
  * counts alone, so live re-ranking never moves a group, and each column keeps
- * the source's order.
+ * the source's order. Without room for two (`split` false), one column of
+ * the same titled tables.
  */
-export function GroupColumns<R>({ groups, titles = true, render }: { groups: readonly TableGroup<R>[]; titles?: boolean; render: (group: TableGroup<R>) => ReactNode }) {
-  const columns = groupColumns(groups.map((g) => g.rows.length));
+export function GroupColumns<R>({ groups, titles = true, split = true, render }: { groups: readonly TableGroup<R>[]; titles?: boolean; split?: boolean; render: (group: TableGroup<R>) => ReactNode }) {
+  const columns = split ? groupColumns(groups.map((g) => g.rows.length)) : [groups.map((_, i) => i)];
   return (
-    <div className={styles.columns}>
+    <div className={styles.columns} data-split={split}>
       {columns.map((indices, c) => (
         <div key={c} className={styles.column}>
           {indices.map((i, k) => {

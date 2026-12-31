@@ -24,6 +24,13 @@
   padding-left: calc(21 * var(--pt));
 }
 
+/* "#" ends where the places do. */
+.rankHead::before {
+  content: "";
+  display: inline-block;
+  width: calc(8 * var(--pt));
+}
+
 .num {
   flex: none;
   text-align: right;
@@ -51,6 +58,13 @@
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
+/* Touch: a row a finger can pick out. */
+@media (pointer: coarse) {
+  .row {
+    padding-block: calc(7 * var(--pt));
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
     background: var(--fill-hover);
@@ -75,6 +89,13 @@
   flex: none;
   font-size: var(--text-status);
   font-weight: 600;
+}
+
+/* Two digits' room, so 9 sits over 10. */
+.place {
+  flex: none;
+  width: calc(15 * var(--pt));
+  text-align: right;
 }
 
 .identity {
@@ -153,7 +174,7 @@
   align-items: center;
   gap: calc(5 * var(--pt));
   max-width: var(--readable-width);
-  padding: calc(4 * var(--pt)) calc(16 * var(--pt)) 0;
+  padding: calc(4 * var(--pt)) var(--gutter) 0;
   font-size: var(--text-caption);
   color: var(--label-secondary);
 }
@@ -169,8 +190,7 @@
   display: flex;
   align-items: center;
   gap: calc(6 * var(--pt));
-  height: calc(13 * var(--pt));
-  margin: calc(1 * var(--pt)) 0;
+  height: calc(18 * var(--pt));
   padding: 0 calc(6 * var(--pt));
 }
 
@@ -197,6 +217,8 @@
   padding: calc(12 * var(--pt)) calc(6 * var(--pt)) calc(3 * var(--pt));
   font-size: var(--text-caption);
   font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
   color: var(--label-secondary);
 }
 
@@ -271,6 +293,10 @@
   align-items: start;
 }
 
+.columns[data-split="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .column {
   display: flex;
   flex-direction: column;
@@ -278,7 +304,7 @@
 }
 
 .titledGroup {
-  padding: 0 calc(10 * var(--pt));
+  padding: 0 calc(var(--gutter) - 6 * var(--pt));
 }
 
 .columnTitle {
