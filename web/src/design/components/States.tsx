@@ -47,7 +47,7 @@ export function Skeleton({ width, height = 9, circle, radius, className, style }
 export interface EmptyStateProps {
   readonly icon: IconName;
   readonly title: string;
-  readonly message: string;
+  readonly message: ReactNode;
   readonly actions?: ReactNode;
   /** A quiet line under the actions. */
   readonly note?: ReactNode;
@@ -59,7 +59,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, title, message, actions, note, className, level = 2 }: EmptyStateProps) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
-    <div className={[styles.empty, className].filter(Boolean).join(" ")}>
+    <div className={[styles.empty, level === 1 ? styles.page : null, className].filter(Boolean).join(" ")}>
       <Icon name={icon} size={26} className={styles.emptyIcon} />
       <Heading className={styles.emptyTitle}>{title}</Heading>
       <p className={styles.emptyMessage}>{message}</p>

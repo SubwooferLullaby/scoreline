@@ -22,8 +22,17 @@
   animation: stack-in var(--dur-reveal) var(--ease-out) both;
 }
 
+/* The whole page (nothing under its header but this): it rests a little above the middle, as the pane's does. */
+.page {
+  justify-content: center;
+  min-height: calc(100dvh - 120 * var(--pt));
+  padding-bottom: calc(24 * var(--pt) + 12vh);
+}
+
+/* One even gray: a translucent ink would darken where the glyph's own strokes cross. */
 .emptyIcon {
-  color: var(--label-tertiary);
+  color: var(--label);
+  opacity: 0.32;
   margin-bottom: calc(4 * var(--pt));
 }
 
