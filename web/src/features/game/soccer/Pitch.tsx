@@ -42,7 +42,7 @@ import { useShapes } from "../../../state/theme";
 import { markPath } from "../core/shapes";
 import styles from "./Pitch.module.css";
 
-/** Fills the width up to this tall, then centers with its footer. */
+/** The pitch fills its well until it's this tall, then centers in it. */
 const MAX_PLOT_HEIGHT = 260;
 const ASPECT = 105 / 68;
 
@@ -189,9 +189,9 @@ export const Pitch = memo(function Pitch({ trail, shots, cards, live, palette, t
   })();
 
   return (
-    <div className={styles.pitch} style={{ maxWidth: `calc(${MAX_PLOT_HEIGHT * ASPECT + 20} * var(--pt))` }}>
+    <div className={styles.pitch}>
       <VizWell>
-        <div ref={box} className={styles.plot} style={{ aspectRatio: "105 / 68" }} role="img" aria-label={spoken} {...hover}>
+        <div ref={box} className={styles.plot} style={{ aspectRatio: "105 / 68", maxWidth: `calc(${MAX_PLOT_HEIGHT * ASPECT} * var(--pt))` }} role="img" aria-label={spoken} {...hover}>
           <canvas ref={lines} className={styles.layer} />
           <canvas ref={marks} className={styles.layer} data-receded={target != null} />
           {ballAt && last ? (
@@ -205,12 +205,16 @@ export const Pitch = memo(function Pitch({ trail, shots, cards, live, palette, t
         </div>
       </VizWell>
       <ChartFooter readout={target ? { lead: target.minute, detail: shortened(target.text) } : null} moment={moment}>
+        {live && last ? (
+          <p className={styles.latest}>
+            <strong>{last.minute}</strong>
+            {`  ${last.text}`}
+          </p>
+        ) : null}
         <Legend>
           <LegendItem label={`${topName} →`} swatch={<span className={styles.dot} style={{ background: css(palette.top) }} />} />
-          <LegendItem label={`← ${bottomName}`} swatch={<span className={styles.dot} data-square={shapes} style={{ background: css(palette.bottom) }} />} />
-          {live && last ? (
-            <span className={styles.latest}>{`${last.minute} ${last.text}`}</span>
-          ) : (
+          <LegendItem label={`${bottomName} ←`} swatch={<span className={styles.dot} data-square={shapes} style={{ background: css(palette.bottom) }} />} />
+          {live ? null : (
             <>
               <LegendItem label="Shot" swatch={<span className={styles.ring} />} />
               <LegendItem
