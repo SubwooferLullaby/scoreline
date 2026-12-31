@@ -31,7 +31,9 @@ export interface TileBoardProps {
   readonly highlight: { readonly id: string | null; readonly keyboard: boolean };
   readonly selectedID: string | null;
   readonly stale: boolean;
-  /** Every league has answered; until then each tier holds the place it had last time (held.ts). */
+  /** Every league has answered: this board is worth remembering. */
+  readonly complete: boolean;
+  /** The held places are given back; until then each tier holds the place it had last time (held.ts). */
   readonly settled: boolean;
   readonly onHover: (id: string) => void;
 }
@@ -43,7 +45,7 @@ function columns(width: number): { large: number; small: number } {
   return { large: 1, small: content >= 460 ? 3 : 2 };
 }
 
-export function TileBoard({ board, collapsed, followed, quietLeagues, screened, hasFollowed, highlight, selectedID, stale, settled, onHover }: TileBoardProps) {
+export function TileBoard({ board, collapsed, followed, quietLeagues, screened, hasFollowed, highlight, selectedID, stale, complete, settled, onHover }: TileBoardProps) {
   const { toggling, toggle } = useSectionToggle();
   const ref = useRef<HTMLDivElement>(null);
   // The board's width in Mac points: one observer for the whole board, read only when it changes.
@@ -53,8 +55,8 @@ export function TileBoard({ board, collapsed, followed, quietLeagues, screened, 
   const [shape] = useState(readBoardShape);
   const plans = useMemo(() => holdTiers(planned, shape, settled), [planned, shape, settled]);
   useEffect(() => {
-    if (settled && planned.length > 0) writeBoardShape(boardShape(planned));
-  }, [settled, planned]);
+    if (complete && planned.length > 0) writeBoardShape(boardShape(planned));
+  }, [complete, planned]);
   const gridWidth = width - 20;
   const inner = {
     large: (cols.large >= 2 ? (gridWidth - 8) / 2 : gridWidth) - 24,

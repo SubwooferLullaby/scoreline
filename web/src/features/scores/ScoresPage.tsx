@@ -24,7 +24,7 @@ import { useScoreboard } from "../../state/scores";
 import { settings, type LandingView } from "../../state/settings";
 import { useWidth } from "../../design/useWidth";
 import { COMPACT_LAYOUT, resolvePanel, scoresGridNext, type PanelLayout } from "../../data/listLayout";
-import { holdSections, listShape, readListShape, writeListShape } from "./held";
+import { HOLD_LIMIT, holdSections, listShape, readListShape, writeListShape } from "./held";
 import { ScoresList } from "./ScoresList";
 import { TileBoard } from "./TileBoard";
 import { openSearch, preloadSearch } from "../../state/search/open";
@@ -117,13 +117,14 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
   // Every league failed and none has a game to show: one "Can't Load Scores" (ScoresView's
   // error state), not a column of per-league errors.
   const nothingLoaded = scores.status === "offline" && scores.sections.every((s) => s.events.length === 0);
-  // Until every league has answered, each section stands in its place (held.ts); after that, for good.
-  const settled = useSettled(scores.settled);
+  // Until every league has answered, or one takes too long, each section stands in its place (held.ts).
+  const { complete, settled } = useHold(scores.status !== "loading", scores.settled);
   const [shape] = useState(readListShape);
   const sections = useMemo(() => holdSections(scores.sections, scores.settings, shape, settled), [scores.sections, scores.settings, shape, settled]);
   useEffect(() => {
-    if (settled && scores.status === "ready") writeListShape(listShape(scores.sections, scores.settings.enabledLeagues));
-  }, [settled, scores.status, scores.sections, scores.settings.enabledLeagues]);
+    // Only a full answer is worth remembering: a league that never answered didn't have nothing on.
+    if (complete && scores.status === "ready") writeListShape(listShape(scores.sections, scores.settings.enabledLeagues));
+  }, [complete, scores.status, scores.sections, scores.settings.enabledLeagues]);
   const nothingYet = view === "tiles" ? scores.sections.length === 0 : sections.length === 0;
   const empty = (nothingYet && scores.quietLeagues.length === 0) || nothingLoaded;
 
@@ -195,6 +196,7 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
             highlight={highlight}
             selectedID={selectedID}
             stale={stale}
+            complete={complete}
             settled={settled}
             onHover={onHover}
           />
@@ -220,12 +222,23 @@ export function ScoresPage({ variant }: { readonly variant: "page" | "sidebar" }
   );
 }
 
-/** Whether every league (and each followed team's next game) has answered. Once true, it stays: a league added later just arrives. */
-function useSettled(answered: boolean): boolean {
+/**
+ * `complete`: every league, and each followed team's next game, has answered.
+ * `settled`: the held places are given back, then or HOLD_LIMIT after the
+ * first answer. Once true it stays: a late league, or one added later, just
+ * arrives.
+ */
+function useHold(begun: boolean, answered: boolean): { readonly complete: boolean; readonly settled: boolean } {
   const schedules = useIsFetching({ queryKey: ["nextGames"] });
-  const settled = useRef(false);
-  if (answered && schedules === 0) settled.current = true;
-  return settled.current;
+  const complete = answered && schedules === 0;
+  const [settled, setSettled] = useState(false);
+  if (complete && !settled) setSettled(true);
+  useEffect(() => {
+    if (!begun || settled) return;
+    const timer = setTimeout(() => setSettled(true), HOLD_LIMIT);
+    return () => clearTimeout(timer);
+  }, [begun, settled]);
+  return { complete, settled };
 }
 
 function decodeID(id: string | undefined): string | null {

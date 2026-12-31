@@ -178,6 +178,25 @@ test.describe("failing upstream, online", () => {
   }
 });
 
+test.describe("a league that never answers", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("its held place is given back, and it isn't remembered as having nothing on", async ({ page, context }) => {
+    const board = JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", "espn-eng1-scoreboard.json"), "utf8")) as { events: Record<string, unknown>[] };
+    const final = { ...board.events[0]!, date: new Date(Date.now() - 3 * 3_600_000).toISOString(), status: { clock: 5400, displayClock: "90'", period: 2, type: { state: "post", completed: true, shortDetail: "FT", detail: "FT", name: "STATUS_FULL_TIME" } } };
+    await context.addInitScript(() => localStorage.setItem("scoreline.settings.v1", JSON.stringify({ enabledLeagues: ["nfl", "eng.1"] })));
+    await context.route("**/api/site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard**", () => new Promise<void>(() => {}));
+    await context.route("**/api/site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard**", (route) => route.fulfill({ json: { events: [final] } }));
+    await page.goto("/");
+    const nfl = page.getByRole("region", { name: "NFL", exact: true });
+    await expect(page.getByRole("region", { name: "Premier League" }).locator('a[href^="/game/"]')).toBeVisible({ timeout: 15_000 });
+    await expect(nfl).toBeVisible();
+    // HOLD_LIMIT (4 s) after the first answer, and some slack.
+    await expect(nfl).toHaveCount(0, { timeout: 7_000 });
+    expect(await page.evaluate(() => localStorage.getItem("scoreline.shape.list"))).toBeNull();
+  });
+});
+
 test.describe("worst-case chart labels", () => {
   // ESPN's abbreviations are 2–5 letters; these aren't. The soccer summary's real match (Villa v City)
   // under a scoreboard entry whose teams carry a club's whole name and a long code.

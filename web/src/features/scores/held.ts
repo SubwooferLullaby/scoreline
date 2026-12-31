@@ -5,7 +5,8 @@
  * stands in its place from the first paint, with as many rows as it had the
  * last time on this device (else a sensible few), and its games take those
  * places as they arrive. What turns out not to be needed (an idle league,
- * a row too many) is given back once, when every league has answered.
+ * a row too many) is given back once, when every league has answered, or
+ * HOLD_LIMIT after the first did if one hangs.
  *
  * Tiles are held the same way, a tier at a time.
  *
@@ -35,6 +36,9 @@ export interface HeldSection extends Section {
   readonly pending: boolean;
 }
 
+/** The longest places are held after the first answer (ms): past it, a late league just arrives. */
+export const HOLD_LIMIT = 4000;
+
 /** A league never seen here: a couple of rows. */
 const FIRST_ROWS = 2;
 
@@ -49,7 +53,7 @@ export function listShape(sections: readonly Section[], leagues: readonly string
 
 type Prefs = Pick<Settings, "enabledLeagues" | "followed" | "editions" | "liveFirst">;
 
-/** The sections to draw: as they are once every league has answered; until then, each with its place held. */
+/** The sections to draw: as they are once settled; until then, each with its place held. */
 export function holdSections(sections: readonly Section[], prefs: Prefs, shape: ListShape | null, settled: boolean): HeldSection[] {
   if (settled) return sections.map((s) => ({ ...s, held: [], pending: false }));
   const listed = [...new Set([MY_TEAMS, ...prefs.enabledLeagues, ...prefs.editions.map((e) => e.source)])];
