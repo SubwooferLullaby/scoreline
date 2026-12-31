@@ -342,7 +342,7 @@ Per-tab state that isn't a setting: the pinned game (`state/pin.ts`, `pin.toggle
 
 Live scores live in `src/state/scores.ts`, where `useScoreboard()` makes one TanStack Query per required board (followed competitions, edition sources, followed teams' home boards, and their next fixture's actual catalog competition):
 
-- Cadence, from ScoreStore: each league by its own games (`leagueInterval`): every 30s while one you'd see is live, 60s before a start or after a failure, otherwise 5 minutes. One live game doesn't hurry the quiet leagues.
+- Cadence, from ScoreStore: each league by its own games (`leagueInterval`): every 30s while one you'd see is live, 60s before a start or after a failure, otherwise 5 minutes. One live game doesn't hurry the quiet leagues. A daily league is four ESPN boards (undated, yesterday, today, tomorrow), and one with nothing on and nothing about to start is asked for every five minutes, not every poll (`isQuietBoard` in `providers/espn.ts`); Refresh asks for them all.
 - A failing league retries at 5s, 15s and 30s, then keeps its last good games, marked failed.
 - Polling pauses while the tab is hidden, and refetches on return if the data is older than 30s. The exception is the shell's own reader (below).
 - Offline, queries fail rather than pause (`networkMode: "always"`) and don't retry while the browser knows it's offline (`retryOnline`), so every page says it can't connect at once instead of holding its placeholders; reconnecting refetches. A league that has never answered counts as failed from its first failed try, and when every league has failed with nothing to show, the scores say "Can't Load Scores" once.

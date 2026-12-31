@@ -57,6 +57,7 @@ import { laneScoresVersion, subscribeLaneScores, withLaneScores } from "./laneSc
 import { useLogoColorsVersion, wearColors } from "./logoColors";
 import { useNextGames, useRecentLeagues } from "./nextGames";
 import { pin, usePinnedID } from "./pin";
+import { forgetBoards } from "../data/providers/espn";
 import { hasFailed, isRefusal } from "./retry";
 import { getSettings, useSettings, type Settings } from "./settings";
 import { useStreams } from "./streams";
@@ -284,6 +285,9 @@ export function useScoreboard({ poll = true, background = false }: ScoreboardOpt
     settings,
     ...derived,
     fetching,
-    refresh: () => queryClient.refetchQueries({ queryKey: ["scores"], type: "active" }),
+    refresh: () => {
+      forgetBoards();
+      return queryClient.refetchQueries({ queryKey: ["scores"], type: "active" });
+    },
   };
 }

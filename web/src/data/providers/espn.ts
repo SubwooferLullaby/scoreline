@@ -50,10 +50,48 @@ export function scoreboardURLs(path: string, weekly: boolean, now: number): stri
   return [base, ...[-1, 0, 1].map((offset) => `${base}?dates=${espnDay(now + offset * 86_400_000)}`)];
 }
 
-/** Fetches a league's boards in parallel; a single failing day doesn't blank the league. */
+/** How long a quiet board stands: under the quiet cadence (300 s), so a quiet league's own poll always asks. */
+const HOLD_MS = 270_000;
+/** Each fetcher's quiet boards by URL (the app has one fetcher). */
+let held = new WeakMap<Fetcher, Map<string, { readonly board: JSONValue; readonly at: number }>>();
+
+/** The next poll asks for every board again (the Refresh button). */
+export function forgetBoards(): void {
+  held = new WeakMap();
+}
+
+/** Nothing on it is being played, or due to start before it's asked for again. */
+export function isQuietBoard(board: JSONValue, now: number): boolean {
+  if (!Array.isArray(at(board, "events"))) return false;
+  return arr(at(board, "events")).every((e) => {
+    const state = str(at(e, "status", "type", "state"));
+    if (state === "post") return true;
+    const start = parseDate(str(at(e, "date")));
+    return state === "pre" && start != null && start > now + 2 * HOLD_MS;
+  });
+}
+
+/**
+ * Fetches a league's boards in parallel; a single failing day doesn't blank
+ * the league. A daily league has four, and while a game is on, the league
+ * polls every 30 s: a board with nothing on it (yesterday's results,
+ * tomorrow's fixtures) is asked for every five minutes instead.
+ */
 export async function fetchESPN(path: string, weekly: boolean, sport: Sport, fetcher: Fetcher, signal?: AbortSignal): Promise<ScoreEvent[]> {
-  const urls = scoreboardURLs(path, weekly, Date.now());
-  const settled = await Promise.allSettled(urls.map((url) => fetcher(url, { signal })));
+  const now = Date.now();
+  const urls = scoreboardURLs(path, weekly, now);
+  const kept = held.get(fetcher) ?? new Map<string, { readonly board: JSONValue; readonly at: number }>();
+  held.set(fetcher, kept);
+  for (const [url, { at: then }] of kept) if (now - then >= HOLD_MS) kept.delete(url);
+  const load = async (url: string): Promise<JSONValue> => {
+    const quiet = kept.get(url);
+    if (quiet && isQuietBoard(quiet.board, now)) return quiet.board;
+    const board = await fetcher(url, { signal });
+    if (isQuietBoard(board, now)) kept.set(url, { board, at: now });
+    else kept.delete(url);
+    return board;
+  };
+  const settled = await Promise.allSettled(urls.map(load));
   const boards = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   if (boards.length === 0) throw new Error(`Couldn't load any ${path} scoreboard`);
   return parseBoards(boards, path, sport, Date.now());
