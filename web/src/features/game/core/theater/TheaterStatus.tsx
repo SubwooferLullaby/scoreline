@@ -93,10 +93,14 @@ export function TheaterStatusTag({ tag, tint, height }: { tag: string | null; ti
   );
 }
 
-/** "Live · 4s", "Live · 45s", "Waiting for ESPN · 2m", then hours ("· 3h", a rain delay), never thousands of minutes. (pure; tested) */
+/** Past this many hours, how long it's been says nothing more. */
+const QUIET_HOURS = 12;
+
+/** "Live · 4s", "Live · 45s", "Waiting for ESPN · 2m", then hours ("· 3h", a rain delay), and past half a day only the words. (pure; tested) */
 export function heartbeatLabel(seconds: number, source: string): string {
   if (seconds < 60) return `Live · ${seconds}s`;
   const minutes = Math.floor(seconds / 60);
+  if (minutes >= QUIET_HOURS * 60) return `Waiting for ${source}`;
   return `Waiting for ${source} · ${minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`}`;
 }
 

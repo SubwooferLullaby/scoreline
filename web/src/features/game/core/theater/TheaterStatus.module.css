@@ -52,9 +52,9 @@
   gap: 4px;
   padding: 2.5px 6px;
   border-radius: 999px;
-  background: rgb(0 0 0 / 0.35);
-  color: rgb(255 255 255 / 0.72);
-  font-size: 9.5px;
+  background: rgb(0 0 0 / 0.55);
+  color: rgb(255 255 255 / 0.92);
+  font-size: var(--text-micro);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -85,6 +85,15 @@
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.15s ease;
+}
+
+/* A finger's target around the small button. */
+@media (pointer: coarse) {
+  .flip::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
 }
 
 .flip:focus-visible {

@@ -235,6 +235,22 @@
   cursor: default;
 }
 
+.show:active {
+  opacity: 0.6;
+}
+
+@media (pointer: coarse) {
+  .show {
+    position: relative;
+  }
+
+  .show::after {
+    content: "";
+    position: absolute;
+    inset: calc(-12 * var(--pt)) calc(-10 * var(--pt));
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .show:hover {
     text-decoration: underline;
