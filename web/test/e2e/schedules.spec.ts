@@ -65,6 +65,7 @@ for (const size of WIDTHS) {
       });
 
       test("every schedule and results page", async ({ page }) => {
+        test.setTimeout(180_000); // every page, from live feeds, in one go
         const errors = collectErrors(page);
         for (const p of PAGES) {
           await page.goto(p.path);
@@ -110,8 +111,8 @@ test.describe("interactions", () => {
     expect(errors).toEqual([]);
   });
 
-  test("a result's scorers sit on their own side's line", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+  test("a result's scorers sit on their own side's line, or under the teams where a row is too narrow for both", async ({ page }) => {
+    await page.setViewportSize({ width: 1680, height: 900 });
     await page.goto("/schedule/eng.1?mode=results");
     await settle(page);
     // Each side's line (crest, name, score) and its scorers share one row: their middles meet.
@@ -128,6 +129,22 @@ test.describe("interactions", () => {
       expect(Math.abs(top! - topSide!)).toBeLessThanOrEqual(1);
       expect(Math.abs(bottom! - bottomSide!)).toBeLessThanOrEqual(1);
       expect(bottom!).toBeGreaterThan(top!);
+    }
+    // A narrower row: no side lines, and every story starts at the teams' edge, below both, uncut.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('main [class*="_sides_"]')).toHaveCount(0);
+    const stories = await page.evaluate(() =>
+      [...document.querySelectorAll('main [data-nav-id] [class*="_caption_"]')].map((el) => {
+        const teams = el.parentElement!.querySelector('[class*="_teams_"]')!.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        return { inset: r.left - teams.left, below: r.top - teams.bottom, cut: el.scrollWidth - el.clientWidth };
+      }),
+    );
+    expect(stories.length).toBeGreaterThan(0);
+    for (const story of stories) {
+      expect(Math.abs(story.inset)).toBeLessThanOrEqual(1);
+      expect(story.below).toBeGreaterThanOrEqual(-1);
+      expect(story.cut).toBeLessThanOrEqual(1);
     }
   });
 
