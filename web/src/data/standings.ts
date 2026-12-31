@@ -508,7 +508,7 @@ export function columnValue(c: TableColumn, r: LiveStandingsRow): string {
     case "goalsAgainst":
       return `${r.goalsAgainst}`;
     case "goalDifference":
-      return r.goalDifference > 0 ? `+${r.goalDifference}` : `${r.goalDifference}`;
+      return r.goalDifference > 0 ? `+${r.goalDifference}` : enDash(`${r.goalDifference}`);
     case "points":
       return `${r.points}`;
   }
@@ -537,7 +537,7 @@ export function spokenTableRow(r: LiveStandingsRow, columns: readonly TableColum
   const parts = [`${ordinal(r.liveRank)}, ${r.row.name}`, `${r.points} points`, `${r.played} played`];
   if (columns.includes("won")) parts.push(`${r.wins} won, ${r.draws} drawn, ${r.losses} lost`);
   if (columns.includes("goalsFor")) parts.push(`${r.goalsFor} goals for, ${r.goalsAgainst} against`);
-  parts.push(`goal difference ${r.goalDifference}`);
+  parts.push(`goal difference ${r.goalDifference < 0 ? `minus ${-r.goalDifference}` : r.goalDifference}`);
   if (r.liveScore) parts.push(`playing now, ${r.liveScore}`);
   if (r.movement !== 0) parts.push(r.movement > 0 ? `up ${r.movement}` : `down ${-r.movement}`);
   if (zones && r.zone) parts.push(r.zone);
@@ -603,10 +603,10 @@ export function spokenConferenceRow(r: StandingsRow, columns: ConferenceColumns,
   const parts: (string | null | undefined)[] = [
     `${ordinal(r.rank)}, ${r.name}`,
     rank != null ? `ranked ${rank}` : null,
-    r.conference ? `${r.conference} in conference` : null,
-    r.overall ? `${r.overall} overall` : null,
+    r.conference ? `${spokenRecord(r.conference, false)} in conference` : null,
+    r.overall ? `${spokenRecord(r.overall, false)} overall` : null,
   ];
-  if (columns.homeAway) parts.push(r.details[COLLEGE_KEY.home] && `${r.details[COLLEGE_KEY.home]} at home`, r.details[COLLEGE_KEY.away] && `${r.details[COLLEGE_KEY.away]} away`);
+  if (columns.homeAway) parts.push(r.details[COLLEGE_KEY.home] && `${spokenRecord(r.details[COLLEGE_KEY.home]!, false)} at home`, r.details[COLLEGE_KEY.away] && `${spokenRecord(r.details[COLLEGE_KEY.away]!, false)} away`);
   if (columns.points) parts.push(r.details[COLLEGE_KEY.pointsFor] && `${r.details[COLLEGE_KEY.pointsFor]} points for`, r.details[COLLEGE_KEY.pointsAgainst] && `${r.details[COLLEGE_KEY.pointsAgainst]} against`);
   if (columns.streak && r.streak) parts.push(spokenStreak(r.streak));
   if (live) parts.push(`playing now, ${live}`);

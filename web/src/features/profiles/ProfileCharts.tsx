@@ -14,6 +14,7 @@
  */
 import { memo, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
+import { enDash } from "../../data/format";
 import {
   barMid,
   entryContext,
@@ -237,11 +238,11 @@ export function RankTrack({ stat, field, tint }: { readonly stat: TeamStat; read
         {stat.label}
       </span>
       <span className={styles.rankValue} aria-hidden="true">
-        {stat.value}
+        {enDash(stat.value)}
       </span>
-      <svg className={styles.rankTrack} viewBox="0 0 84 12" aria-hidden="true">
-        <rect x={0} y={4} width={84} height={4} rx={2} className={styles.track} />
-        {x != null ? <circle cx={3.5 + x * 77} cy={6} r={3.5} fill={tint ?? "var(--accent)"} /> : null}
+      <svg className={styles.rankTrack} viewBox="0 0 64 12" aria-hidden="true">
+        <rect x={0} y={4} width={64} height={4} rx={2} className={styles.track} />
+        {x != null ? <circle cx={3.5 + x * 57} cy={6} r={3.5} fill={tint ?? "var(--accent)"} /> : null}
       </svg>
       <span className={styles.rankText} aria-hidden="true">
         {stat.rankText ?? "–"}

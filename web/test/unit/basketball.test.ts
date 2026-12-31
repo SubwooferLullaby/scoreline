@@ -34,13 +34,13 @@ import {
   scoreLine,
   shotText,
   shotValue,
-  signed,
   spanLabel,
   spokenBoxLine,
   spot,
   streaks,
   type CourtPlay,
 } from "../../src/data/basketball";
+import { enDash } from "../../src/data/format";
 import { parseESPNDetail } from "../../src/data/gameDetail";
 import { liveMoment, Tier } from "../../src/data/moments";
 import type { ScoreEvent } from "../../src/data/models";
@@ -275,7 +275,7 @@ describe("small formats", () => {
     expect(lastName("Nikola Jokić")).toBe("Nikola Jokić");
     expect(scoreLine(78, 71, "LAL", "BOS")).toBe("LAL 78–71");
     expect(scoreLine(74, 74, "LAL", "BOS")).toBe("Tied 74–74");
-    expect(signed("-15")).toBe("−15");
+    expect(enDash("-15")).toBe("−15");
     expect(boxColumnsFor("compact").map((c) => c.label)).toEqual(["MIN", "PTS", "REB", "AST", "+/-"]);
     expect(boxColumnsFor("xlarge")).toHaveLength(12);
     expect(spokenBoxLine({ PTS: "12", FG: "4-9", "+/-": "+3" }, boxColumnsFor("medium"))).toBe("12 points, 4 of 9 field goals, plus-minus +3");

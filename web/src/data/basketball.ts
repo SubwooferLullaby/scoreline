@@ -1489,11 +1489,6 @@ export function spokenBoxLine(stats: Readonly<Record<string, string>>, columns: 
     .join(", ");
 }
 
-/** "+9", "−15" (a real minus sign), "0". */
-export function signed(text: string): string {
-  return text.startsWith("-") ? `−${text.slice(1)}` : text;
-}
-
 /** Live: "Not in yet: A, B". After: "DNP: A, B · Coach's decision", one clause per reason. */
 export function notPlayed(players: readonly BoxPlayer[], live: boolean): string {
   if (live) return `Not in yet: ${players.map((p) => p.name).join(", ")}`;

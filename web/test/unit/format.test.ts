@@ -5,6 +5,7 @@ import {
   countdownClock,
   dayAndTime,
   dayName,
+  enDash,
   ordinal,
   periodLabel,
   plural,
@@ -48,6 +49,10 @@ describe("words", () => {
     expect(spokenStatus("Rain Delay")).toBe("Rain Delay");
     expect(spokenRecord("5-1-2", true)).toBe("5 wins, 1 draw, 2 losses");
     expect(spokenRecord("7–1", false)).toBe("7 wins, 1 loss");
+  });
+
+  it("sets records with en dashes and negatives with a true minus", () => {
+    expect(["25-8", "5-1-2", "-2", "-0.5", "-", "+12", "2026-27 regular-season stats"].map(enDash)).toEqual(["25–8", "5–1–2", "−2", "−0.5", "–", "+12", "2026–27 regular-season stats"]);
   });
 });
 

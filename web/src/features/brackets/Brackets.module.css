@@ -17,6 +17,9 @@
 .scroller {
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  /* It rests on a column's edge, never partway through one. */
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
   scrollbar-width: thin;
   /* Room for the live dot and the ring, which sit on the cell's edge. */
   padding: calc(4 * var(--pt)) 0;
@@ -28,13 +31,13 @@
   mask-image: linear-gradient(to right, transparent, #000 var(--fade-before), #000 calc(100% - var(--fade-after)), transparent);
 }
 
-/* More past this edge: it dissolves there. */
+/* More past this edge: its lines dissolve in the gutter. */
 .scroller[data-before="true"] {
-  --fade-before: calc(28 * var(--pt));
+  --fade-before: var(--gutter);
 }
 
 .scroller[data-after="true"] {
-  --fade-after: calc(28 * var(--pt));
+  --fade-after: var(--gutter);
 }
 
 .tree {
@@ -43,6 +46,7 @@
 
 .roundName {
   position: absolute;
+  scroll-snap-align: start;
   top: 0;
   left: 0;
   font-size: var(--text-micro);

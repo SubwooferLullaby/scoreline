@@ -223,7 +223,7 @@ export function parseESPNResult(
 
 /** "MIL leads series 2-0" → "MIL leads 2–0" (Brackets.swift `MLBPostseason.shortSummary`). */
 export function shortSeriesSummary(summary: string): string {
-  return summary.replaceAll(" series", "").replaceAll("-", "–");
+  return enDash(summary.replaceAll(" series", ""));
 }
 
 /**

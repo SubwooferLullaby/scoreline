@@ -15,8 +15,9 @@
  * opens their page. A flame marks a player on fire (4+ straight makes, live).
  */
 import { memo, useMemo, useRef, useState } from "react";
+import { enDash } from "../../../data/format";
 import { SegmentedControl, Icon, TeamLogo } from "../../../design/components";
-import { boxColumnsFor, FIRE_STREAK, injuryDetail, lastName, notPlayed, played, signed, spokenBoxLine, type BoxColumn, type BoxPlayer, type Injury, type LeaderLine } from "../../../data/basketball";
+import { boxColumnsFor, FIRE_STREAK, injuryDetail, lastName, notPlayed, played, spokenBoxLine, type BoxColumn, type BoxPlayer, type Injury, type LeaderLine } from "../../../data/basketball";
 import type { Competitor, Side } from "../../../data/models";
 import { widthClassOf } from "../../../data/standings";
 import { espnPhoto } from "../../../data/profiles/photos";
@@ -219,7 +220,7 @@ export const BoxScore = memo(function BoxScore({
             <span aria-hidden="true">Team</span>
             {columns.map((c) => (
               <span key={c.label} aria-hidden="true">
-                {c.label === "MIN" || c.label === "+/-" ? "" : (totals[c.label] ?? "–")}
+                {c.label === "MIN" || c.label === "+/-" ? "" : enDash(totals[c.label] ?? "–")}
               </span>
             ))}
           </div>
@@ -260,7 +261,7 @@ function BoxRow({ p, columns, grid, highs, floor, live, streak, playerRef }: { p
         {columns.map((c) => {
           const text = p.stats[c.label] ?? "";
           if (c.label === "MIN") return <span key={c.label} className={styles.quiet} aria-hidden="true">{text}</span>;
-          if (c.label === "+/-") return <span key={c.label} className={styles.quiet} aria-hidden="true">{signed(text)}</span>;
+          if (c.label === "+/-") return <span key={c.label} className={styles.quiet} aria-hidden="true">{enDash(text)}</span>;
           if (RANKED.has(c.label)) {
             const value = Number.parseInt(text, 10) || 0;
             const high = highs[c.label] ?? 0;
@@ -270,7 +271,7 @@ function BoxRow({ p, columns, grid, highs, floor, live, streak, playerRef }: { p
               </span>
             );
           }
-          return <span key={c.label} aria-hidden="true">{text || "–"}</span>;
+          return <span key={c.label} aria-hidden="true">{text ? enDash(text) : "–"}</span>;
         })}
       </div>
     </>

@@ -9,6 +9,7 @@
  */
 import { memo, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
+import { enDash } from "../../data/format";
 import { EmptyState, ErrorState, Icon, SegmentedControl, StaleNote, TeamLogo } from "../../design/components";
 import { leagueWithID } from "../../data/leagues";
 import { movement, perColumn, pollLabel, pollPoints, spokenPollEntry, type Poll, type PollEntry } from "../../data/college";
@@ -96,7 +97,7 @@ const PollList = memo(function PollList({ poll, points, highlight, columns }: { 
 
 const PollRow = memo(function PollRow({ entry, mine }: { entry: PollEntry; mine: boolean }) {
   const points = pollPoints(entry);
-  const record = entry.record ? <span className={styles.record}>{entry.record.replaceAll("-", "–")}</span> : null;
+  const record = entry.record ? <span className={styles.record}>{enDash(entry.record)}</span> : null;
   return (
     <li>
       <TeamLink

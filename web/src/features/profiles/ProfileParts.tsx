@@ -9,7 +9,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "react-router";
 import { DetailSection as SharedDetailSection, Icon, LiveStatus, PageHeader, Skeleton, TeamLogo, type DetailSectionProps } from "../../design/components";
-import { scoreLine, spokenEventStatus, spokenScore } from "../../data/format";
+import { enDash, scoreLine, spokenEventStatus, spokenScore } from "../../data/format";
 import type { ScoreEvent } from "../../data/models";
 import { atLeast, widthClassOf, type WidthClass } from "../../data/profiles/display";
 import type { StatTile, TeamHeader, TeamRef } from "../../data/profiles/models";
@@ -429,7 +429,7 @@ export function StatTiles({ tiles, rankSuffix, width }: { readonly tiles: readon
       {tiles.map((tile) => (
         <div key={tile.label} className={styles.tile} role="group" aria-label={[tile.label, tile.value, caption(tile)].filter(Boolean).join(", ")}>
           <span className={styles.tileValue} aria-hidden="true">
-            {tile.value}
+            {enDash(tile.value)}
           </span>
           <span className={styles.tileLabel} aria-hidden="true">
             {tile.label}

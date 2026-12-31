@@ -6,8 +6,8 @@
  * Columns share the width up to 180pt each, from the section's leading edge,
  * under its title. Cells from 120pt show team names instead of
  * abbreviations. Below 96pt (four rounds on a phone) the tree scrolls
- * sideways, opening on the round being played, with part of the next column
- * showing and the edge faded wherever there's more.
+ * sideways by whole columns, opening with the round being played in view; the
+ * lines run on into the gutter and fade wherever there's more.
  *
  * Every matchup is its own focusable element, in reading order (round by
  * round, top to bottom), labeled in words. The geometry is worked out once
@@ -37,16 +37,12 @@ import {
 } from "../../data/brackets";
 import styles from "./Brackets.module.css";
 
-/** How much of the next column shows at the edge of a tree that scrolls: enough to read as more of it. */
-const PEEK = 0.35;
-/** The page's gutter, which a scrolled tree runs under. */
-const GUTTER = 14;
+/** Narrowest a scrolled matchup gets, so a phone shows three whole rounds: still a crest, a four-letter code and a score. */
+const SCROLLED_MIN = 90;
 
-/** A scrolled tree's columns: as many whole ones as fit from the narrowest up, and a part of one more. */
-function scrolledCell(width: number): number {
-  const room = width + GUTTER;
-  const whole = Math.max(1, Math.floor(room / (BRACKET.minCell + BRACKET.gap) - PEEK));
-  return Math.min(Math.max((room - whole * BRACKET.gap) / (whole + PEEK), BRACKET.minCell), BRACKET.maxCell);
+/** A scrolled tree shows whole columns only, sharing the width between the gutters. */
+function wholeColumns(width: number): number {
+  return Math.max(1, Math.floor((width + BRACKET.gap) / (SCROLLED_MIN + BRACKET.gap)));
 }
 
 /** Which ends have more past them: those edges fade. Written straight to the element, so a scroll never re-renders the tree. */
@@ -66,24 +62,24 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
   const rounds = bracket.rounds.length;
   const fitted = cellWidth(width, rounds);
   const scrolls = fitted < BRACKET.minCell;
-  const cell = scrolls ? scrolledCell(width) : fitted;
+  const whole = wholeColumns(width);
+  const cell = scrolls ? Math.min(cellWidth(width, whole), BRACKET.maxCell) : fitted;
   const names = cell >= BRACKET.namesFrom;
   const anyRinged = useMemo(() => Object.values(bracket.matches).some((m) => isRinged(m, ring)), [bracket, ring]);
   const scroller = useRef<HTMLDivElement>(null);
 
-  // A scrolled tree opens on the round being played (once per bracket).
-  const opened = useRef<Bracket | null>(null);
+  // A scrolled tree opens on the round being played: once per bracket, and again if more or fewer columns come to fit.
+  const opened = useRef<{ bracket: Bracket; whole: number } | null>(null);
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (!scrolls || !el || opened.current === bracket) return;
-    opened.current = bracket;
-    // Centered on that round's column (whole at either end), instantly: arriving never animates a scroll.
-    const column = focusColumn(bracket, layout);
+    if (!scrolls || !el || (opened.current?.bracket === bracket && opened.current.whole === whole)) return;
+    opened.current = { bracket, whole };
+    // That round in the middle of the columns in view, starting on a column's edge, instantly: arriving never animates a scroll.
+    const first = Math.max(0, Math.min(focusColumn(bracket, layout) - Math.floor(whole / 2), rounds - whole));
     // Points to pixels (1pt is a 13th of the root size).
     const point = parseFloat(getComputedStyle(document.documentElement).fontSize) / 13 || 1;
-    const center = (column * (cell + BRACKET.gap) + cell / 2) * point;
-    el.scrollLeft = Math.max(0, Math.min(center - el.clientWidth / 2 + parseFloat(getComputedStyle(el).paddingLeft), el.scrollWidth - el.clientWidth));
-  }, [scrolls, bracket, layout, cell]);
+    el.scrollLeft = first * (cell + BRACKET.gap) * point;
+  }, [scrolls, bracket, layout, cell, whole, rounds]);
   // After that, and whenever its width changes.
   useLayoutEffect(() => {
     if (scrolls && scroller.current) markEnds(scroller.current);

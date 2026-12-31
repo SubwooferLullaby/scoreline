@@ -14,6 +14,7 @@
 import { m } from "motion/react";
 import { createContext, Fragment, memo, useContext, type CSSProperties, type ReactNode } from "react";
 import { Icon, LiveDot, OutlineCrest, TeamLogo, outlineReveal } from "../../design/components";
+import { enDash } from "../../data/format";
 import { spring } from "../../design/motion";
 import {
   COLLEGE_KEY,
@@ -238,7 +239,7 @@ export const NBAStandingsTable = memo(function NBAStandingsTable({ rows, highlig
         </span>
         <span className={styles.teamHead}>Team</span>
         <span className={styles.num} style={pt(40)} title="Wins and losses">
-          W-L
+          W–L
         </span>
         <span className={styles.num} style={pt(36)} title="Win percentage">
           PCT
@@ -281,7 +282,7 @@ const NBARow = memo(function NBARow({ r, mine, order }: { r: NBALiveRow; mine: b
       {r.liveScore ? <LiveScore score={r.liveScore} /> : null}
       <span className={styles.spacer} />
       <span className={styles.points} style={pt(40)}>
-        {r.wins}-{r.losses}
+        {r.wins}–{r.losses}
       </span>
       <span className={styles.cell} style={pt(36)}>
         {r.percentText}
@@ -381,18 +382,18 @@ export const ConferenceTable = memo(function ConferenceTable({
               {live[r.id] ? <LiveScore score={live[r.id]!} /> : null}
               <span className={styles.spacer} />
               <span className={styles.points} style={pt(40)}>
-                {r.conference ?? "–"}
+                {enDash(r.conference ?? "–")}
               </span>
               <span className={styles.cell} style={pt(48)}>
-                {r.overall ?? "–"}
+                {enDash(r.overall ?? "–")}
               </span>
               {columns.homeAway ? (
                 <>
                   <span className={styles.cell} style={pt(36)}>
-                    {r.details[COLLEGE_KEY.home] ?? "–"}
+                    {enDash(r.details[COLLEGE_KEY.home] ?? "–")}
                   </span>
                   <span className={styles.cell} style={pt(36)}>
-                    {r.details[COLLEGE_KEY.away] ?? "–"}
+                    {enDash(r.details[COLLEGE_KEY.away] ?? "–")}
                   </span>
                 </>
               ) : null}

@@ -32,9 +32,14 @@ export function plural(count: number, noun: string, pluralForm?: string): string
   return `${count} ${noun}${es ? "es" : "s"}`;
 }
 
-/** One dash style everywhere: "7–1", "5–1–2" (sources send hyphens). */
-export function enDash(record: string): string {
-  return record.replaceAll("-", "–");
+/**
+ * One dash style everywhere (sources send hyphens): "7–1", "5–1–2" and
+ * "2026–27" take an en dash, "−2" a true minus, and a lone "-" (no value) a
+ * dash. Hyphens in words stay. For the eye: spoken labels say it in words.
+ */
+export function enDash(text: string): string {
+  if (text === "-") return "–";
+  return text.replace(/^-(?=[\d.])/, "−").replace(/(\d)-(?=\d)/g, "$1–");
 }
 
 // MARK: - Periods (Models.swift `Period`)

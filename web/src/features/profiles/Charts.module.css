@@ -223,9 +223,6 @@
 .rankLabel {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .rankValue {
@@ -236,7 +233,7 @@
 }
 
 .rankTrack {
-  width: calc(84 * var(--pt));
+  width: calc(64 * var(--pt));
   height: calc(12 * var(--pt));
   flex: none;
 }

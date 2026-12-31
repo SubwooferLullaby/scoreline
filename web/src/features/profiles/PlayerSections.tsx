@@ -6,8 +6,9 @@
  */
 import { useState } from "react";
 import { Link } from "react-router";
+import { abbreviate } from "../../data/providers/counterStrike";
 import { SegmentedControl } from "../../design/components";
-import { dayAndTime } from "../../data/format";
+import { dayAndTime, enDash } from "../../data/format";
 import { drawsStrip, entryContext, scoreText } from "../../data/profiles/charts";
 import { atLeast, careerColumns, gameLogColumns, gameLogValue, profileShort, statWord, tableColumnIndices, type AboutFact, type WidthClass } from "../../data/profiles/display";
 import { hometownHref, hometownLeague } from "../../data/profiles/hometowns";
@@ -96,7 +97,7 @@ function GameLogTable({ log, sport, position, league, width, all, onAll }: {
         ))}
       </div>
       {rows.map((e) => (
-        <GameLogRow key={e.eventID} entry={e} columns={columns} league={league} />
+        <GameLogRow key={e.eventID} entry={e} columns={columns} league={league} width={width} />
       ))}
       {!all && log.entries.length > 5 ? <MoreButton onClick={onAll}>{`All Games (${log.entries.length})`}</MoreButton> : null}
     </div>
@@ -105,7 +106,7 @@ function GameLogTable({ log, sport, position, league, width, all, onAll }: {
 
 const WORD: Readonly<Record<string, string>> = { W: "won", L: "lost", D: "drew", T: "tied" };
 
-function GameLogRow({ entry: e, columns, league }: { readonly entry: GameLogEntry; readonly columns: ReturnType<typeof gameLogColumns>; readonly league: string | null }) {
+function GameLogRow({ entry: e, columns, league, width }: { readonly entry: GameLogEntry; readonly columns: ReturnType<typeof gameLogColumns>; readonly league: string | null; readonly width: WidthClass }) {
   const score = scoreText(e);
   // "Oct 25, at Seattle, lost 3 to 20, 287 yards, 2 touchdowns".
   const spoken = [
@@ -122,6 +123,8 @@ function GameLogRow({ entry: e, columns, league }: { readonly entry: GameLogEntr
   // The opponent's page from the row's context menu (PlayerSections.swift: GoToTeamItem).
   const href = gameHref(e.eventID, league);
   const goTo = useGoToTeam(e.opponent, href);
+  // bo3.gg sends CS2 teams no code: beside the columns a phone has room for the short name the brackets use ("NIP").
+  const opponent = e.opponent ? (e.opponent.abbreviation ?? (atLeast(width, "large") ? e.opponent.name : abbreviate(e.opponent.name))) : "";
   return (
     <>
       {/* The menu sits beside the row, not in it: its clicks mustn't reach the row's link. */}
@@ -132,7 +135,7 @@ function GameLogRow({ entry: e, columns, league }: { readonly entry: GameLogEntr
           {e.opponent ? (
             <>
               <TeamCrest team={e.opponent} size={14} />
-              <span className={`${styles.logOpponent} ${linkNameClass}`}>{`${e.home ? "vs" : "at"} ${e.opponent.abbreviation ?? e.opponent.name}`}</span>
+              <span className={`${styles.logOpponent} ${linkNameClass}`}>{`${e.home ? "vs" : "at"} ${opponent}`}</span>
             </>
           ) : null}
           <span className={styles.spacer} />
@@ -144,7 +147,7 @@ function GameLogRow({ entry: e, columns, league }: { readonly entry: GameLogEntr
           ) : null}
           {columns.map((c) => (
             <span key={c.key} className={styles.cell} style={{ width: `calc(${c.width} * var(--pt))` }}>
-              {gameLogValue(e.stats, c.key)}
+              {enDash(gameLogValue(e.stats, c.key))}
             </span>
           ))}
         </span>
@@ -183,11 +186,11 @@ export function StatTableView({ table, keys, width, titleWidth = 104 }: { readon
             .join(", ")}`}
         >
           <span className={styles.statTitle} style={{ minWidth: `calc(${titleWidth} * var(--pt))` }} aria-hidden="true">
-            {row.title}
+            {enDash(row.title)}
           </span>
           {indices.map((i) => (
             <span key={i} className={styles.statCell} aria-hidden="true">
-              {row.values[i] || "–"}
+              {enDash(row.values[i] || "–")}
             </span>
           ))}
         </div>

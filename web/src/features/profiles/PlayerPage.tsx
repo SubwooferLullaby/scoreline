@@ -15,6 +15,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
+import { enDash } from "../../data/format";
 import { EmptyState, ErrorState, GlassCard, IconButton, Skeleton } from "../../design/components";
 import { competitors, type ScoreEvent } from "../../data/models";
 import { aboutFacts, atLeast, COMPETITION_COLUMNS, dockDetail, dockStat, factsLine, seasonColumns, shortMonth, type WidthClass } from "../../data/profiles/display";
@@ -313,7 +314,7 @@ function seasonCaption(player: PlayerView): string | null {
   if (!caption) return null;
   // ESPN's "2026-27 Premier League Stats": a caption, not a title.
   const text = caption.endsWith(" Stats") ? `${caption.slice(0, -5)}stats` : caption;
-  return `${text.slice(0, 1).toUpperCase()}${text.slice(1)}.`;
+  return enDash(`${text.slice(0, 1).toUpperCase()}${text.slice(1)}.`);
 }
 
 function rankSuffix(sport: PlayerView["sport"], college: boolean): string | null {
