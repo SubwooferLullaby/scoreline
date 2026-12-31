@@ -1,4 +1,4 @@
-import { bindings, defineConfig, exports } from "cf/config";
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 import * as entrypoint from "./worker/index.ts" with { type: "cf-worker" };
 
 // Scoreline for the web: the React app as static assets, plus a Worker that
@@ -36,11 +36,17 @@ export default defineConfig({
 			// Namespace IDs are the account's own numbers for these two limiters.
 			API_LIMITER: bindings.rateLimit({ namespace: "7301", simple: { limit: 600, period: 60 } }),
 			AUTH_LIMITER: bindings.rateLimit({ namespace: "7302", simple: { limit: 30, period: 60 } }),
+			// Push alerts (worker/push): the public half of this server's VAPID keys. Its private half is the secret
+			// VAPID_PRIVATE_KEY (`node scripts/vapid-keys.mjs` makes both). Empty, or no secret: push is off, and the
+			// app keeps to alerts from an open tab.
+			VAPID_PUBLIC_KEY: bindings.text(""),
 			// Who sees /admin: comma-separated emails and user IDs, set as secrets
 			// at deploy time (never in the repo). worker/analytics.ts `isAdmin`.
 			ADMIN_EMAILS: bindings.secret(),
 			ADMIN_USER_IDS: bindings.secret(),
 		},
+		// Push alerts: which scoreboards are due, what changed, whom to tell. One small read when nothing is.
+		triggers: [triggers.scheduled({ schedule: "* * * * *" })],
 		assets: {
 			// Every app route (/game/123, /settings…) gets index.html; React Router takes it from there.
 			notFoundHandling: "single-page-application",

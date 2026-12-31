@@ -3,7 +3,7 @@
 declare module "node:sqlite" {
   interface StatementSync {
     all(...params: unknown[]): Record<string, unknown>[];
-    run(...params: unknown[]): unknown;
+    run(...params: unknown[]): { changes: number | bigint };
   }
   export class DatabaseSync {
     constructor(path: string);

@@ -11,3 +11,10 @@ BETTER_AUTH_SECRET=replace-with-the-output-of-openssl-rand-base64-32
 # signs in as "e2e-admin" and reads /admin as it.
 ADMIN_EMAILS=
 ADMIN_USER_IDS=e2e-admin
+
+# Optional: push alerts (worker/push). Without these, development uses a fixed
+# pair of its own; production has push off until both keys are set
+# (scripts/vapid-keys.mjs).
+# VAPID_PRIVATE_KEY=
+# The push end-to-end test's stand-in for the sports feeds (test/e2e/push.spec.ts).
+# PUSH_UPSTREAM=http://localhost:5298

@@ -8,6 +8,10 @@
 interface Env {
   readonly GOOGLE_CLIENT_ID?: string;
   readonly GOOGLE_CLIENT_SECRET?: string;
+  /** Push alerts (worker/push): off until it's set, so it isn't declared either. Its public half is `VAPID_PUBLIC_KEY`. */
+  readonly VAPID_PRIVATE_KEY?: string;
+  /** Development only (test/e2e/push.spec.ts): recorded scoreboards for the push cron, in place of the sports feeds. */
+  readonly PUSH_UPSTREAM?: string;
 }
 
 interface ImportMetaEnv {
