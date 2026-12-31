@@ -99,6 +99,7 @@ web/
     fixtures/              small trimmed JSON (recorded, plus *.synthetic.json live states); profiles/ for the team and player pages, odds/ for live odds, youtube/ for World Climbing's pages (trimmed HTML)
   scripts/record-fixtures.mjs   (and record-profile-fixtures.mjs, run as `pnpm fixtures profiles`; record-youtube-fixtures.mjs, `pnpm fixtures youtube`)
   scripts/make-icons.mjs        the app icons, from ../Support/make-icon.swift's algorithm (`node scripts/make-icons.mjs`)
+  scripts/make-landing.mjs      the landing's screenshots, public/landing/*.webp, from a running server (`SCORELINE_URL=… node scripts/make-landing.mjs`); run it before make-og
   scripts/make-og.mjs           the link card, public/og.png (`node scripts/make-og.mjs`, Playwright's Chromium)
   scripts/stats.mjs             `pnpm stats`: the owner's numbers from the deployed D1, as text (see Analytics)
 ```
@@ -786,7 +787,7 @@ What the Mac's menu bar item, Notifier and panel do, a browser does through the 
 
 - [x] Sections in the user's order, My Teams first, live-first option, failed-league inline error, footnotes (quiet leagues, follow hint)
 - [x] Rows: crest (dark variant), AP rank, name, possession ball, follow star, records from medium width (RecordFit), score, dimmed loser, "–" for a played final without a score
-- [x] Context line (caption, or live: the situation for football, baseball and the NBA); status column (live clock, countdown inside 3h, Delayed, Starting soon, Time TBA, day and time, final word), aligned per section
+- [x] Context line (caption, or live: the situation for football, baseball and the NBA); status column (live clock, countdown inside 3h, Delayed, Starting soon, Time TBA, day and time, final word), one width in every section, so the scores share a column down the whole list; every section holds its place while the leagues answer (`features/scores/held.ts`)
 - [x] Score-change flash and scorer dot; live dots that hold still when stale; empty, loading and error states; "Updated…" footer
 - [x] Collapse and expand with a preview (crests, "N more", live count or next start); crests travel; stagger
 - [x] Width classes (ListLayout, Responsive): records at medium with the 230pt team block, the detail lane at large and xlarge, the two-up grid at 680pt with the arrow keys around it and the stagger by visual row, a fade across the split, the 12pt hysteresis (`data/listLayout.ts`). Only a list wider than today's sidebar or phone column reaches the lane and the grid

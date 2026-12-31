@@ -21,7 +21,13 @@
 			// page never flashes light. "system" leaves it to prefers-color-scheme.
 			try {
 				var s = JSON.parse(localStorage.getItem("scoreline.settings.v1") || "{}");
-				if (s.theme === "light" || s.theme === "dark") document.documentElement.dataset.theme = s.theme;
+				if (s.theme === "light" || s.theme === "dark") {
+					document.documentElement.dataset.theme = s.theme;
+					// The browser's own bars too, whatever the system's scheme (state/theme.ts keeps them in step after).
+					var bars = document.querySelectorAll('meta[name="theme-color"]');
+					var color = bars[s.theme === "dark" ? 1 : 0].content;
+					bars[0].content = bars[1].content = color;
+				}
 			} catch (e) {}
 			// Just after a deploy, an edge can answer the new page before its scripts
 			// (a 404, then a 200): load once more rather than stay blank. main.tsx

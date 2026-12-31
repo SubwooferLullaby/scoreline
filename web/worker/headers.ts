@@ -25,7 +25,7 @@
 import { SOCKETS, UPSTREAMS } from "../shared/upstreams";
 
 /** index.html's inline theme script (before first paint), by its sha256. */
-const THEME_SCRIPT_HASH = "'sha256-NYVAcn/+gD3dgPTudjLkIbvYw98sH2rcpSRlvfL+Onk='";
+const THEME_SCRIPT_HASH = "'sha256-GWqaGTANiVM2sAGaTsoIzgloIJMcSeLClvPk66xuKjU='";
 
 export const CSP = [
   "default-src 'self'",
