@@ -171,6 +171,7 @@ test.describe("390 college hero names", () => {
   });
 
   test("a long ranked name is centered under its crest, its star beside the crest", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" }); // it measures the page at rest, not on its way in
     const errors = watchErrors(page);
     await page.route("**/api/site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=401856732**", (route) => route.fulfill({ json: summary }));
     await page.goto("/game/espn-401856732?league=college-football");
