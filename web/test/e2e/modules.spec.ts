@@ -96,3 +96,66 @@ test("dragging a header moves its module within its column, and the order is sav
   expect(order.indexOf("leaders")).toBeLessThan(order.indexOf("box"));
   expect((await stored(page)).foldedModules ?? []).toEqual([]);
 });
+
+test("moving a module never plays the page's entrance again", async ({ page }) => {
+  await page.goto(NBA);
+  await expect(header(page, "flow")).toBeVisible({ timeout: 30_000 });
+  // The entrance: its last module starts at 180ms and takes 250.
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const w = window as unknown as { entered: string[] };
+    w.entered = [];
+    document.addEventListener("animationstart", (e) => {
+      if (e.animationName.includes("stack-in")) w.entered.push((e.target as Element).querySelector("[data-section]")?.getAttribute("data-section") ?? "?");
+    });
+  });
+  const entered = () => page.evaluate(() => (window as unknown as { entered: string[] }).entered);
+  const flowFirst = () => page.locator("[data-section]").evaluateAll((els) => {
+    const order = els.map((el) => el.getAttribute("data-section"));
+    return order.indexOf("flow") < order.indexOf("timeline");
+  });
+  expect(await flowFirst()).toBe(false);
+  await header(page, "flow").focus();
+  await page.keyboard.press("Alt+ArrowUp");
+  await expect.poll(flowFirst).toBe(true);
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect.poll(flowFirst).toBe(false);
+  await page.waitForTimeout(500);
+  expect(await entered()).toEqual([]);
+});
+
+test("a menu asked for again as it closes stays open, where it was asked for", async ({ page }) => {
+  await page.goto(NBA);
+  await expect(header(page, "flow")).toBeVisible({ timeout: 30_000 });
+  await header(page, "flow").scrollIntoViewIfNeeded();
+  const box = (await header(page, "flow").boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.click(box.x + 10, y, { button: "right" });
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  // Beside the menu, still on the header's row.
+  const first = (await menu.boundingBox())!;
+  await page.mouse.click(first.x + first.width + 40, y, { button: "right" });
+  await page.waitForTimeout(300);
+  await expect(menu).toBeVisible();
+  expect((await menu.boundingBox())!.x).toBeGreaterThan(first.x + first.width);
+  // It has the keys where it is now.
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+});
+
+test("a menu's button opens it again while it closes", async ({ page }) => {
+  await page.goto("/schedule?demo");
+  const button = page.getByRole("button", { name: "More", exact: true });
+  await expect(button).toBeVisible({ timeout: 30_000 });
+  const box = (await button.boundingBox())!;
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  const menu = page.getByRole("menu");
+  await page.mouse.click(...at);
+  await expect(menu).toBeVisible();
+  // Closed, and asked for again within its 120ms exit.
+  await page.mouse.click(...at);
+  await page.mouse.click(...at);
+  await page.waitForTimeout(300);
+  await expect(menu).toBeVisible();
+});

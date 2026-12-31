@@ -37,8 +37,11 @@ export function ContextMenu({ label, at, entries, onClose, returnFocus }: Contex
   const id = useId();
   const surface = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ style: CSSProperties; origin: string }>({ style: { left: at.x, top: at.y, visibility: "hidden" }, origin: "top-left" });
-  const { closing, close } = useClosing(onClose);
+  const { closing, close, reset } = useClosing(onClose);
   const first = at.instant ? enabledFrom(flatten(entries), 0, 1) : -1;
+
+  // Asked for again elsewhere while this one leaves: it stays, at the new point.
+  useLayoutEffect(() => reset(), [at, reset]);
 
   // Down and right of the point; flipped at the window's edges, growing from the corner nearest the point.
   useLayoutEffect(() => {
@@ -53,11 +56,11 @@ export function ContextMenu({ label, at, entries, onClose, returnFocus }: Contex
     setPlace({ style: { left, top }, origin });
   }, [at]);
 
-  // Take the keys once it's placed (a hidden element can't take focus).
+  // Take the keys once it's placed (a hidden element can't take focus), and again wherever it's asked for next.
   const placed = place.style.visibility !== "hidden";
   useLayoutEffect(() => {
     if (placed) surface.current?.focus({ preventScroll: true });
-  }, [placed]);
+  }, [placed, at]);
 
   useEffect(() => {
     const dismiss = () => close(false);
