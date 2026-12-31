@@ -1,12 +1,12 @@
-/* The shot chart (CourtView): the court fills the width up to 280pt tall, then centres with its scrubber and footer. */
+/* The shot chart (CourtView): the well, the scrubber and the footer fill the section; the court centers in its well past 280pt tall. */
 .court {
   width: 100%;
-  margin: 0 auto;
 }
 
 .plot {
   position: relative;
   width: 100%;
+  margin-inline: auto;
 }
 
 .layer {
@@ -150,9 +150,12 @@
   padding-top: calc(8 * var(--pt));
 }
 
+/* Its glyph, not its wash, sits on the section's edge. */
 .playButton {
+  position: relative;
   flex: none;
   display: grid;
+  margin-left: calc(-7 * var(--pt));
   place-items: center;
   width: calc(22 * var(--pt));
   height: calc(22 * var(--pt));
@@ -183,7 +186,8 @@
   min-width: 0;
   height: calc(22 * var(--pt));
   cursor: pointer;
-  touch-action: none;
+  /* A swipe up or down still scrolls the page. */
+  touch-action: pan-y;
   border-radius: calc(4 * var(--pt));
 }
 
@@ -266,7 +270,7 @@
 
 .scrubScore {
   flex: none;
-  min-width: calc(80 * var(--pt));
+  min-width: calc(72 * var(--pt));
   text-align: right;
   font-size: var(--text-caption);
   font-weight: 600;
@@ -362,6 +366,7 @@
 }
 
 .clear {
+  position: relative;
   display: grid;
   place-items: center;
   width: calc(12 * var(--pt));
@@ -421,6 +426,25 @@
   }
   .lineBrief {
     display: inline;
+  }
+}
+
+/* Touch: 44px to hit, the same to look at. */
+@media (pointer: coarse) {
+  .playButton::after,
+  .track::after,
+  .clear::after {
+    content: "";
+    position: absolute;
+  }
+  .playButton::after {
+    inset: calc(-9 * var(--pt)) calc(-4 * var(--pt)) calc(-9 * var(--pt)) calc(-9 * var(--pt));
+  }
+  .track::after {
+    inset: calc(-9 * var(--pt)) 0;
+  }
+  .clear::after {
+    inset: calc(-13 * var(--pt));
   }
 }
 
