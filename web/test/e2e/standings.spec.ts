@@ -105,3 +105,15 @@ test("league leaders: from the league's page to a player, a list opening in plac
   await points.getByRole("link", { name: /Luka Doncic/ }).click();
   await expect(page).toHaveURL(/\/player\/nba-3945274/);
 });
+
+test("the NFL's standings: divisions, then the race with its line; a team opens its page", async ({ page }) => {
+  const recorded = JSON.parse(readFileSync(new URL("../fixtures/standings-records.json", import.meta.url), "utf8")) as Record<string, unknown>;
+  await page.route("**/sports/football/nfl/standings**", (route) => route.fulfill({ json: recorded.nfl }));
+  await page.goto("/standings/nfl");
+  await expect(page.locator("main h2")).toHaveText(["AFC East", "AFC North", "AFC South", "AFC West", "NFC East", "NFC North", "NFC South", "NFC West"]);
+  await page.getByText("Playoff Race").click();
+  await expect(page.locator("main h2")).toHaveText(["AFC", "NFC"]);
+  await expect(page.locator("main").getByText("Outside the playoffs")).toHaveCount(2);
+  await page.locator("main").getByRole("link", { name: /^1st, Bills, 13 and 2, Clinched Division/ }).click();
+  await expect(page).toHaveURL(/\/team\/espn-football-2/);
+});

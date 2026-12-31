@@ -3,13 +3,28 @@
   margin: 0 calc(-6 * var(--pt));
 }
 
+.divisions {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--pt));
+  margin: 0 calc(-6 * var(--pt));
+}
+
+.division {
+  padding: 0 calc(6 * var(--pt)) calc(2 * var(--pt));
+  font-size: var(--text-dense);
+  font-weight: 600;
+}
+
 /* Very large text on a phone: the table keeps its columns and scrolls sideways, never the page. */
 @container section (max-width: 17rem) {
-  .table {
+  .table,
+  .divisions {
     overflow-x: auto;
   }
 
-  .table > * {
+  .table > *,
+  .divisions > * {
     min-width: max-content;
   }
 }

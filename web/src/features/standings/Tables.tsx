@@ -17,6 +17,8 @@ import { Icon, LiveDot, OutlineCrest, TeamLogo, outlineReveal } from "../../desi
 import { enDash } from "../../data/format";
 import { spring } from "../../design/motion";
 import {
+  atLeast,
+  clinchKey,
   COLLEGE_KEY,
   COLUMN_HELP,
   COLUMN_TITLE,
@@ -27,19 +29,22 @@ import {
   leaderKind,
   leaderRecords,
   nbaZone,
+  recordText,
   showsZones,
   spokenConferenceRow,
   spokenNBARow,
+  spokenRecordRow,
   spokenTableRow,
   tableColumns,
   zoneBoundary,
   type LiveStandingsRow,
-  type NBALiveRow,
+  type RecordRow,
   type StandingsRow,
   type TableColumn,
   type TableGroup,
   type WidthClass,
 } from "../../data/standings";
+import type { Sport } from "../../data/models";
 import { teamRef } from "../../data/profiles/models";
 import { TeamLink } from "../profiles/ProfileLinks";
 import styles from "./Tables.module.css";
@@ -228,7 +233,7 @@ const SoccerRow = memo(function SoccerRow({ r, columns, zones, mine, order }: { 
  * against the official seeding. Hairlines mark the play-in (7–10) and the
  * lottery (11–15).
  */
-export const NBAStandingsTable = memo(function NBAStandingsTable({ rows, highlight }: { rows: readonly NBALiveRow[]; highlight: ReadonlySet<string> }) {
+export const NBAStandingsTable = memo(function NBAStandingsTable({ rows, highlight }: { rows: readonly RecordRow[]; highlight: ReadonlySet<string> }) {
   const grouped = new Set(rows.map((r) => r.row.group).filter(Boolean)).size > 1;
   const order = rows.map((r) => r.id).join(",");
   return (
@@ -269,7 +274,7 @@ export const NBAStandingsTable = memo(function NBAStandingsTable({ rows, highlig
   );
 });
 
-const NBARow = memo(function NBARow({ r, mine, order }: { r: NBALiveRow; mine: boolean; order: string }) {
+const NBARow = memo(function NBARow({ r, mine, order }: { r: RecordRow; mine: boolean; order: string }) {
   const word = useContext(HighlightWord);
   return (
     <TableRow id={r.id} label={spokenNBARow(r) + (mine ? `, ${word(r.id)}` : "")} mine={mine} order={order}>
@@ -293,6 +298,103 @@ const NBARow = memo(function NBARow({ r, mine, order }: { r: NBALiveRow; mine: b
     </TableRow>
   );
 });
+
+// MARK: - Records (the NFL, MLB, the WNBA)
+
+/** What a wider table adds: the streak, then home and away with the league's own split, then points or runs. */
+function recordColumns(width: WidthClass, sport: Sport): readonly { readonly key: string; readonly title: string; readonly help: string; readonly wide: number }[] {
+  const split = sport === "football" ? { key: "vs. Div.", title: "Div", help: "Record in the division", wide: 40 } : { key: "Last Ten Games", title: "L10", help: "Last ten games", wide: 32 };
+  return [
+    ...(atLeast(width, "large") ? [{ key: "Home", title: "Home", help: "Home record", wide: 40 }, { key: "Road", title: "Away", help: "Away record", wide: 40 }] : []),
+    ...(atLeast(width, "medium") ? [split] : []),
+    ...(atLeast(width, "xlarge") ? [{ key: "pointDifferential", title: "Diff", help: sport === "baseball" ? "Runs scored less runs allowed" : "Points scored less points allowed", wide: 36 }] : []),
+    ...(atLeast(width, "medium") ? [{ key: "streak", title: "Strk", help: "Current streak", wide: 30 }] : []),
+  ];
+}
+
+/**
+ * A division (or conference) by record, re-ranked live, with the letter a
+ * team has clinched with. `cut` draws the line under the last playoff place
+ * (the race, by seed: no games behind, which a conference doesn't keep).
+ */
+export const RecordTable = memo(function RecordTable({ rows, highlight, width, sport, cut = null }: { rows: readonly RecordRow[]; highlight: ReadonlySet<string>; width: WidthClass; sport: Sport; cut?: number | null }) {
+  const word = useContext(HighlightWord);
+  const columns = recordColumns(width, sport);
+  const order = rows.map((r) => r.id).join(",");
+  const record = sport === "football" ? 46 : 42;
+  return (
+    <div className={styles.table}>
+      <div className={styles.head} aria-hidden="true">
+        <span className={styles.rankHead} style={pt(26)} title={cut ? "Seed" : "Place"}>
+          #
+        </span>
+        <span className={styles.teamHead}>Team</span>
+        <span className={styles.num} style={pt(record)} title={sport === "football" ? "Wins, losses and ties" : "Wins and losses"}>
+          W–L
+        </span>
+        <span className={styles.num} style={pt(36)} title="Win percentage">
+          PCT
+        </span>
+        {cut ? null : (
+          <span className={styles.num} style={pt(28)} title="Games behind the leader">
+            GB
+          </span>
+        )}
+        {columns.map((c) => (
+          <span key={c.key} className={styles.num} style={pt(c.wide)} title={c.help}>
+            {c.title}
+          </span>
+        ))}
+      </div>
+      {rows.map((r, index) => {
+        const mine = highlight.has(r.id);
+        const { clincher, clinched } = r.row.details;
+        return (
+          <Fragment key={r.id}>
+            {cut === index ? <ZoneLine label="Outside the playoffs" /> : null}
+            <TableRow id={r.id} label={[spokenRecordRow(r), clinched, mine ? word(r.id) : null].filter(Boolean).join(", ")} mine={mine} order={order}>
+              <span className={styles.rank} style={pt(26)}>
+                <span className={styles.place}>{r.liveRank}</span>
+                <Movement value={r.movement} against="the official order" />
+              </span>
+              <TeamLogo url={r.row.logo} size={15} />
+              <Name name={r.row.name} mine={mine} />
+              {clincher ? (
+                <span className={styles.clinch} title={clinched}>
+                  {clincher}
+                </span>
+              ) : null}
+              {r.liveScore ? <LiveScore score={r.liveScore} /> : null}
+              <span className={styles.spacer} />
+              <span className={styles.points} style={pt(record)}>
+                {recordText(r)}
+              </span>
+              <span className={styles.cell} style={pt(36)}>
+                {r.percentText}
+              </span>
+              {cut ? null : (
+                <span className={styles.cell} style={pt(28)}>
+                  {r.gamesBehind}
+                </span>
+              )}
+              {columns.map((c) => (
+                <span key={c.key} className={styles.cell} style={pt(c.wide)}>
+                  {enDash(r.row.details[c.key] ?? "–")}
+                </span>
+              ))}
+            </TableRow>
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+});
+
+/** What the letters beside the names mean. */
+export function ClinchKey({ rows }: { rows: readonly StandingsRow[] }) {
+  const key = clinchKey(rows);
+  return key.length === 0 ? null : <p className={styles.clinchKey}>{key.map((k) => `${k.letter}: ${k.meaning}`).join(" · ")}</p>;
+}
 
 // MARK: - College (ConferenceTable)
 
@@ -456,8 +558,8 @@ export function LeaderLine({ group, row, rank, linking = false, reveal }: { grou
  * the source's order. Without room for two (`split` false), one column of
  * the same titled tables.
  */
-export function GroupColumns<R>({ groups, titles = true, split = true, render }: { groups: readonly TableGroup<R>[]; titles?: boolean; split?: boolean; render: (group: TableGroup<R>) => ReactNode }) {
-  const columns = split ? groupColumns(groups.map((g) => g.rows.length)) : [groups.map((_, i) => i)];
+export function GroupColumns<R>({ groups, titles = true, split = true, side, render }: { groups: readonly TableGroup<R>[]; titles?: boolean; split?: boolean; /** Which column a group belongs in (the AFC left, the NFC right); without it they balance. */ side?: (group: TableGroup<R>) => 0 | 1; render: (group: TableGroup<R>) => ReactNode }) {
+  const columns = split && side ? [0, 1].map((c) => groups.flatMap((g, i) => (side(g) === c ? [i] : []))) : split ? groupColumns(groups.map((g) => g.rows.length)) : [groups.map((_, i) => i)];
   return (
     <div className={styles.columns} data-split={split}>
       {columns.map((indices, c) => (

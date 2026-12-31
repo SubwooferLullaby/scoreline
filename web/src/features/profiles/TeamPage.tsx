@@ -271,7 +271,7 @@ function renderSection(s: Section, width: WidthClass, team: TeamProfile, tint: s
     }
     case "standings":
       return (
-        <DetailSection title={sport === "soccer" ? "Table" : ref.id.startsWith("espn-ncaaf-") ? "Conference" : "Standings"} caption="Official table from ESPN. New results can take a few minutes.">
+        <DetailSection title={sport === "soccer" ? "Table" : ref.id.startsWith("espn-ncaaf-") ? "Conference" : ((sport !== "basketball" && layers.table?.find((r) => r.id === ref.id)?.group) || "Standings")} caption="Official table from ESPN. New results can take a few minutes.">
           <TeamTable rows={layers.table!} teamID={ref.id} sport={sport} width={width} />
         </DetailSection>
       );
