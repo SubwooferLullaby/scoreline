@@ -164,7 +164,9 @@
   justify-content: center;
 }
 
+/* The round and its dates share a baseline. */
 .periodTrigger {
+  align-items: baseline;
   justify-content: center;
   gap: calc(5 * var(--pt));
   max-width: 100%;
@@ -213,6 +215,7 @@
 
 .periodChevron {
   flex: none;
+  align-self: center;
   color: var(--label-tertiary);
 }
 
