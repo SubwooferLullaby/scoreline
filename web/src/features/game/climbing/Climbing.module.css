@@ -850,7 +850,7 @@
 
 .rankNumber {
   flex: none;
-  width: calc(18 * var(--pt));
+  width: calc(14 * var(--pt));
   text-align: right;
   font-size: var(--text-status);
   font-weight: 600;

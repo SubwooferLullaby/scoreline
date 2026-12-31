@@ -71,8 +71,9 @@ export const LeadAscent = memo(function LeadAscent({ route, upNext, yours, round
   const store = useLinkedStore();
   const final = isFinalRound(roundName);
 
-  // One step taller from large: labels spread out, fewer need leader lines.
-  const height = width + 20 >= 460 ? 300 : 250;
+  // One step taller from large: labels spread out, fewer need leader lines. A final's eight climbers need
+  // less wall than a semi's field, and the round decides it, so the wall never grows as climbers finish.
+  const height = width + 20 >= 460 ? (final ? 260 : 300) : final ? 200 : 250;
   const usable = height - ASCENT.topInset - ASCENT.bottomInset;
   const scale = plotScale(route);
   const y = (h: number) => ASCENT.topInset + (1 - Math.min(Math.max(h, 0), scale) / scale) * usable;
