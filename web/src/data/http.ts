@@ -29,14 +29,32 @@ export function refused(response: Response, url: string): HTTPError {
 
 let leaving = false;
 
+/** When this tab last left for the landing (session storage), and how soon after it coming straight back means a mistake. */
+const LEFT_KEY = "scoreline-left-at";
+const BOUNCE_MS = 60_000;
+
+/** Left moments ago and sent straight back: the gate has the session `/api` just denied, and leaving again would only go round. */
+function bounced(): boolean {
+  try {
+    const last = Number(sessionStorage.getItem(LEFT_KEY) ?? 0);
+    if (Date.now() - last < BOUNCE_MS) return true;
+    sessionStorage.setItem(LEFT_KEY, String(Date.now()));
+  } catch {
+    // No session storage: as if for the first time.
+  }
+  return false;
+}
+
 /**
  * The Worker's proxy answers 401 once the session is gone (signed out in
  * another tab, expired, the account deleted): back to the landing, which
  * returns here after signing in (shared/routes.ts `signInURL`). Only for the
- * app's own `/api`, never a direct upstream's answer.
+ * app's own `/api`, never a direct upstream's answer, and once a minute at
+ * most: a page that can't load its scores beats one that never stops loading.
  */
 export function noteUnauthorized(response: Response, href: string): void {
   if (response.status !== 401 || !href.startsWith("/") || leaving || typeof location === "undefined") return;
+  if (bounced()) return;
   leaving = true;
   location.assign(signInURL(location.pathname + location.search));
 }
