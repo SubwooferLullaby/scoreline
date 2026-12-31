@@ -27,7 +27,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
-  animation: tag-in 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  animation: tag-in 0.2s var(--ease-out);
 }
 
 .tag[data-type="fallback"] {

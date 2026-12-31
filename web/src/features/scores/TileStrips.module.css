@@ -162,7 +162,7 @@
 @keyframes end-zone {
   0% {
     opacity: 0;
-    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    animation-timing-function: var(--ease-out);
   }
   5% {
     opacity: 1;
@@ -184,7 +184,7 @@
   width: 0;
   height: 0;
   pointer-events: none;
-  animation: sweep-left var(--dur-standard) cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: sweep-left var(--dur-standard) var(--ease-out) both;
 }
 
 .sweep[data-to="right"] {
@@ -250,7 +250,7 @@
   box-shadow: inset 0 0 0 1.5px currentColor;
   transform: translate(-50%, -50%) scale(0.6);
   pointer-events: none;
-  animation: ping 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: ping 600ms var(--ease-out) both;
 }
 
 @keyframes ping {
@@ -275,7 +275,7 @@
 
 /* A new goal or card arrives like a badge: from 92%, fading in (Motion.quick). */
 .at[data-arriving] {
-  animation: mark-in var(--dur-quick) cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: mark-in var(--dur-quick) var(--ease-out) both;
 }
 
 @keyframes mark-in {
@@ -286,6 +286,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .at,
+  .leadBar {
+    transition: none;
+  }
+
   .sweep,
   .sweep[data-to="right"] {
     animation: none;
