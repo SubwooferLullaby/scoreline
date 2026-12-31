@@ -16,7 +16,7 @@
  *   alert. Two runs at once, or one retried, tell it once.
  */
 import type { PushMessage } from "../../shared/push";
-import { compactDay, dayKeyIn } from "../../src/data/days";
+import { EASTERN, compactDay, dayKeyIn } from "../../src/data/days";
 import type { Fetcher } from "../../src/data/fetcher";
 import { gameHref } from "../../src/data/gameHref";
 import { leagueResolving } from "../../src/data/leagues";
@@ -25,7 +25,6 @@ import { alertFor } from "../../src/data/notifier";
 import { fetchCounterStrike } from "../../src/data/providers/counterStrike";
 import { parseBoards, scoreboardURLs } from "../../src/data/providers/espn";
 import { parseTeamSchedule, scoreboardURL, teamScheduleURL, teamSource } from "../../src/data/providers/schedule";
-import { EASTERN } from "../../src/data/results";
 import { sortDate } from "../../src/data/schedule";
 import { espnTeamID } from "../../src/data/teams";
 
