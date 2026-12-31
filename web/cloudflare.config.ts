@@ -42,7 +42,7 @@ export default defineConfig({
 			// Push alerts (worker/push): the public half of this server's VAPID keys. Its private half is the secret
 			// VAPID_PRIVATE_KEY (`node scripts/vapid-keys.mjs` makes both). Empty, or no secret: push is off, and the
 			// app keeps to alerts from an open tab.
-			VAPID_PUBLIC_KEY: bindings.text(""),
+			VAPID_PUBLIC_KEY: bindings.text("BAjZNuiVSJwIKR-crK2E8vWSVL2chQG8eG6o-XpzCmUmqot9RWLMtbUJy6ORPFfEwzw8DPKpihGJFJ-LhsrVT7g"),
 			// Who sees /admin: comma-separated emails and user IDs, set as secrets
 			// at deploy time (never in the repo). worker/analytics.ts `isAdmin`.
 			ADMIN_EMAILS: bindings.secret(),
