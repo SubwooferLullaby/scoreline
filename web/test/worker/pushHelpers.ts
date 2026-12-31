@@ -37,7 +37,7 @@ export async function fakeBrowser(endpoint: string): Promise<FakeBrowser> {
       const sender = body.slice(21, 21 + length);
       if (body.length > size) throw new Error("More than one record");
       const peer = await crypto.subtle.importKey("raw", sender as BufferSource, { name: "ECDH", namedCurve: "P-256" }, false, []);
-      const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: peer } as unknown as SubtleCryptoDeriveKeyAlgorithm, pair.privateKey, 256));
+      const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: peer } as unknown as Parameters<SubtleCrypto["deriveBits"]>[0], pair.privateKey, 256));
       const one = Uint8Array.of(1);
       const ikm = await hmac(await hmac(auth, shared), join(bytes("WebPush: info\0"), raw, sender, one));
       const prk = await hmac(salt, ikm);

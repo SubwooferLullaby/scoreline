@@ -2,7 +2,8 @@
  * Web notifications for followed teams (Notifier.swift, the delivery half;
  * the words are data/notifier.ts). Posted while a Scoreline tab is open, even
  * in the background: the shell keeps polling a hidden tab while alerts are on
- * (state/scores.ts, `poll: "auto"`).
+ * (state/scores.ts, `poll: "auto"`). Where pushes bring them instead
+ * (state/push.ts), only a game's own page posts here.
  *
  * - Permission is asked only from Settings → Notifications (a click), never
  *   on load. `useNotificationPermission` follows it, including changes made
@@ -22,7 +23,8 @@ export type NotificationPermissionState = "unsupported" | "default" | "granted" 
 
 const supported = () => typeof window !== "undefined" && "Notification" in window;
 
-function notificationPermission(): NotificationPermissionState {
+/** The browser's permission now. */
+export function notificationPermission(): NotificationPermissionState {
   return supported() ? (Notification.permission as NotificationPermissionState) : "unsupported";
 }
 
@@ -42,7 +44,8 @@ function watch() {
     .catch(() => {});
 }
 
-function subscribe(listener: () => void) {
+/** Told when the permission may have changed, and on every return to the tab. */
+export function subscribePermission(listener: () => void) {
   watch();
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -50,7 +53,19 @@ function subscribe(listener: () => void) {
 
 /** The browser's permission, kept current. */
 export function useNotificationPermission(): NotificationPermissionState {
-  return useSyncExternalStore(subscribe, notificationPermission, () => "default");
+  return useSyncExternalStore(subscribePermission, notificationPermission, () => "default");
+}
+
+/**
+ * The device to add Scoreline to the Home Screen of before it can show alerts
+ * at all: an iPhone or iPad's browser has no notifications for a page in a
+ * tab. Null anywhere else, and once it's open from there.
+ */
+export function homeScreenFirst(): "iPhone" | "iPad" | null {
+  if (typeof navigator === "undefined" || supported()) return null;
+  if (/iPhone|iPod/.test(navigator.userAgent)) return "iPhone";
+  // An iPad says it's a Mac; no Mac has a touchscreen.
+  return /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iPad" : null;
 }
 
 /** Asks the browser (call from a click). Resolves with the answer. */
@@ -114,6 +129,9 @@ export async function postAlert(alert: Alert, { path, open }: PostOptions): Prom
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
     if (registration?.active) {
+      // A push said it while this page was out of view: it's there already.
+      const there = await registration.getNotifications({ tag: alert.tag });
+      if (there.some((n) => n.title === alert.title && n.body === alert.body)) return;
       await registration.showNotification(alert.title, options);
       return;
     }

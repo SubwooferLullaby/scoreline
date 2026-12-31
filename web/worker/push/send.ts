@@ -11,10 +11,10 @@ import { prepare, type Vapid } from "./webpush";
 
 /**
  * Browsers per invocation. Workers Free allows 50 requests out and 10 ms of
- * CPU for each invocation; a message costs one request and about 0.2 ms of
- * encryption (ARCHITECTURE.md § Push).
+ * CPU for each invocation; a message costs one request and about 0.12 ms of
+ * encryption (measured in workerd; ARCHITECTURE.md § Push).
  */
-export const PAGE = 40;
+export const PAGE = 25;
 /** Requests waiting for an answer at once: the platform's limit is six. */
 const AT_ONCE = 6;
 /** An alert that hasn't gone out by now is old news. */

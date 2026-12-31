@@ -67,7 +67,7 @@ export async function encrypt(plaintext: Uint8Array, to: Recipient, fixed?: { se
   const salt = fixed?.salt ?? crypto.getRandomValues(new Uint8Array(16));
   const senderPublic = new Uint8Array((await crypto.subtle.exportKey("raw", sender.publicKey)) as ArrayBuffer);
   // The runtime's types call the peer's key `$public`; the runtime itself takes the standard name.
-  const agreement = { name: "ECDH", public: recipient.publicKey } as unknown as SubtleCryptoDeriveKeyAlgorithm;
+  const agreement = { name: "ECDH", public: recipient.publicKey } as unknown as Parameters<SubtleCrypto["deriveBits"]>[0];
   const shared = new Uint8Array(await crypto.subtle.deriveBits(agreement, sender.privateKey, 256));
   const ikm = await hkdf(shared, recipient.auth, concat(utf8("WebPush: info\0"), recipient.raw, senderPublic), 32);
   const [cek, nonce] = await Promise.all([hkdf(ikm, salt, utf8("Content-Encoding: aes128gcm\0"), 16), hkdf(ikm, salt, utf8("Content-Encoding: nonce\0"), 12)]);

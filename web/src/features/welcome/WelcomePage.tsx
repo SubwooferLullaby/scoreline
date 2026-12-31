@@ -27,7 +27,8 @@ import type { FollowedTeam, League, Sport } from "../../data/models";
 import { SPORTS, SPORT_NAME } from "../../data/models";
 import type { TeamOption } from "../../data/providers/teams";
 import { track } from "../../state/analytics";
-import { requestNotificationPermission, useNotificationPermission } from "../../state/notifications";
+import { homeScreenFirst, requestNotificationPermission, useNotificationPermission } from "../../state/notifications";
+import { usePush } from "../../state/push";
 import { settings, useSettings, type CelebrationLevel, type Theme } from "../../state/settings";
 import { loadTeams, useSportsDirectory } from "../../state/sportsDirectory";
 import { useColorScheme } from "../../state/theme";
@@ -601,10 +602,21 @@ function AlertsStep() {
     // Asked here, on the switch's click: the gesture a permission prompt needs.
     if (on) void requestNotificationPermission();
   };
-  const blocked = notify && permission === "denied";
+  const pushed = usePush();
+  const homeScreen = homeScreenFirst();
+  const about =
+    notify && permission === "denied"
+      ? "Your browser blocks Scoreline's notifications. Allow them in its site settings."
+      : homeScreen
+        ? `On ${homeScreen}, add Scoreline to your Home Screen first: tap Share, then Add to Home Screen.`
+        : permission === "unsupported"
+          ? "This browser can't show notifications."
+          : pushed && notify
+            ? "A notification when a team you follow scores, even when Scoreline is closed."
+            : "A notification when a team you follow scores.";
   return (
     <div className={styles.options}>
-      <Option title="Score alerts" text={blocked ? "Your browser blocks Scoreline's notifications. Allow them in its site settings." : permission === "unsupported" ? "This browser can't show notifications." : "A notification when a team you follow scores."}>
+      <Option title="Score alerts" text={about}>
         <Toggle checked={notify && permission !== "unsupported"} onChange={setNotify} label="Score alerts" disabled={permission === "unsupported"} />
       </Option>
       <Option title="Scoring banners" text="A broadcast banner across the game when someone scores.">

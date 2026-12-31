@@ -32,7 +32,7 @@ const UNSEEN = 60 * DAY;
 /** An upstream's answer through the app's own cached proxy. */
 function upstream(env: Env, ctx: ExecutionContext): Fetcher {
   return async (url) => {
-    const replay = import.meta.env.DEV ? env.PUSH_UPSTREAM : undefined;
+    const replay = import.meta.env.DEV ? import.meta.env.VITE_PUSH_UPSTREAM : undefined;
     if (replay) return (await fetch(`${replay}${proxyPath(url)}`)).json();
     const request = new Request(new URL(proxyPath(url), (env.SITE_URL ?? "").trim() || "https://scoreline.fyi"), { headers: { Accept: "application/json" } });
     const response = ctx.exports?.Proxy ? await ctx.exports.Proxy.fetch(request) : await proxy(request, new URL(request.url), ctx);

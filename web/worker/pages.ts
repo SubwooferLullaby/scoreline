@@ -4,14 +4,16 @@
  *
  * - the app's index.html (React takes the route from there);
  * - the landing, privacy, terms and 404 pages: static HTML built by Vite
- *   from `pages/` (vite.config.ts), no React and no app bundle. Two things
+ *   from `pages/` (vite.config.ts), no React and no app bundle. Three things
  *   are filled in per request: the Google button is cut when Google isn't
- *   configured (between `<!-- google -->` and `<!-- /google -->`), and the
+ *   configured (between `<!-- google -->` and `<!-- /google -->`), what the
+ *   landing says of alerts follows whether push is on (`push`, `no push`), and the
  *   canonical and card URLs name the site's origin (`SITE_URL`) when it
  *   isn't the default host they're written with.
  */
 import { authMethods, siteOrigin } from "./auth";
 import { htmlResponse } from "./headers";
+import { pushSigner } from "./push/subscriptions";
 
 /** The origin the pages' canonical, Open Graph and Twitter URLs are written with. */
 export const DEFAULT_ORIGIN = "https://scoreline.fyi";
@@ -27,9 +29,12 @@ const FILES: Readonly<Record<StaticPage, string>> = {
 
 const GOOGLE = /<!--\s*google\s*-->[\s\S]*?<!--\s*\/google\s*-->/g;
 
-/** The per-request edits: no Google button without Google; the site's own origin in absolute URLs. */
-export function personalize(html: string, { google, origin }: { google: boolean; origin: string }): string {
-  let out = google ? html : html.replace(GOOGLE, "");
+const PUSH = /<!--\s*push\s*-->[\s\S]*?<!--\s*\/push\s*-->/g;
+const NO_PUSH = /<!--\s*no push\s*-->[\s\S]*?<!--\s*\/no push\s*-->/g;
+
+/** The per-request edits: no Google button without Google; alerts as they are, with push or without; the site's own origin in absolute URLs. */
+export function personalize(html: string, { google, push, origin }: { google: boolean; push: boolean; origin: string }): string {
+  let out = (google ? html : html.replace(GOOGLE, "")).replace(push ? NO_PUSH : PUSH, "");
   if (origin !== DEFAULT_ORIGIN) out = out.split(DEFAULT_ORIGIN).join(origin);
   return out;
 }
@@ -45,7 +50,7 @@ export async function staticPage(env: Env, request: Request, page: StaticPage, d
     console.log(JSON.stringify({ event: "page_missing", page, status: asset.status }));
     return htmlResponse("<!doctype html><title>Scoreline</title><p>Scoreline is unavailable right now.</p>", { status: 503, kind: "not-found", dev });
   }
-  const html = personalize(await asset.text(), { google: authMethods(env).google, origin: siteOrigin(request, env) });
+  const html = personalize(await asset.text(), { google: authMethods(env).google, push: (await pushSigner(env, dev)) != null, origin: siteOrigin(request, env) });
   const status = page === "not-found" ? 404 : 200;
   return htmlResponse(request.method === "HEAD" ? null : html, { status, kind: page === "landing" ? "landing" : page === "not-found" ? "not-found" : "page", dev, headers: extra });
 }
