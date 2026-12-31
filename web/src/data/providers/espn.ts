@@ -92,7 +92,8 @@ export function makeEvent(e: JSONValue, sport: Sport, path: string, now: number)
   const completed = bool(at(statusType, "completed"));
   const statusName = str(at(statusType, "name"));
   // A time not set yet comes as midnight Eastern, the evening before in the west: only its Eastern day is real.
-  const timeTBA = state === "scheduled" && bool(at(competition, "timeValid")) === false;
+  // A game's summary leaves `timeValid` out: its status still says "TBD" (the NFL's last week and its playoffs).
+  const timeTBA = state === "scheduled" && !(bool(at(competition, "timeValid")) ?? str(at(statusType, "shortDetail")) !== "TBD");
   const start = timeTBA ? endOfDay(dayKeyIn(date, EASTERN)) : date;
   // One spelling, on every surface: ESPN's "HT" is the app's "Half-time" (the broadcast's word for the break too).
   const shortDetail = str(at(statusType, "shortDetail")) === "HT" ? "Half-time" : str(at(statusType, "shortDetail"));

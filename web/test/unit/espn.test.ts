@@ -71,6 +71,9 @@ describe("ESPN events", () => {
     expect(startWords(e, NOW)).toBe("Feb 19, time TBA");
     expect(startWords(e, new Date(2027, 1, 19, 9).getTime())).toBe("Today, time TBA");
     expect(tabTitle(e)).toMatch(/ · TBA$/);
+    // A summary has no `timeValid`, only the status.
+    delete (raw.competitions[0] as { timeValid?: boolean }).timeValid;
+    expect(makeEvent(raw as never, "baseball", "baseball/mlb", NOW)?.timeTBA).toBe(true);
     raw.competitions[0]!.timeValid = true;
     expect(makeEvent(raw as never, "baseball", "baseball/mlb", NOW)).toMatchObject({ start: Date.parse("2027-02-19T05:00Z") });
   });
