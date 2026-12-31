@@ -111,10 +111,6 @@
 
 /* Large text: a row's push buttons drop under its words instead of crushing them. */
 @container form (width < 15rem) {
-  .choiceControl [role="radio"] {
-    padding-inline: calc(2 * var(--pt));
-  }
-
   .row:has(> button:not([role="switch"])) {
     flex-wrap: wrap;
     justify-content: flex-end;
