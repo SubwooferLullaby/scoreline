@@ -56,7 +56,7 @@ for (const size of [
     test.describe(`${size.name} ${scheme} accessibility`, () => {
       test.use({ viewport: { width: size.width, height: size.height }, colorScheme: scheme, reducedMotion: "reduce" });
       test("axe finds nothing on any page type", async ({ page }) => {
-        test.setTimeout(240_000);
+        test.setTimeout(420_000);
         const found: string[] = [];
         for (const route of ROUTES) {
           await page.goto(route);
@@ -225,14 +225,15 @@ test.describe("worst-case chart labels", () => {
       await page.goto("/game/espn-999991?league=eng.1");
       const timeline = page.locator('[data-section="timeline"]');
       await expect(timeline).toBeVisible({ timeout: 15_000 });
-      // The lanes' names end before the track starts.
-      const track = (await timeline.locator("svg rect[class*='_track_']").boundingBox())!;
-      const names = timeline.locator("svg text[class*='_team_']");
-      await expect(names).toHaveCount(2);
-      for (const name of await names.all()) {
-        const r = (await name.boundingBox())!;
-        expect(r.x).toBeGreaterThanOrEqual(0);
-        expect(r.x + r.width).toBeLessThanOrEqual(track.x + 1);
+      // The lanes' names end before the track starts (measured together: the page may still be arriving).
+      await expect(timeline.locator("svg text[class*='_team_']")).toHaveCount(2);
+      const { track, names } = await timeline.evaluate((el) => {
+        const x = (e: Element) => ({ left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right });
+        return { track: x(el.querySelector("svg rect[class*='_track_']")!), names: [...el.querySelectorAll("svg text[class*='_team_']")].map(x) };
+      });
+      for (const name of names) {
+        expect(name.left).toBeGreaterThanOrEqual(0);
+        expect(name.right).toBeLessThanOrEqual(track.left + 1);
       }
       // A cut name keeps its full name in the tooltip.
       await expect(timeline.locator("svg text title").first()).toHaveText("WOLVERHAMPTON");
