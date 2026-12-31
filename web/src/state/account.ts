@@ -5,13 +5,14 @@
  * (src/auth/passkeys.ts); deleting the account is the Worker's own
  * (`POST /api/me/delete`).
  *
- * Leaving (Sign Out, Delete Account) also drops this device's sync record
- * (state/settingsSync.ts) and the service worker's offline shell, so a
+ * Leaving (Sign Out, Delete Account) also ends this browser's push alerts
+ * (state/push.ts), drops this device's sync record (state/settingsSync.ts) and the service worker's offline shell, so a
  * signed-out visitor never gets the app from the cache (public/sw.js), then
  * goes to the landing. The device keeps its settings.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AuthError, createPasskey, passkeyAPI, signalUnknown } from "../auth/passkeys";
+import { leavePush } from "./push";
 import { forgetSync } from "./settingsSync";
 
 export interface AccountPasskey {
@@ -77,6 +78,8 @@ export function useAccountActions() {
       await refresh();
     },
     async signOut() {
+      // First: the server takes a browser off its list only for whoever is signed in.
+      await leavePush();
       await passkeyAPI.signOut();
       await leave();
     },
@@ -84,6 +87,7 @@ export function useAccountActions() {
       const response = await fetch("/api/me/delete", { method: "POST", credentials: "same-origin", headers: { Accept: "application/json" } });
       if (!response.ok) throw new AuthError(response.status === 429 ? "rate-limited" : "failed", String(response.status));
       for (const passkey of account.passkeys) signalUnknown(location.hostname, passkey.credentialID);
+      await leavePush();
       await leave();
     },
   };

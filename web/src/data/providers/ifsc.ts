@@ -12,7 +12,7 @@ import { CHANNEL_URL } from "../climbingBroadcast";
 import { dayKeyFromISO, dayRangeLabel, compareDays, startOfDay, type DayKey } from "../days";
 import { ordinal } from "../format";
 import { arr, at, bool, int, str, text, type JSONValue } from "../json";
-import { resolveURL, type Fetcher } from "../http";
+import { resolveURL, type Fetcher } from "../fetcher";
 import type { EventState, LiveSnapshot, ScoreEvent } from "../models";
 import { flagFromIOC, isoFromIOC } from "../teams";
 import { capitalized, climberShort, wallStateFrom } from "../wallState";

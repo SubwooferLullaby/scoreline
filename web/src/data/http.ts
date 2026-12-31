@@ -8,8 +8,9 @@
  */
 import { signInURL } from "../../shared/routes";
 import { clientRequest } from "../../shared/upstreams";
+import type { Fetcher } from "./fetcher";
 
-export type Fetcher = (upstreamURL: string, init?: { signal?: AbortSignal }) => Promise<unknown>;
+export { resolveURL, type Fetcher } from "./fetcher";
 
 /** A non-2xx answer from the proxy (an upstream error, or a path off the allowlist). */
 export class HTTPError extends Error {
@@ -95,8 +96,3 @@ export const getText: TextFetcher = async (upstreamURL, init) => {
   if (!response.ok) throw refused(response, upstreamURL);
   return response.text();
 };
-
-/** Resolves a path that may be relative ("/api/v1/events/1") against a base. */
-export function resolveURL(path: string, base: string): string {
-  return new URL(path, base).href;
-}

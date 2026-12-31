@@ -6,6 +6,41 @@
 		"lib": ["es2024"],
 		"types": []
 	},
-	// src/data: what the Worker shares with the app (the league catalog, for a shared game's card).
-	"include": ["worker", "shared", "test/worker", "cloudflare.config.ts", ".cloudflare/types", "src/data/leagues.ts", "src/data/models.ts", "src/data/matchColors.ts", "src/data/json.ts", "src/data/mlb/theaterTeams.ts", "src/data/teamColors.ts"]
+	// The app's own parsers and alert rules, which push alerts run on (worker/push): checked here
+	// too, so none of them can come to need a browser. A new import of theirs joins the list.
+	"include": [
+		"worker",
+		"shared",
+		"test/worker",
+		"cloudflare.config.ts",
+		".cloudflare/types",
+		"src/data/basketballWords.ts",
+		"src/data/broadcast/stoppage.ts",
+		"src/data/broadcasters.ts",
+		"src/data/climbingBroadcast.ts",
+		"src/data/climbingCalendar.ts",
+		"src/data/clock.ts",
+		"src/data/days.ts",
+		"src/data/fetcher.ts",
+		"src/data/following.ts",
+		"src/data/format.ts",
+		"src/data/gameHref.ts",
+		"src/data/json.ts",
+		"src/data/leagues.ts",
+		"src/data/matchColors.ts",
+		"src/data/mlb/theaterTeams.ts",
+		"src/data/models.ts",
+		"src/data/notifier.ts",
+		"src/data/providers/counterStrike.ts",
+		"src/data/providers/espn.ts",
+		"src/data/providers/ifsc.ts",
+		"src/data/providers/schedule.ts",
+		"src/data/results.ts",
+		"src/data/schedule.ts",
+		"src/data/scoreboard.ts",
+		"src/data/soccer.ts",
+		"src/data/teamColors.ts",
+		"src/data/teams.ts",
+		"src/data/wallState.ts"
+	]
 }

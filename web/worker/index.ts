@@ -14,6 +14,7 @@
  *   session, through the cached `Proxy` entrypoint.
  * - `/assets/*`: the hashed bundles, or a 404 (never index.html).
  * - Another host than `SITE_URL`'s: a 301 there (`elsewhere`).
+ * - Every minute, `scheduled` sends push alerts (worker/push).
  * - Pages: the gate (worker/gate.ts) picks the landing, the app's shell, a
  *   public page, a redirect to the landing or the plain 404 (worker/pages.ts).
  *   A landing served to a visitor is counted (`recordLandingView`).
@@ -30,6 +31,7 @@ import { problem } from "./headers";
 import { guardPasskeyRemoval, me } from "./me";
 import { appShell, staticPage } from "./pages";
 import { proxy } from "./proxy";
+import { runPush } from "./push";
 
 /** The Better Auth endpoints the landing and Settings → Account use; the rest of its API isn't exposed. */
 export const AUTH_ENDPOINTS: ReadonlySet<string> = new Set([
@@ -168,6 +170,9 @@ export function elsewhere(url: URL, env: Env): string | null {
   return `${site.origin}${url.pathname}${url.search}`;
 }
 
+/** Push alerts' looks and sends, each in its own invocation (worker/push). */
+export { Push } from "./push";
+
 /** Every request. `dev` is the build's (`import.meta.env.DEV`); tests pass their own. */
 export async function handle(request: Request, env: Env, ctx: ExecutionContext, dev: boolean): Promise<Response> {
   const url = new URL(request.url);
@@ -188,5 +193,10 @@ export default {
     // `pnpm dev`: the local D1 gets the migrations on first use (never in a production bundle).
     if (import.meta.env.DEV) await (await import("./devMigrations")).migrateLocal(env.DB);
     return handle(request, env, ctx, import.meta.env.DEV);
+  },
+  /** Every minute: push alerts (worker/push). */
+  async scheduled(controller, env, ctx): Promise<void> {
+    if (import.meta.env.DEV) await (await import("./devMigrations")).migrateLocal(env.DB);
+    await runPush(env, ctx, Date.now(), controller.scheduledTime);
   },
 } satisfies ExportedHandler<Env>;

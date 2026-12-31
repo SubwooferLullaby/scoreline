@@ -5,6 +5,7 @@
  *   GET  /api/me             who you are, your passkeys, which sign-in methods are on
  *   GET  /api/me/settings    the account's settings copy: { user, settings, updatedAt } (null before the first upload)
  *   PUT  /api/me/settings    { settings } → { updatedAt }; a JSON object of at most 64 KB
+ *   *    /api/me/push        push alerts for this browser (worker/push/subscriptions.ts)
  *   POST /api/me/delete      deletes the account and everything keyed to it, and signs out
  *
  * All need a real session (the end-to-end harness's stand-in gets 401), and
@@ -15,6 +16,7 @@
 import { getAuth, getSession, siteOrigin, withCookies, cookiesOnly, type SignedIn } from "./auth";
 import { jsonResponse, problem } from "./headers";
 import { authMethods } from "./auth";
+import { forgetStatements, push, PUSH_PATH, settingsChanged } from "./push/subscriptions";
 
 /** The settings store's largest accepted copy, in bytes of JSON. */
 export const SETTINGS_LIMIT = 64 * 1024;
@@ -50,6 +52,7 @@ export async function me(request: Request, env: Env, path: string): Promise<Resp
   if (path === "/api/me" && method === "GET") response = await profile(env, signedIn);
   else if (path === "/api/me/settings" && method === "GET") response = await readSettings(env, signedIn);
   else if (path === "/api/me/settings" && method === "PUT") response = await writeSettings(request, env, signedIn);
+  else if (path === PUSH_PATH) response = await push(request, env, signedIn);
   else if (path === "/api/me/delete" && method === "POST") return deleteAccount(request, env, signedIn);
   else response = problem(path === "/api/me" || path === "/api/me/settings" || path === "/api/me/delete" ? 405 : 404, "Not found.");
   return withCookies(response, signedIn.headers);
@@ -110,13 +113,15 @@ async function writeSettings(request: Request, env: Env, { user }: SignedIn): Pr
     .bind(user.id, parsed.json, updatedAt)
     .run();
   if (!result.meta.changes) return problem(401, "Sign in to use Scoreline.");
+  await settingsChanged(env, user.id, parsed.json);
   return jsonResponse({ updatedAt });
 }
 
-/** The account and everything keyed to it: analytics events (when that table exists), settings, passkeys, linked accounts, sessions. */
-function deletionStatements(env: Env, userID: string, withEvents: boolean): D1PreparedStatement[] {
+/** The account and everything keyed to it: analytics events and push alerts (when those tables exist), settings, passkeys, linked accounts, sessions. */
+function deletionStatements(env: Env, userID: string, tables: ReadonlySet<string>): D1PreparedStatement[] {
   return [
-    ...(withEvents ? [env.DB.prepare(`delete from "events" where "user_id" = ?`).bind(userID)] : []),
+    ...(tables.has("push_subscriptions") ? forgetStatements(env, userID) : []),
+    ...(tables.has("events") ? [env.DB.prepare(`delete from "events" where "user_id" = ?`).bind(userID)] : []),
     env.DB.prepare(`delete from "user_settings" where "user_id" = ?`).bind(userID),
     env.DB.prepare(`delete from "passkey" where "userId" = ?`).bind(userID),
     env.DB.prepare(`delete from "account" where "userId" = ?`).bind(userID),
@@ -134,8 +139,8 @@ async function deleteAccount(request: Request, env: Env, { user }: SignedIn): Pr
   } catch (error) {
     console.log(JSON.stringify({ event: "delete_sign_out_failed", error: String(error) }));
   }
-  const events = await env.DB.prepare(`select 1 from "sqlite_master" where "type" = 'table' and "name" = 'events'`).first();
-  await env.DB.batch(deletionStatements(env, user.id, events != null));
+  const tables = await env.DB.prepare(`select "name" from "sqlite_master" where "type" = 'table' and "name" in ('events', 'push_subscriptions')`).all<{ name: string }>();
+  await env.DB.batch(deletionStatements(env, user.id, new Set(tables.results.map((t) => t.name))));
   console.log(JSON.stringify({ event: "account_deleted" }));
   return withCookies(jsonResponse({ deleted: true }), cleared);
 }

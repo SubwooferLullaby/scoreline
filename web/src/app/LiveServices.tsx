@@ -10,7 +10,9 @@
  *   minutes. A pin lets go four hours after its game, once it's over.
  * - Alerts for followed teams (Notifier.swift): each poll is compared with
  *   the last; a start, a score and a final each post one alert per game.
- *   A click (here, or through the service worker) opens the game.
+ *   A click (here, or through the service worker) opens the game. Where
+ *   pushes bring this browser's alerts (state/push.ts), they do it all, and
+ *   the tab posts none of these.
  * - While a game's page broadcasts (BROADCAST.md §3; state/presented.ts),
  *   the tab shows that game as the page presents it, and its alerts come
  *   from the page's presented changes, not the scoreboard's: nothing in the
@@ -31,6 +33,7 @@ import { useNow } from "../state/clock";
 import { postAlert, useNotificationPermission } from "../state/notifications";
 import { pin, usePinnedID } from "../state/pin";
 import { getPresentedEvent, usePresentedEvent } from "../state/presented";
+import { usePush } from "../state/push";
 import { useScoreboard } from "../state/scores";
 import { useSettings } from "../state/settings";
 import { useStreamWatch } from "../state/streamWatch";
@@ -44,7 +47,8 @@ export default function LiveServices() {
   const scoreInTitle = useSettings((s) => s.scoreInTitle);
   const pinnedID = usePinnedID();
   const permission = useNotificationPermission();
-  const alerting = notify && permission === "granted" && followed.length > 0;
+  const pushed = usePush();
+  const alerting = notify && permission === "granted" && followed.length > 0 && !pushed;
   const background = pinnedID != null || alerting || (scoreInTitle && followed.length > 0);
   const scores = useScoreboard({ poll: "auto", background });
   const now = useNow(60_000);
@@ -105,12 +109,14 @@ export default function LiveServices() {
     setFaviconScore(null);
   }, []);
 
-  // A notification clicked while this tab was in the background (sw.js): open its game here.
+  // From the service worker (sw.js): a notification clicked while this tab was in the background, to open its
+  // game here; and a push for a game, asking whether its page is telling it now and will post its own.
   useEffect(() => {
     const sw = navigator.serviceWorker;
     if (!sw) return;
     const onMessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string; path?: string } | null;
+      const data = event.data as { type?: string; path?: string; tag?: string } | null;
+      if (data?.type === "telling") event.ports[0]?.postMessage(typeof data.tag === "string" && alertsFollowPage(data.tag, getPresentedEvent()));
       if (data?.type === "open" && typeof data.path === "string" && data.path.startsWith("/")) navigate(data.path);
     };
     sw.addEventListener("message", onMessage);

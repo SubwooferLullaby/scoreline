@@ -14,6 +14,8 @@
  *   Account drop it too (src/state/account.ts).
  * - /assets/ (hashed, immutable) and the icons: cache first, filled as they
  *   load. The shell's own assets are fetched on install.
+ * - A push (worker/push) is shown as an alert, unless the game's own page is
+ *   open, visible and telling it: that page posts its own, when it gets there.
  * - A clicked alert focuses an open Scoreline tab and asks it to open the
  *   game (it navigates in place), or opens a new window on the game.
  */
@@ -103,6 +105,61 @@ self.addEventListener("fetch", (event) => {
       })(),
     );
   }
+});
+
+/** Whether a page in view is telling this game (src/app/LiveServices.tsx answers). */
+async function beingTold(tag) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const answers = windows
+    .filter((c) => c.visibilityState === "visible")
+    .map(
+      (c) =>
+        new Promise((resolve) => {
+          const { port1, port2 } = new MessageChannel();
+          port1.onmessage = (event) => resolve(event.data === true);
+          setTimeout(() => resolve(false), 500);
+          c.postMessage({ type: "telling", tag }, [port2]);
+        }),
+    );
+  return (await Promise.all(answers)).includes(true);
+}
+
+// The message is shared/push.ts's PushMessage.
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      let message = null;
+      try {
+        message = event.data.json();
+      } catch {
+        // Not one of ours to read; a push still has to show something.
+      }
+      const { title = "Scoreline", body = "", tag = "scoreline", path = "/" } = message ?? {};
+      if (await beingTold(tag)) return;
+      // The page said it just before it went out of view: shown again (a push must show something), without a sound.
+      const there = await self.registration.getNotifications({ tag });
+      const renotify = !there.some((n) => n.title === title && n.body === body);
+      await self.registration.showNotification(title, { body, tag, renotify, silent: !renotify, icon: "/icon-192.png", data: { path } });
+    })(),
+  );
+});
+
+// The browser changed this subscription's address: tell the server, so alerts go on without a visit.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      const old = event.oldSubscription;
+      const next = event.newSubscription ?? (old && (await self.registration.pushManager.subscribe(old.options)));
+      if (!next) return;
+      const { endpoint, keys } = next.toJSON();
+      await fetch("/api/me/push", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint, keys, ...(old ? { replaces: old.endpoint } : {}) }),
+      });
+    })(),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

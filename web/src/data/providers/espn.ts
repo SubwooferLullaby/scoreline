@@ -9,7 +9,7 @@ import { broadcaster } from "../broadcasters";
 import { stoppage, stoppageWords } from "../broadcast/stoppage";
 import { enDash, periodLabel } from "../format";
 import { arr, at, bool, int, num, str, text, type JSONValue } from "../json";
-import type { Fetcher } from "../http";
+import type { Fetcher } from "../fetcher";
 import type {
   BaseState,
   Competitor,

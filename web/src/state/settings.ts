@@ -17,7 +17,7 @@
  * updates) have no web equivalent and aren't here.
  */
 import { useSyncExternalStore } from "react";
-import { editionID, sanitizeEditions, type EditionFollow } from "../data/following";
+import { editionID, sanitizeEditions, sanitizeFollowed, sanitizeMuted, type EditionFollow } from "../data/following";
 import { CATALOG, DEFAULT_LEAGUE_IDS, leagueWithID } from "../data/leagues";
 import type { FollowedTeam } from "../data/models";
 import type { ModuleLayout } from "../data/modules";
@@ -133,15 +133,7 @@ export function sanitize(raw: unknown): Settings {
   const s = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const known = new Set(CATALOG.map((l) => l.id));
   const leagues = isStringArray(s.enabledLeagues) ? [...new Set(s.enabledLeagues.filter((id) => known.has(id)))] : [...DEFAULTS.enabledLeagues];
-  const followed = Array.isArray(s.followed)
-    ? s.followed.flatMap((t): FollowedTeam[] => {
-        if (!t || typeof t !== "object") return [];
-        const { id, name, logo } = t as Record<string, unknown>;
-        // Teams from sports no longer offered (hockey) drop out, as on the Mac.
-        if (typeof id !== "string" || typeof name !== "string" || id.startsWith("espn-hockey-")) return [];
-        return [{ id, name, logo: typeof logo === "string" ? logo : null }];
-      })
-    : [];
+  const followed = sanitizeFollowed(s.followed);
   const teamFilters: Record<string, string[]> = {};
   if (s.teamFilters && typeof s.teamFilters === "object") {
     for (const [league, ids] of Object.entries(s.teamFilters as Record<string, unknown>)) {
@@ -155,7 +147,7 @@ export function sanitize(raw: unknown): Settings {
   return {
     schemaVersion: 2,
     editions: sanitizeEditions(s.editions),
-    mutedTeams: isStringArray(s.mutedTeams) ? [...new Set(s.mutedTeams)].filter(id => followed.some(t => t.id === id)) : [],
+    mutedTeams: sanitizeMuted(s.mutedTeams, followed),
     enabledLeagues: leagues,
     followed,
     teamFilters,
@@ -274,7 +266,8 @@ export function getSettings(): Settings {
   return current;
 }
 
-function subscribeSettings(listener: Listener): () => void {
+/** Every change, this tab's or another's (state/push.ts). */
+export function subscribeSettings(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

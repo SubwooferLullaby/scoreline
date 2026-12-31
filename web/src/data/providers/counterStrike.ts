@@ -6,7 +6,7 @@
  * never be one (the owner only follows S-tier).
  */
 import { arr, at, int, str, type JSONValue } from "../json";
-import type { Fetcher } from "../http";
+import type { Fetcher } from "../fetcher";
 import type { Competitor, EventState, ScoreEvent } from "../models";
 import { parseDate } from "./espn";
 

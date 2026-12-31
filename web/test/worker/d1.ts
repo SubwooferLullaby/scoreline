@@ -1,14 +1,13 @@
 /**
- * D1 in a test: the parts of `D1Database` the analytics use (prepare, bind,
+ * D1 in a test: the parts of `D1Database` the Worker uses (prepare, bind,
  * all, run, first, batch), over Node's in-memory SQLite, with the real
  * migrations applied. SQLite is what D1 runs, so the SQL is checked as
- * written. Better Auth's `user` table is created as its migration makes it
- * on SQLite (dates as ISO strings).
+ * written.
  */
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
-const USER_TABLE = `CREATE TABLE "user" ("id" text NOT NULL PRIMARY KEY, "name" text NOT NULL, "email" text NOT NULL UNIQUE, "emailVerified" integer NOT NULL, "image" text, "createdAt" date NOT NULL, "updatedAt" date NOT NULL)`;
+const migration = (name: string) => readFileSync(new URL(`../../migrations/${name}`, (import.meta as unknown as { url: string }).url), "utf8");
 
 class Statement {
   constructor(
@@ -26,7 +25,8 @@ class Statement {
     return { results: this.rows(), success: true, meta: {} };
   }
   async run() {
-    return this.all();
+    const { changes } = this.db.prepare(this.sql).run(...this.params);
+    return { results: [], success: true, meta: { changes: Number(changes) } };
   }
   async first() {
     return this.rows()[0] ?? null;
@@ -43,8 +43,7 @@ export interface TestD1 {
 
 export function testD1(): TestD1 {
   const sqlite = new DatabaseSync(":memory:");
-  sqlite.exec(USER_TABLE);
-  sqlite.exec(readFileSync(new URL("../../migrations/0100_analytics.sql", (import.meta as unknown as { url: string }).url), "utf8"));
+  for (const name of ["0001_accounts.sql", "0100_analytics.sql", "0200_push.sql"]) sqlite.exec(migration(name));
   const db = {
     prepare: (sql: string) => new Statement(sqlite, sql),
     // D1 runs a batch as one transaction.

@@ -6,5 +6,5 @@
 		"lib": ["es2024", "dom"],
 		"types": ["node"]
 	},
-	"include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "test/e2e", "scripts", "shared/stats.ts"]
+	"include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "test/e2e", "test/worker/pushHelpers.ts", "test/worker/pushReplay.ts", "worker/push/webpush.ts", "scripts", "shared/stats.ts"]
 }

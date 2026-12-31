@@ -1,4 +1,4 @@
-import { competitors, type ScoreEvent } from "./models";
+import { competitors, type FollowedTeam, type ScoreEvent } from "./models";
 import { teamSource } from "./providers/schedule";
 import type { ListPreferences } from "./scoreboard";
 
@@ -34,8 +34,34 @@ export function pollingIDs(prefs: ListPreferences): string[] {
   }
   return [...new Set(ids)];
 }
-export function alertsFor(event: ScoreEvent, prefs: ListPreferences & {notifyFollowed: boolean; mutedTeams: readonly string[]}): boolean {
-  return prefs.notifyFollowed && competitors(event).some(c => c.id != null && prefs.followed.some(t => t.id === c.id) && !prefs.mutedTeams.includes(c.id));
+/** Followed teams as stored, made safe: malformed entries drop out. */
+export function sanitizeFollowed(raw: unknown): FollowedTeam[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((t): FollowedTeam[] => {
+    if (!t || typeof t !== "object") return [];
+    const { id, name, logo } = t as Record<string, unknown>;
+    // Teams from sports no longer offered (hockey) drop out, as on the Mac.
+    if (typeof id !== "string" || typeof name !== "string" || id.startsWith("espn-hockey-")) return [];
+    return [{ id, name, logo: typeof logo === "string" ? logo : null }];
+  });
+}
+/** Muted teams as stored: only those followed. */
+export function sanitizeMuted(raw: unknown, followed: readonly FollowedTeam[]): string[] {
+  if (!Array.isArray(raw) || !raw.every((x) => typeof x === "string")) return [];
+  return [...new Set(raw as string[])].filter(id => followed.some(t => t.id === id));
+}
+type AlertPreferences = Pick<ListPreferences, "followed"> & {readonly notifyFollowed: boolean; readonly mutedTeams: readonly string[]};
+/**
+ * The teams whose games earn this person an alert: followed, not muted, with
+ * alerts on. The one rule, for the open tab (`alertsFor`) and for the Worker's
+ * pushes (worker/push/subscriptions.ts), which keeps this list per account.
+ */
+export function alertTeams(prefs: AlertPreferences): string[] {
+  return prefs.notifyFollowed ? prefs.followed.map(t => t.id).filter(id => !prefs.mutedTeams.includes(id)) : [];
+}
+export function alertsFor(event: ScoreEvent, prefs: AlertPreferences): boolean {
+  const teams = alertTeams(prefs);
+  return competitors(event).some(c => c.id != null && teams.includes(c.id));
 }
 export function inclusionReasons(event: ScoreEvent, prefs: ListPreferences): string[] {
   const reasons = prefs.followed.filter(t => competitors(event).some(c => c.id === t.id)).map(t => `Following ${t.name} · All competitions`);
