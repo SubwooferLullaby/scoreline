@@ -157,7 +157,12 @@ export function bridgePlan(idle: readonly BridgeFigure[], replay: readonly Bridg
 }
 
 /** A man (or a clip figure) as the match sees him. */
-type MatchFigure = Pick<BridgeFigure, "group" | "kind" | "athlete" | "at">;
+type MatchFigure = Pick<BridgeFigure, "group" | "kind" | "athlete" | "at"> & {
+  /** His build (his motion band): a man takes a place his legs were made for before any other's. */
+  readonly band?: string;
+  /** How far a man of the slower build would fall behind in this part (`ClipFigure.strain`). */
+  readonly strain?: number;
+};
 
 /**
  * Who becomes whom (TheaterBridge.match): the same man first (his athlete),
@@ -173,6 +178,10 @@ export function bridgeMatch(idle: readonly MatchFigure[], replay: readonly Match
     if (a.athlete != null && b.athlete != null && a.athlete === b.athlete) return -1;
     let c = Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y);
     if (a.kind !== b.kind) c += 1000;
+    // Out of his build costs more than any run; and the parts that most need theirs are given out first, so a
+    // lineman left over takes the one he can best keep up with (never a returner's, while there's another).
+    if (a.band !== b.band) c += 5000;
+    else if (a.strain != null) c += Math.max(2000 - 20 * a.strain, 0);
     if (a.athlete != null && b.athlete != null && a.athlete !== b.athlete) c += 500;
     return c;
   };

@@ -441,6 +441,17 @@ describe("retiming", () => {
     expect(peak(solved), `peak ${peak(solved)}`).toBeLessThanOrEqual(band.sprint * 1.02);
   });
 
+  it("a corner he doubles back at is a stand too: too late for one, he doesn't go out to it", () => {
+    // A corner in an idle (NFL 401873036): out 18 ft, then 73 ft back the other way, at 41 ft/s where 32 is his most.
+    const skill = MotionLimits.football.band("skill");
+    const solved = ClipPaths.solved([key(26.4, 63, 93, "depart"), key(28.56, 81, 93, "through"), key(31.76, 8, 101, "arrive")], skill, { lower: 0, upper: 60 });
+    const path = TheaterMotion.path(solved, skill);
+    let most = 0;
+    for (let t = 26; t < 33; t += 1 / 60) most = Math.max(most, length2(path.velocity(t)));
+    expect(most, `peak ${most}`).toBeLessThanOrEqual(skill.sprint * 1.02);
+    expect(solved[solved.length - 1]!.at).toEqual(v2(8, 101));
+  });
+
   it("two contacts too close: the ball wins", () => {
     const both = [key(1, 0, 0, "through", true), key(1.2, 60, 0, "through", true)];
     expect(ClipPaths.solved(both, band, { lower: 0, upper: 2 }).map((k) => k.at)).toEqual(both.map((k) => k.at));

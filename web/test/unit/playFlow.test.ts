@@ -68,6 +68,18 @@ describe("the bridge's plan", () => {
     ]);
   });
 
+  it("a man keeps to parts his legs were made for; the one left over takes the part he can best keep up with, however near the others", () => {
+    const men = [0, 1, 2].map((x) => ({ ...figure(0, "lt", x, 0), band: x < 2 ? "line" : "skill" }));
+    const parts = [
+      { ...figure(0, "wr", 0, 0), band: "skill", strain: 40 },
+      { ...figure(0, "lde", 60, 0), band: "line", strain: 0 },
+      { ...figure(0, "mlb", 30, 0), band: "skill", strain: 2 },
+    ];
+    const cast = bridgeMatch(men, parts);
+    expect(cast.get(0)).toBe(2);
+    expect([cast.get(1), cast.get(2)].sort()).toEqual([0, 1]);
+  });
+
   it("the bridge (0.5–0.7 s) runs inside the replay's own lead-in when it fits; only what doesn't fit is added in front", () => {
     const tight = bridgePlan(idleMen, replayMen, { room: 0.2, far: 40 });
     expect(roomy.mode).toBe("bridge");

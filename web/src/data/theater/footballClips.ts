@@ -82,8 +82,19 @@ export type GridClipKind = "replay" | "idle";
 const BALL_CONTACTS = new Set(["catchHigh", "catchChest", "throwBall", "handoff", "kick", "scoop"]);
 const CREDITED_CONTACTS = new Set(["tackle", "strip"]);
 
-/** His motion band: the officials and staff, the men in the trenches, everyone else. */
-const bandName = (team: string, role: string): string => (team === "official" || team === "staff" ? "official" : role === "line" || role === "front" ? "line" : "skill");
+/** His motion band: the officials and staff, the men in the trenches (nobody on a kickoff: its front nine are backers, tight ends and backs), everyone else. */
+const bandName = (team: string, role: string, kickoff: boolean): string => (team === "official" || team === "staff" ? "official" : !kickoff && (role === "line" || role === "front") ? "line" : "skill");
+
+/** How far a lineman would fall behind in this part: the way it covers past his sprint; the ball's men count as more than any run. */
+function strainOf(path: MotionPath | null, script: FootballScript, i: number): number {
+  if (script.credits.has(i) || script.players[i]!.actions.some((a) => BALL_CONTACTS.has(a.kind)) || script.legs.some((l) => l.hand.kind === "carry" && l.hand.player === i)) return Infinity;
+  if (!path) return 0;
+  const sprint = MotionLimits.football.band("line").sprint;
+  const step = 0.1;
+  let behind = 0;
+  for (let t = 0; t < script.duration; t += step) behind += Math.max(length2(path.velocity(t)) - sprint, 0) * step;
+  return behind;
+}
 
 /** One of today's football scripts as the engine places it: a snap's replay (or its try), or the field between snaps. */
 export class GridClip implements TheaterClip {
@@ -98,31 +109,36 @@ export class GridClip implements TheaterClip {
   /** The men who still can't make it, faded through (ClipFades). */
   readonly fades: ClipFades;
 
+  /** `cast`: the clip as written and the slower men playing some of its parts (`fitted`). */
   constructor(
     readonly script: FootballScript,
     readonly scene: FootballScene | null,
     readonly idle: FootballIdle | null,
     readonly offense: Side,
     readonly stoppage: FootballStoppage | null = null,
+    cast: { readonly written: GridClip; readonly builds: ReadonlyMap<number, string> } | null = null,
   ) {
+    const kickoff = scene?.kind.type === "kickoff" || idle?.phase.kind === "kickoff";
     this.kind = idle == null ? "replay" : "idle";
     this.right = GridWorld.right(script.facing ?? script.yaw);
-    this.figures = script.players.map((p, i) => {
+    const figures = cast?.written.figures ?? script.players.map((p, i) => {
       const group = p.team === "offense" ? (offense === "top" ? 0 : 1) : p.team === "defense" ? (offense === "top" ? 1 : 0) : 2;
       const credit = script.credits.get(i);
-      return { group, kind: p.key ?? p.role, athlete: credit ? (credit.id ?? credit.name ?? null) : null, band: bandName(p.team, p.role), height: 8.5 };
+      return { group, kind: p.key ?? p.role, athlete: credit ? (credit.id ?? credit.name ?? null) : null, band: bandName(p.team, p.role, kickoff), height: 8.5 };
     });
-    const bands: Band[] = script.players.map((p) => MotionLimits.football.band(bandName(p.team, p.role)));
+    const bands: Band[] = figures.map((f, i) => MotionLimits.football.band(cast?.builds.get(i) ?? f.band));
     // The script's clock is the clip's: each man solved on his own, the contacts he's credited with exactly where
     // they were. A tackle nobody credits him with is a place he was running to, no more.
     const loop = script.loop;
     const seams = loop ? [loop.start, loop.start + loop.period] : [];
     const paths = script.players.map((p, i) => {
+      if (cast && !cast.builds.has(i)) return cast.written.paths[i]!;
       const credited = script.credits.has(i);
       const contacts = p.actions.filter((a) => BALL_CONTACTS.has(a.kind) || (credited && CREDITED_CONTACTS.has(a.kind))).map((a) => a.at);
       return ClipPaths.resynthesized(p.moves, contacts, bands[i]!, { lower: 0, upper: Math.max(script.duration, 0) }, (t) => p.position(t), true, seams);
     });
     this.paths = paths;
+    this.figures = cast ? figures : figures.map((f, i) => ({ ...f, strain: f.band === "skill" ? strainOf(paths[i]!, script, i) : 0 }));
     this.length = idle == null ? script.duration : Infinity;
     // Whoever still can't make a replay's run fades through it (declared, counted).
     this.fades = idle != null ? ClipFades.none : ClipFades.make(paths.length, script.duration, bands, (i, t) => {
@@ -133,6 +149,10 @@ export class GridClip implements TheaterClip {
     this.decisive = idle == null ? GridClip.decisiveOf(script) : null;
     // A scorer drawn at a man's speed is over the line a second or so after his script: the ball's his until then, not on the try's spot.
     this.essential = idle == null ? Math.min(this.length, (this.decisive ?? 0) + (scene?.scoring === "touchdown" ? 2.7 : 1.2)) : 0;
+  }
+
+  fitted(builds: ReadonlyMap<number, string>): GridClip {
+    return new GridClip(this.script, this.scene, this.idle, this.offense, this.stoppage, { written: this, builds });
   }
 
   /** The ball dead: the score, else the hit or the catch that ends it, else the incompletion's landing. */

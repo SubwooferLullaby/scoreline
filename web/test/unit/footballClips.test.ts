@@ -6,9 +6,9 @@
  * synthetic arrivals) through the director, every frame measured by the
  * bench's continuity meter against the Mac's gates for football
  * (TheaterEngineTests.swift `theaterGates`: no hard cuts, teleportMax at its
- * ratchet 1.27, at most 0.5% of the time over the sprint, overspeed at its
- * ratchet +38%, at most 1% over the push limits, the rig's planted foot not
- * slipping).
+ * ratchet 1.0, at most 0.1% of the time over the sprint, overspeed at its
+ * ratchet +8%, at most 1% over the push limits, the rig's planted foot not
+ * slipping; the Mac's own are 1.27 and +38%).
  */
 import { describe, expect, it } from "vitest";
 import { at, type JSONValue } from "../../src/data/json";
@@ -153,11 +153,40 @@ describe("the director on the recording", () => {
 
   it("the gates: no hard cuts, nobody outruns his legs for long, the planted foot holds", () => {
     expect(r.hardCuts, [...r.hardCutReasons].join(", ") + r.jumpLog.join("\n")).toBe(0);
-    expect(r.teleportMax, "teleportMax holds its ratchet (1.27 on the Mac; gate 1.15)").toBeLessThanOrEqual(1.27);
-    expect(r.speedShare, "at most 0.5% of the time over the sprint").toBeLessThanOrEqual(0.005);
-    expect(r.maxOverspeed, "overspeed holds its ratchet (+38% on the Mac; gate +12%)").toBeLessThanOrEqual(0.38);
+    expect(r.teleportMax, "teleportMax holds its ratchet (1.27 on the Mac; gate 1.15)").toBeLessThanOrEqual(1.0);
+    expect(r.speedShare, "the time over the sprint holds its ratchet (0.1%; gate 0.5%)").toBeLessThanOrEqual(0.001);
+    expect(r.maxOverspeed, "overspeed holds its ratchet (+38% on the Mac; gate +12%)").toBeLessThanOrEqual(0.08);
     expect(r.accelShare, "at most 1% of the time over the push limits").toBeLessThanOrEqual(0.01);
     expect(r.rigSlipMax, "the rig's planted foot doesn't slip").toBeLessThanOrEqual(0.5);
+  });
+
+  it("a page opened mid-drive, on real linemen: they keep to their legs as the ball changes hands, in the parts that ask least of them", { timeout: 60_000 }, () => {
+    const cast = { linemen: 0, withBall: 0, wide: 0 };
+    const mid = runEngine(GridSport, facts, arrivals, from + 560, until, 74, MotionLimits.football, "mid-drive", null, {
+      ahead: AHEAD,
+      rereads: true,
+      frame: (_, chain, scratch) => {
+        const baked = chain.plans[scratch.plan];
+        if (!baked) return;
+        for (let i = 0; i < scratch.count; i++) {
+          const a = scratch.actors[i]!;
+          const placement = baked.plan.placements[a.placement];
+          const part = placement?.clip.figures[placement.figure(a.id)];
+          if (!part || baked.tracks[a.track]!.figure.band !== "line" || part.band !== "skill") continue;
+          cast.linemen += 1;
+          if (part.strain === Infinity) cast.withBall += 1;
+          if (part.kind === "wr") cast.wide += 1;
+        }
+      },
+    });
+    // Five linemen and a front of four: somebody's out of his place, or this checks nothing.
+    expect(cast.linemen).toBeGreaterThan(0);
+    expect(cast.withBall, "never the ball's man").toBe(0);
+    expect(cast.wide, "never a wideout").toBe(0);
+    expect(mid.report.hardCuts).toBe(0);
+    expect(mid.report.teleportMax).toBeLessThanOrEqual(1.0);
+    expect(mid.report.maxOverspeed).toBeLessThanOrEqual(0.08);
+    expect(mid.report.speedShare).toBeLessThanOrEqual(0.001);
   });
 
   it("decisive moments land on their anchors (p95 ≤ 0.05 s, max ≤ 0.25 s), catch-ups apart", () => {

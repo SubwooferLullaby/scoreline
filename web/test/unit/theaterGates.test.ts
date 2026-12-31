@@ -63,14 +63,14 @@ function engine(sport: string, recording: Recording, label: string): RunResult<T
 
 /**
  * Where the web doesn't yet meet the Mac's gate, the check is expected to fail (it flips the day it does). None
- * now. What's left over the gates: football's is a lineman (24 ft/s) the bridge casts in a skill man's role (32), so
- * he runs the role's run; baseball's is a runner who slides, whose path is the script's own, not re-made (ClipPaths).
+ * now. What's left over the gates is baseball's: a runner who slides, whose path is the script's own, not re-made
+ * (ClipPaths).
  */
 const KNOWN: Readonly<Record<string, readonly string[]>> = {};
 const check = (sport: string, gate: string) => (KNOWN[sport]?.includes(gate) ? it.fails : it);
 
 const CASES = [
-  { sport: "football", root: THEATER, dir: "football_nfl", event: "401873009-synthetic", teleport: 1.27, overspeed: 0.38 },
+  { sport: "football", root: THEATER, dir: "football_nfl", event: "401873009-synthetic", teleport: 1.0, overspeed: 0.08 },
   { sport: "basketball", root: THEATER, dir: "basketball_nba", event: "401909285", teleport: 1.0, overspeed: 0.08 },
   { sport: "soccer", root: FIXTURES, dir: "soccer_eng.1", event: "401879256", teleport: 0.95, overspeed: 0.01 },
   { sport: "baseball", root: THEATER, dir: "baseball_mlb", event: "ws3-synthetic", teleport: 1.36, overspeed: 0.36 },

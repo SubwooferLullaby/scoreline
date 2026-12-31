@@ -61,6 +61,8 @@ export interface ClipFigure {
   readonly band: string;
   /** The rig's height (field units). */
   readonly height: number;
+  /** How far (field units) a man of the slower build would fall behind in this part: the most demanding are cast first. */
+  readonly strain?: number;
 }
 
 /** The ball in a clip at an instant (world frame): in a figure's hands, or anywhere else. */
@@ -87,6 +89,12 @@ export interface TheaterClip {
   camera(t: number): Vec4;
   /** Whether anything moves at t (frame tiers). */
   moving(t: number): boolean;
+  /**
+   * This clip for the men who play it: `builds` names the motion band of each
+   * figure cast on a man slower than its part, whose path is made again for
+   * his legs (the ball's moments stand). Absent: a sport whose parts are all one build.
+   */
+  fitted?(builds: ReadonlyMap<number, string>): TheaterClip;
 }
 
 /** A figure's velocity in a clip, by central difference (`TheaterClip.velocity`). */
@@ -230,7 +238,9 @@ export interface SpliceMan {
  * travel begins, each man's path and when he's on the clip, and how much
  * later than asked the clip has to run.
  */
-export interface Meeting {
+export interface Meeting<Clip extends TheaterClip = TheaterClip> {
+  /** The clip as its cast plays it (`TheaterClip.fitted`). */
+  readonly clip: Clip;
   readonly cast: ActorID[];
   readonly start: PTime;
   readonly offset: PTime;
@@ -278,13 +288,13 @@ export const Splice = {
     world: (t: PTime) => SpliceMan[],
     known: ReadonlyMap<number, ActorID> | null = null,
     latest: number | null = null,
-  ): Meeting {
+  ): Meeting<Clip> {
     return finish(Splice.meetSteps(clip, offset0, earliest, limits, ids, world, known, latest));
   },
 
   /** The same meeting, yielding through a late play's search for where to join (a web addition: the planner's slices). */
   *meetSteps<Clip extends TheaterClip>(
-    clip: Clip,
+    written: Clip,
     offset0: PTime,
     earliest: PTime,
     limits: MotionLimits,
@@ -292,7 +302,8 @@ export const Splice = {
     world: (t: PTime) => SpliceMan[],
     known: ReadonlyMap<number, ActorID> | null = null,
     latest: number | null = null,
-  ): Generator<void, Meeting, void> {
+  ): Generator<void, Meeting<Clip>, void> {
+    let clip = written;
     // Who plays whom, from the world at the earliest splice.
     const men = world(earliest);
     const cast: (ActorID | null)[] = new Array<ActorID | null>(clip.figures.length).fill(null);
@@ -301,8 +312,8 @@ export const Splice = {
     } else {
       const at = Math.max(Math.max(offset0 + clip.still, earliest) - offset0, 0);
       const pairs = bridgeMatch(
-        men.map((m) => ({ group: m.figure.group, kind: m.figure.kind, athlete: m.figure.athlete, at: m.state.position })),
-        clip.figures.map((f, i) => ({ group: f.group, kind: f.kind, athlete: f.athlete, at: clip.position(i, at) })),
+        men.map((m) => ({ group: m.figure.group, kind: m.figure.kind, athlete: m.figure.athlete, band: m.figure.band, at: m.state.position })),
+        clip.figures.map((f, i) => ({ group: f.group, kind: f.kind, athlete: f.athlete, band: f.band, strain: f.strain, at: clip.position(i, at) })),
       );
       for (const [r, i] of pairs) cast[r] = men[i]!.state.id;
     }
@@ -314,6 +325,16 @@ export const Splice = {
       newcomers.push(id);
     }
     const castIDs = cast as ActorID[];
+    // A man slower than his part (a lineman where a receiver stood: eleven stay on as the ball changes hands) runs it at his own legs' pace.
+    if (clip.fitted) {
+      const builds = new Map<number, string>();
+      castIDs.forEach((id, i) => {
+        const man = men.find((m) => m.state.id === id);
+        const part = clip.figures[i]!.band;
+        if (man && man.figure.band !== part && limits.band(man.figure.band).sprint < limits.band(part).sprint) builds.set(i, man.figure.band);
+      });
+      if (builds.size > 0) clip = clip.fitted(builds) as Clip;
+    }
     const bandOf = (man: SpliceMan, easy: boolean): Band => {
       const b = limits.band(man.figure.band);
       if (easy) {
@@ -428,7 +449,7 @@ export const Splice = {
       travel.set(id, path);
       join.set(id, joinAt);
     });
-    return { cast: ids2, start, offset, entry, travel, join, leaving, slip, newcomers };
+    return { clip, cast: ids2, start, offset, entry, travel, join, leaving, slip, newcomers };
   },
 };
 
@@ -606,6 +627,7 @@ export const TheaterPlanner = {
         meeting = yield* Splice.meetSteps(clip, anchor - (clip.decisive ?? 0), earliest, limits, ids, men, null, lead(clip));
         yield;
       }
+      clip = meeting.clip;
       // The field between plays the splice cuts before it began never plays.
       const cut = meeting.start;
       draft.placements = draft.placements.filter((p) => !(p.play == null && p.start >= cut - 1e-9 && p.start > c));
@@ -717,7 +739,7 @@ export const TheaterPlanner = {
 
   append<Clip extends TheaterClip, Scene>(draft: Plan<Clip>, clip: Clip, t: PTime, limits: MotionLimits, sequencer: ClipSequencer<Clip, Scene>, ids: ActorIDs): void {
     const meeting = Splice.meet(clip, t, t, limits, ids, (at) => TheaterPlanner.men(draft, at));
-    const placement = new ClipPlacement(clip, meeting.offset, meeting.start, meeting.cast);
+    const placement = new ClipPlacement(meeting.clip, meeting.offset, meeting.start, meeting.cast);
     placement.travel = meeting.travel;
     placement.join = meeting.join;
     placement.leaving = meeting.leaving;
@@ -1012,10 +1034,12 @@ export const ClipPaths = {
         (!restA && !restB) ||
         ((1.875 * length) / Math.max(t1 - t0, 1e-6) <= band.sprint && (5.77 * length) / Math.max(t1 - t0, 1e-6) ** 2 <= Math.min(band.accel, band.decel));
       // His first strides out of a stand, and his last into one, are inside the run: the first corner may come too soon for them.
+      // (Doubling back at that corner, he's down to a stand there too.)
+      const back = (k: number) => dot2(sub2(keys[k]!.at, keys[k - 1]!.at), sub2(keys[k + 1]!.at, keys[k]!.at)) < 0;
       const strides =
         b - a < 2 ||
-        ((!restA || ClipPaths.least(along[1]!, true, false, band) <= keys[a + 1]!.t - t0 + 1e-6) &&
-          (!restB || ClipPaths.least(length - along[b - a - 1]!, false, true, band) <= t1 - keys[b - 1]!.t + 1e-6));
+        ((!restA || ClipPaths.least(along[1]!, true, back(a + 1), band) <= keys[a + 1]!.t - t0 + 1e-6) &&
+          (!restB || ClipPaths.least(length - along[b - a - 1]!, back(b - 1), true, band) <= t1 - keys[b - 1]!.t + 1e-6));
       if (!(length > 0.05) || (t1 - t0 >= need && fastest <= FULL * band.sprint && plain && strides)) {
         a = b;
         continue;
