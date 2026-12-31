@@ -176,7 +176,7 @@ export function useCounterStrikePage(game: GameContext): SportPage {
     heroSpoken: [onMap?.round != null ? `Round ${onMap.round}` : null, coStream ? `${coStream.name} is co-streaming` : null].filter(Boolean).join(". ") || null,
     dockDetail: onMap?.round != null ? (tier: AccessoryTier) => (tier >= Accessory.text ? <span className={styles.dockRound}>R{onMap.round}</span> : null) : undefined,
     chip,
-    heroBadge: coStream ? <CoStreamBadge name={coStream.name} url={coStream.url} avatar={coStream.avatar} /> : null,
+    heroBadge: showCoStream && live && coURL ? <CoStreamBadge coStream={coStream} /> : null,
     trophy,
   };
 }
