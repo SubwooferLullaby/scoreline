@@ -19,7 +19,9 @@
  */
 const SHELL = "scoreline-shell-v2";
 const ASSETS = "scoreline-assets-v1";
-const KEEP_ASSETS = 80;
+// More files than one build has (about 210): the shell's own are the oldest kept, so a smaller number
+// dropped them first, and the app then opened blank offline.
+const KEEP_ASSETS = 320;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -73,6 +75,8 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const response = await fetch(request);
+          // The site itself is failing or over a limit: the app opens from its shell and says it can't connect.
+          if (response.status >= 500 || response.status === 429) return (await caches.match("/")) ?? response;
           if (isAppShell(response)) {
             const cache = await caches.open(SHELL);
             await cache.put("/", response.clone());
