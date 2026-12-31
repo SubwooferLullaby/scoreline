@@ -236,15 +236,20 @@ function spokenStat(stat: Stat, value: string): string {
 
 /**
  * Team stats as split bars (Visualizations.swift `StatBars`): the leader's
- * side in full team color, the other side faded; a zero draws nothing. From
+ * side in full team color, the other side faded (neither for a count nobody
+ * wants to lead, as turnovers and fouls); a zero draws nothing. From
  * xlarge, two columns filled row by row in ESPN's order.
  */
+/** More of these is no lead. */
+const UNWANTED = /^(Turnovers|Penalties|Fouls|Yellow Cards|Red Cards)/;
+
 export const StatBars = memo(function StatBars({ stats, palette, spokenTop, spokenBottom }: { stats: readonly Stat[]; palette: TeamPalette; spokenTop: string; spokenBottom: string }) {
   return (
     <ul className={styles.stats}>
       {stats.map((stat) => {
-        const topLeads = stat.topShare > 0.5;
-        const bottomLeads = stat.topShare < 0.5;
+        const unwanted = UNWANTED.test(stat.label);
+        const topLeads = !unwanted && stat.topShare > 0.5;
+        const bottomLeads = !unwanted && stat.topShare < 0.5;
         const leader = topLeads ? spokenTop : bottomLeads ? spokenBottom : null;
         const zero = (v: string) => Number.parseFloat(v) === 0;
         return (
@@ -254,7 +259,7 @@ export const StatBars = memo(function StatBars({ stats, palette, spokenTop, spok
               <span className={styles.statLabel}>{stat.label}</span>
               <span data-leads={bottomLeads}>{enDash(stat.bottom)}</span>
             </span>
-            <SplitBar share={stat.topShare} palette={palette} topZero={zero(stat.top)} bottomZero={zero(stat.bottom)} />
+            <SplitBar share={stat.topShare} even={unwanted} palette={palette} topZero={zero(stat.top)} bottomZero={zero(stat.bottom)} />
           </li>
         );
       })}
@@ -263,8 +268,8 @@ export const StatBars = memo(function StatBars({ stats, palette, spokenTop, spok
 });
 
 /** Two bars meeting at the share, each a full-width capsule slid into place (a change glides on the compositor). */
-function SplitBar({ share, palette, topZero = false, bottomZero = false }: { share: number; palette: TeamPalette; topZero?: boolean; bottomZero?: boolean }) {
-  const tie = Math.abs(share - 0.5) < 0.001;
+function SplitBar({ share, even = false, palette, topZero = false, bottomZero = false }: { share: number; /** Neither side leads, whatever the share. */ even?: boolean; palette: TeamPalette; topZero?: boolean; bottomZero?: boolean }) {
+  const tie = even || Math.abs(share - 0.5) < 0.001;
   const gap = topZero || bottomZero ? 0 : 1;
   const opacity = (leads: boolean) => (tie ? 0.75 : leads ? 1 : 0.4);
   return (

@@ -11,14 +11,14 @@ import { useQuery } from "@tanstack/react-query";
 import { getJSON } from "../../data/http";
 import { leagueWithID } from "../../data/leagues";
 import { loadSoccerCompetition, type CompetitionStage } from "../../data/soccerCompetition";
-import { dayID, dayKeyOf, dayRangeLabel, type DayKey } from "../../data/days";
+import { compareDays, dayID, dayKeyOf, dayRangeLabel, type DayKey } from "../../data/days";
 import { itemEvent, type ScheduleItem } from "../../data/schedule";
 import { EmptyState, ErrorState, IconButton, StaleNote } from "../../design/components";
 import { loadState, retrying } from "../../state/retry";
 import { settings, useSettings } from "../../state/settings";
 import { NotFound } from "../../app/NotFound";
 import { useDocumentTitle } from "../../app/useDocumentTitle";
-import { AgendaSkeleton, DayHeader } from "../schedule/AgendaParts";
+import { AgendaSkeleton, DayHeader, MoreButton } from "../schedule/AgendaParts";
 import { PeriodPicker } from "../schedule/ScheduleNavigators";
 import { ScheduleRow, type RowDetail } from "../schedule/ScheduleRow";
 import rows from "../schedule/ScheduleRow.module.css";
@@ -111,7 +111,7 @@ export function SoccerCompetitionPage() {
                   onPrevious={() => step(-1)}
                   onNext={() => step(1)}
                 />
-                <StageMatches stage={stage} detail={ROW_DETAIL[layout.page]} />
+                <StageMatches key={stage.id} stage={stage} detail={ROW_DETAIL[layout.page]} />
               </section>
             ) : null}
           </>
@@ -149,8 +149,16 @@ function StageMatches({ stage, detail }: { stage: CompetitionStage; detail: RowD
     return [...byDay.values()];
   }, [stage]);
   const today = dayKeyOf(Date.now());
+  // A long round under way (the league phase runs September to January) opens on what's next, what's been a click above it.
+  const [whole, setWhole] = useState(false);
+  const next = days.findIndex(({ day }) => compareDays(day, today) >= 0);
+  const hidden = whole || next <= 0 ? 0 : next;
+  const played = days.slice(0, hidden).reduce((n, d) => n + d.items.length, 0);
   if (days.length === 0) return <EmptyState icon="trophy" title="Not Drawn Yet" message={`${stage.name} fixtures appear once the draw is made.`} />;
-  return days.map(({ day, items }) => (
+  return (
+    <>
+      {hidden > 0 ? <MoreButton onClick={() => setWhole(true)}>Show {played} Earlier {played === 1 ? "Match" : "Matches"}</MoreButton> : null}
+      {days.slice(hidden).map(({ day, items }) => (
     <div key={dayID(day)}>
       <DayHeader day={day} today={today} />
       <div className={rows.rows} data-detail={detail}>
@@ -159,7 +167,9 @@ function StageMatches({ stage, detail }: { stage: CompetitionStage; detail: RowD
         ))}
       </div>
     </div>
-  ));
+      ))}
+    </>
+  );
 }
 
 const ignore = () => {};

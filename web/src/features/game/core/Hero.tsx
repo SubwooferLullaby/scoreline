@@ -310,7 +310,8 @@ function TeamColumn({ event, side, c, size, columnRef, color, hasBall, inAir = f
             {trophy != null ? <Trophy bounces={trophy} /> : null}
           </span>
         ) : null}
-        {c.id ? (
+        {/* "TBD" is a team of its own at ESPN, with a negative ID: nobody to follow. */}
+        {c.id && !/--\d+$/.test(c.id) && c.name !== "TBD" ? (
           <button
             type="button"
             className={styles.follow}

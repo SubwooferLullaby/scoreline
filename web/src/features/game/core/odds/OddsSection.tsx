@@ -109,7 +109,9 @@ export function OddsSection({ game, feed, time, pointer, marks, palette, seen }:
   // The market's channel is open (before the game too): its lines are live.
   const streaming = snapshot.transport != null;
   const what = threeWay ? "a line per outcome" : "a line per team";
-  const caption = final ? `Polymarket's market through the game, ${what}.` : live ? `Polymarket's live market, ${what}.` : `Polymarket's market over the last day, ${what}.`;
+  // A soccer market settles on the 90 minutes: won in extra time, it still ends on the draw.
+  const extraTime = threeWay && basis.periods.some((p) => p.number > 2);
+  const caption = extraTime ? "Polymarket's market on the first 90 minutes, not extra time." : final ? `Polymarket's market through the game, ${what}.` : live ? `Polymarket's live market, ${what}.` : `Polymarket's market over the last day, ${what}.`;
 
   return (
     <DetailSection
@@ -192,8 +194,8 @@ function OddsHeader({ data, latest, lines, basis, names, spoken, state, espnNow,
 const dedupe = (lines: readonly string[]) => lines.filter((l, k) => lines.indexOf(l) === k);
 
 /**
- * The muted line's wordings, longest first: "For GSW: ESPN 41% · DraftKings
- * 42% before tip-off", then shorter. A final looks back at where it began:
+ * The muted line's wordings, longest first: "GSW now: ESPN 41% · before
+ * tip-off: DraftKings 42%", then shorter. A final looks back at where it began:
  * "GSW at tip-off: Polymarket 43% · ESPN 24% · DraftKings 42%".
  */
 function mutedLines(data: OddsChartData | null, basis: OddsBasis, names: { top: string; bottom: string }, state: GameContext["event"]["state"], espnNow: number | null): string[] {
@@ -215,17 +217,18 @@ function mutedLines(data: OddsChartData | null, basis: OddsBasis, names: { top: 
     if (full.length === 0) return [];
     return [full, [...parts, ...(book ? [book] : [])], parts].filter((x) => x.length > 0).map((x) => lead + x.join(" · "));
   }
-  const parts = [espnNow != null ? `ESPN ${percent(espnNow)}%` : null, dk ? `DraftKings ${percent(dk.top)}%` : null].filter((x): x is string => x != null);
-  if (parts.length === 0) return [];
-  const short = `For ${names.top}: ${parts.join(" · ")}`;
-  return dk == null ? [short] : [`${short} ${pregame}`, short];
+  const now = espnNow != null ? `ESPN ${percent(espnNow)}%` : null;
+  const book = dk ? `DraftKings ${percent(dk.top)}%` : null;
+  if (now && book) return [`${names.top} now: ${now} · ${pregame}: ${book}`, `${names.top}: ${now} · ${book}`];
+  if (now) return [`${names.top} now: ${now}`];
+  return book ? [`${names.top} ${pregame}: ${book}`, `${names.top}: ${book}`] : [];
 }
 
 /** While reading a moment, today's ESPN number would be the wrong game: only what doesn't change with the moment (DraftKings before the game). */
 function pregameOnly(basis: OddsBasis, names: { top: string }, muted: readonly string[]): string[] {
   const dk = basis.pregame;
   if (!dk) return [];
-  return dk.draw != null ? [...muted] : [`For ${names.top}: DraftKings ${percent(dk.top)}% ${pregameWords(basis.sport)}`];
+  return dk.draw != null ? [...muted] : [`${names.top} ${pregameWords(basis.sport)}: DraftKings ${percent(dk.top)}%`];
 }
 
 function spokenText(values: Partial<Record<"top" | "draw" | "bottom", number>> | null, reading: OddsReading | null, muted: readonly string[], names: { top: string; bottom: string }, spoken: { top: string; bottom: string }): string {

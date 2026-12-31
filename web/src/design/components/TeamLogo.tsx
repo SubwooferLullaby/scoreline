@@ -16,6 +16,9 @@ import styles from "./TeamLogo.module.css";
 /** URLs that failed once (a missing dark variant): never asked for again this session. */
 const missing = new Set<string>();
 
+/** Crests drawn for one background: bo3.gg's (white marks, black marks) and the few of ESPN's that are dark on dark too. They get a hairline edge. */
+const needsEdge = (url: string | null) => url != null && (!url.includes("espncdn.com") || /\/(nfl\/500\/car|mlb\/500\/(nym|mia))\.png/.test(url));
+
 export interface TeamLogoProps {
   readonly url: string | null;
   /** Mac points. */
@@ -50,6 +53,7 @@ export function TeamLogo({ url, size = 16, className }: TeamLogoProps) {
       data-loaded={isLoaded}
       data-instant={isLoaded && loaded.instant}
       data-held={held != null}
+      data-edge={needsEdge(url) || undefined}
       aria-hidden="true"
     >
       {held ? <img key={`held:${held}`} className={styles.held} src={held} alt="" draggable={false} /> : null}

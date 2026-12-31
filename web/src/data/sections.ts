@@ -162,13 +162,13 @@ export function widePlan(ref: EventRef | null, state: EventState): readonly Wide
       return state === "live"
         ? [columns(["liveView", "pitch", "stats"], ["winProbability", "timeline", "moments", "table", "bracket", "plays", "whereToWatch"])]
         : state === "final"
-          ? [columns(["pitch", "stats"], ["timeline", "winProbability", "moments", "table", "bracket", "plays"])]
+          ? [columns(["pitch", "stats", "table", "bracket"], ["timeline", "winProbability", "moments", "plays"])]
           : [columns(["table", "bracket"], ["winProbability", "whereToWatch"])];
     case "baseball":
       return state === "live"
         ? [columns(["liveView", "atPlate", "atBat", "battedBalls"], ["winProbability", "timeline", "linescore", "moments", "bracket", "plays", "whereToWatch"])]
         : state === "final"
-          ? [columns(["linescore", "battedBalls"], ["winProbability", "timeline", "moments", "bracket", "plays"])]
+          ? [columns(["linescore", "battedBalls", "bracket"], ["winProbability", "timeline", "moments", "plays"])]
           : [columns(["bracket"], ["winProbability", "whereToWatch"])];
     case "nba":
       // The game's story on the left, its numbers on the right. The box score
@@ -187,7 +187,7 @@ export function widePlan(ref: EventRef | null, state: EventState): readonly Wide
       return state === "live"
         ? [columns(["liveView", "field", "stats", "plays"], ["winProbability", "timeline", "linescore", "moments", "bracket", "table", "whereToWatch"])]
         : state === "final"
-          ? [columns(["linescore", "stats"], ["winProbability", "timeline", "moments", "bracket", "table", "plays"])]
+          ? [columns(["linescore", "stats", "bracket", "table"], ["winProbability", "timeline", "moments", "plays"])]
           : [columns(["bracket", "table"], ["winProbability", "whereToWatch"])];
     case "counterStrike":
       return state === "live"

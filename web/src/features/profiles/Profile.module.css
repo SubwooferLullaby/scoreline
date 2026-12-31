@@ -1066,6 +1066,13 @@
   font-size: var(--text-callout);
 }
 
+/* The smallest phones: the letter says how it went, and the opponent keeps its name. */
+@container profile (max-width: 23rem) {
+  .logScore {
+    display: none;
+  }
+}
+
 .statTable {
   min-width: 0;
 }

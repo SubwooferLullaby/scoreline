@@ -34,7 +34,7 @@ export const WeekStrip = memo(function WeekStrip({ days, today, selected, dots, 
     first && last
       ? first.month === last.month
         ? monthYearLabel(last.year, last.month)
-        : `${monthLabel(first.month, "short", first.year)} – ${monthLabel(last.month, "short", last.year)} ${last.year}`
+        : `${monthLabel(first.month, "short", first.year)}${first.year === last.year ? "" : ` ${first.year}`} – ${monthLabel(last.month, "short", last.year)} ${last.year}`
       : "";
   return (
     <div className={styles.strip} role="group" aria-label="Week">

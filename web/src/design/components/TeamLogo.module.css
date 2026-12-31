@@ -46,3 +46,7 @@
 .frame[data-instant="true"]::before {
   transition: none;
 }
+
+.frame[data-edge] img {
+  filter: drop-shadow(0 0 calc(0.6 * var(--pt)) color-mix(in srgb, var(--label) 80%, transparent));
+}

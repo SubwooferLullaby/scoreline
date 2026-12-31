@@ -142,7 +142,7 @@ function GameLogRow({ entry: e, columns, league, width }: { readonly entry: Game
           {e.result ? (
             <span className={styles.result} data-draw={e.result === "D"}>
               <strong>{e.result}</strong>
-              {score ? ` ${score}` : ""}
+              {score ? <span className={styles.logScore}>{` ${score}`}</span> : null}
             </span>
           ) : null}
           {columns.map((c) => (

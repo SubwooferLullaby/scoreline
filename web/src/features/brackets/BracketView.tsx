@@ -61,6 +61,7 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
   const scrolls = fitted < BRACKET.minCell;
   const whole = wholeColumns(width);
   const cell = scrolls ? Math.min(cellWidth(width, whole), BRACKET.maxCell) : fitted;
+  const codes = useMemo(() => usesCodes(bracket, cell), [bracket, cell]);
   const anyRinged = useMemo(() => Object.values(bracket.matches).some((m) => isRinged(m, ring)), [bracket, ring]);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -106,6 +107,7 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
             round={bracket.rounds[slot.column] ?? ""}
             ringed={isRinged(match, ring)}
             lit={lit != null && hasTeam(match, lit) ? lit : null}
+            codes={codes}
             final={id === bracket.finalID}
             width={cell}
             x={slot.column * (cell + BRACKET.gap)}
@@ -141,7 +143,7 @@ export function BracketView({ bracket, ring }: { bracket: Bracket; ring: Readonl
             {bracket.extra.map(({ title, match }) => (
               <div key={match.id} className={styles.extra}>
                 <span className={styles.extraTitle}>{title}</span>
-                <BracketCell match={match} round={title} ringed={isRinged(match, ring)} lit={lit != null && hasTeam(match, lit) ? lit : null} width={cell} onLight={setLit} />
+                <BracketCell match={match} round={title} ringed={isRinged(match, ring)} lit={lit != null && hasTeam(match, lit) ? lit : null} codes={codes} width={cell} onLight={setLit} />
               </div>
             ))}
           </div>
@@ -218,6 +220,7 @@ const BracketCell = memo(function BracketCell({
   round,
   ringed,
   lit,
+  codes,
   final = false,
   width,
   x,
@@ -229,6 +232,8 @@ const BracketCell = memo(function BracketCell({
   ringed: boolean;
   /** The pointed-at team, when it's on this card. */
   lit: string | null;
+  /** Every team by its code ("POR"): a name on this tree wouldn't fit. */
+  codes: boolean;
   /** The title: its winner has a trophy. */
   final?: boolean;
   /** Points. With `x` and `y`, placed in the tree; without, in the flow (a 3rd-place match). */
@@ -247,7 +252,7 @@ const BracketCell = memo(function BracketCell({
     onPointerLeave: () => onLight(null),
   };
   const side = (which: BracketSide) => (
-    <Side team={match[which]} score={which === "top" ? match.topScore : match.bottomScore} won={match.winner === which} lost={match.winner != null && match.winner !== which} lit={lit != null && match[which]?.id === lit} narrow={width < 150} champion={final && match.winner === which} onLight={onLight} />
+    <Side team={match[which]} score={which === "top" ? match.topScore : match.bottomScore} won={match.winner === which} lost={match.winner != null && match.winner !== which} lit={lit != null && match[which]?.id === lit} codes={codes} champion={final && match.winner === which} onLight={onLight} />
   );
   const content = match.pending ? (
     <span className={styles.pending}>Draw pending</span>
@@ -274,10 +279,11 @@ const BracketCell = memo(function BracketCell({
   );
 });
 
-/** Past this many letters a name is cut on a phone's card: its code instead. */
+/** Past this many letters a name is cut on a phone's card: every team goes by its code instead, so the tree never mixes the two. */
 const NARROW_NAME = 11;
+const usesCodes = (bracket: Bracket, cell: number) => cell < 150 && [...Object.values(bracket.matches), ...bracket.extra.map((e) => e.match)].some((m) => [m.top, m.bottom].some((t) => t?.abbreviation != null && t.name.length > NARROW_NAME));
 
-function Side({ team, score, won, lost, lit, narrow, champion, onLight }: { team: BracketTeam | null; score: number | null; won: boolean; lost: boolean; lit: boolean; narrow: boolean; champion: boolean; onLight: (team: string | null) => void }) {
+function Side({ team, score, won, lost, lit, codes, champion, onLight }: { team: BracketTeam | null; score: number | null; won: boolean; lost: boolean; lit: boolean; codes: boolean; champion: boolean; onLight: (team: string | null) => void }) {
   return (
     <span
       className={styles.side}
@@ -291,7 +297,7 @@ function Side({ team, score, won, lost, lit, narrow, champion, onLight }: { team
     >
       {team ? <TeamLogo url={team.logo} size={16} /> : <span className={styles.placeholder} />}
       {team?.seed != null ? <span className={styles.seed}>{team.seed}</span> : null}
-      <span className={styles.team}>{team == null ? "TBD" : narrow && team.name.length > NARROW_NAME && team.abbreviation ? team.abbreviation : team.name}</span>
+      <span className={styles.team}>{team == null ? "TBD" : codes && team.abbreviation ? team.abbreviation : team.name}</span>
       {champion ? <Icon name="trophy" size={11} className={styles.trophy} /> : null}
       {score != null ? <span className={styles.score}>{score}</span> : null}
     </span>
