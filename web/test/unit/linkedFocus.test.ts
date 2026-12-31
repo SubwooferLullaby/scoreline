@@ -59,6 +59,27 @@ describe("linked focus", () => {
     expect(store.focus()).toBeNull();
   });
 
+  it("a tap holds a chart's mark; again, or on nothing, lets go of a play the chart draws and nothing else", () => {
+    const store = new LinkedFocusStore();
+    const draws = (play: string) => play === "a" || play === "b";
+    store.tap({ play: "a" }, draws);
+    expect(store.focus()).toEqual({ play: "a" });
+    store.tap({ play: "b", period: 2 }, draws);
+    expect(store.pin()).toEqual({ play: "b", period: 2 });
+    // Held from its row, which knows less about it: still the same play.
+    store.pinFocus({ play: "b" });
+    store.tap({ play: "b", period: 2 }, draws);
+    expect(store.pin()).toBeNull();
+    store.tap({ play: "a" }, draws);
+    store.tap(null, draws);
+    expect(store.pin()).toBeNull();
+    for (const elsewhere of [{ player: "30" }, { period: 3 }, { play: "z" }]) {
+      store.pinFocus(elsewhere);
+      store.tap(null, draws);
+      expect(store.pin()).toEqual(elsewhere);
+    }
+  });
+
   it("matches a play, or everything in a period (for one team, if given)", () => {
     expect(matches({ play: "a", period: 5 }, { play: "a" })).toBe(true);
     expect(matches({ play: "a", period: 5 }, { play: "b", period: 5 })).toBe(false);

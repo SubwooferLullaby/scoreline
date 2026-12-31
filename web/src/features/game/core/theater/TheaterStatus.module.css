@@ -87,12 +87,12 @@
   transition: opacity 0.15s ease;
 }
 
-/* A finger's target around the small button. */
+/* A finger's 44px around the small button, reaching inward: the well clips what passes its corner. */
 @media (pointer: coarse) {
   .flip::after {
     content: "";
     position: absolute;
-    inset: -11px;
+    inset: -7px -7px -15px -15px;
   }
 }
 

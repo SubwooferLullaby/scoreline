@@ -125,7 +125,7 @@ export function Hero({ event, palette, identity = null, scores, beats, surface, 
       </div>
     ) : event.content.kind === "field" ? (
       <div className={styles.fieldHero}>
-        {event.caption ? <p className={styles.caption} style={{ padding: 0 }}>{event.caption}</p> : null}
+        {caption ? <p className={styles.caption} style={{ padding: 0 }}>{caption}</p> : null}
         <h1 className={styles.fieldTitle}>{event.content.title}</h1>
         {event.content.summary ? (
           <p className={styles.fieldSummary}>
