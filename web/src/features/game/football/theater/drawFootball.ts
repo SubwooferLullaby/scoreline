@@ -18,6 +18,7 @@ import { gait, keyed, mix, over, Rig, rigArm, rigPose, RigPoses, RigTrack, vec, 
 import { bridgeGhosts, bridgeMix, bridgePose, type FrameBridge } from "../../../../data/theater/theaterBridge";
 import { Pace } from "../../../../data/theater/theaterKit";
 import { TheaterTagLayout, type HitFigure, type TagFrame, type TheaterSpots } from "../../../../data/theater/theaterNames";
+import { liftBelow, liftShade, ringBall } from "../../core/theater/balls";
 import { TurnedProjection } from "../../core/theater/fieldProjection";
 import { drawFigure, figureInks, grip, RigLens, rigFigure, type RigFigure } from "../../core/theater/rigFigure";
 import { drawStems, drawTags, tagRing, type Stems, type TagBall } from "../../core/theater/theaterTags";
@@ -1169,10 +1170,10 @@ function drawFootball(ctx: Ctx, f: GridProjection, input: FrameInputs, held: Hel
   const b = r * 0.9;
   if (held && !trail) {
     ctx.save();
-    ctx.translate(p.x, p.y + Math.max(r * 0.35, 0.8));
+    ctx.translate(p.x, p.y + liftBelow(r));
     ctx.rotate(angle);
     leather(ctx, r, length);
-    ctx.fillStyle = `rgb(0 0 0 / ${ink.dark ? 0.45 : 0.25})`;
+    ctx.fillStyle = liftShade(ink.dark);
     ctx.fill();
     ctx.restore();
   }
@@ -1181,12 +1182,7 @@ function drawFootball(ctx: Ctx, f: GridProjection, input: FrameInputs, held: Hel
   ctx.rotate(angle);
   leather(ctx, r, length);
   ctx.lineJoin = "miter";
-  ctx.strokeStyle = `rgb(255 255 255 / ${ink.dark ? 0.4 : 0.9})`;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.strokeStyle = `rgb(0 0 0 / ${ink.dark ? 0.6 : 0.5})`;
-  ctx.lineWidth = 0.9;
-  ctx.stroke();
+  ringBall(ctx, ink.dark);
   const fill = ctx.createLinearGradient(0, -b, 0, b);
   fill.addColorStop(0, rgba(hsb(0.07, 0.55, ink.dark ? 0.86 : 0.68), 1));
   fill.addColorStop(1, rgba(hsb(0.045, 0.7, ink.dark ? 0.52 : 0.38), 1));

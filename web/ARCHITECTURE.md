@@ -570,7 +570,7 @@ A game's page (`features/game/GamePage.tsx`, DetailView.swift) is a core that ev
 
 | Swift | Web |
 | --- | --- |
-| TheaterKit.swift | `data/theater/theaterKit.ts` (the camera: `CameraRig`, `CameraPath`, `CameraFollow`), `features/game/core/theater/theaterKit.ts` (the ball, shadows, the type and how it lands, bursts), `type.ts` beside it (tracking, for every theater and the name tags), `features/game/core/theater/rigFigure.ts` (`FigureInks`, `TheaterDraw.figure`) |
+| TheaterKit.swift | `data/theater/theaterKit.ts` (the camera: `CameraRig`, `CameraPath`, `CameraFollow`), `features/game/core/theater/theaterKit.ts` (shadows, the ball's tail and glow, the type and how it lands, bursts), `balls.ts` beside it (the round balls themselves), `type.ts` beside it (tracking, for every theater and the name tags), `features/game/core/theater/rigFigure.ts` (`FigureInks`, `TheaterDraw.figure`) |
 | TheaterRig.swift | `data/theater/rig.ts` (`Rig`, `RigArm`, `RigPose` and the shared poses, `RigTrack`, `RigGait`, `RigSkeleton`), `features/game/core/theater/rigFigure.ts` (`RigLens`, `RigFigure`) |
 | FootballScene.swift | `data/theater/footballScene.ts` |
 | FootballScript.swift | `data/theater/footballScript.ts` (`Gridiron`, the script, its `Builder` beat by beat, shots, `footballStamp`); `GridProjection` is in the drawing |
